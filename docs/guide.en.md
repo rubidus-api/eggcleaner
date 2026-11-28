@@ -1,18 +1,18 @@
 [한국어](guide.ko.md) | **English**
 
-# ALTools Cleaner user guide
+# egg_cleaner user guide
 
-More detail than the quick start in the [README](../README.en.md). The window and its messages are in Korean; English names are given in brackets.
+More detail than the quick start in the [README](../README.en.md). The window speaks Korean or English: **KO** / **EN** at its top right switches every label, note and message at once (checked rows stay checked), and the choice is kept for the next start (as `Lang` under `HKCU\Software\egg_cleaner`, the only value it stores). On a PC whose Windows is not Korean it starts in English. This guide uses the English labels. Program names stay as Windows lists them.
 
 ## The window (EggCleaner.exe)
 
 `EggCleaner.exe` is all you need; it can run from a USB stick.
 
 1. Double-click it and answer "Yes" to the administrator prompt (UAC).
-2. The window searches this PC at once and lists the programs to review on the **점검할 프로그램** (programs to review) tab.
-3. In **쓰는 곳** (where the PC is used) at the top, pick company, public institution or school (company at first). The **use at institutions** and **advice** columns follow the choice; checked rows stay checked.
-4. Check the rows to clean up. **전체 선택** (Select all) at the top checks or clears every row.
-5. Press **제거** (Remove) at the top and confirm: the checked rows are cleaned up in one run, then the window searches again and shows what is left.
+2. The window searches this PC at once and lists the programs to review on the **Programs to review** tab.
+3. In **Used at** at the top, pick company, public institution or school (company at first). The **Use at organisations** and **Advice** columns follow the choice; checked rows stay checked.
+4. Check the rows to clean up. **Select all** at the top checks every row that can be removed except paid professional software (an institution may well hold its licence: pick it by hand), and clears every row.
+5. Press **Remove** at the top and confirm: the checked rows are cleaned up in one run, then the window searches again and shows what is left.
 
 | Group | Checked at start | How |
 |---|---|---|
@@ -21,16 +21,16 @@ More detail than the quick start in the [README](../README.en.md). The window an
 | ESTsecurity (ALYac and others) | no | Opens the uninstaller only: after everything else is done; the user finishes it |
 | ESTsoft (products not in the catalog) | no | Uninstaller window, as Uninstall in Installed apps |
 | Suspect (programs of other publishers whose names start with AL or 알) | no | Uninstaller window |
-| Other makers' programs (the group column shows the maker: IrfanView, XnView, TeamViewer, Bandicam, WinRAR, Adobe and others) | no | TeamViewer, Bandicam, WinRAR and XnView automatic (their own uninstaller run silently, their settings left, the window if that fails); the others through their uninstaller window |
-| Antivirus (V3 Lite, Avast, AVG, Kaspersky, McAfee, Norton) | no | Opens the uninstaller only (as for ALYac) |
+| Other makers' programs (the group column shows the maker: IrfanView, XnView, TeamViewer, Bandicam, WinRAR, Xshell, Oracle Java, VirtualBox Extension Pack, Docker Desktop, Hancom Office, Adobe, Autodesk and others) | no | TeamViewer, Bandicam, WinRAR and XnView automatic (their own uninstaller run silently, their settings left, the window if that fails); the others through their uninstaller window. The VirtualBox Extension Pack is not in Installed apps: it is not removed (method "By hand") and the note says how |
+| Antivirus (V3 Lite, Avast, AVG, Kaspersky, Malwarebytes, McAfee, Norton) | no | Opens the uninstaller only (as for ALYac) |
 
 Uninstaller windows come one at a time: the next one opens when the current one is finished or closed. A window left alone is waited for up to 30 minutes.
 
-**새 판 확인** (Check for a new version) at the top asks GitHub for the latest release of the tool. If there is a newer one, it shows the link, to open in the browser or copy.
+**Check for updates** at the top asks GitHub for the latest release of the tool. If there is a newer one, it shows the link, to open in the browser or copy.
 
 ### Progress and Stop
 
-While it works, the progress bar and the status line at the bottom say what is being done. The window stays usable meanwhile: the lists scroll and the log can be read. **중단** (Stop) finishes the item in hand and stops.
+While it works, the progress bar and the status line at the bottom say what is being done. The window stays usable meanwhile: the lists scroll and the log can be read. **Stop** finishes the item in hand and stops.
 
 - Programs not yet started are left as they are.
 - Programs already removed get their leftovers cleaned up.
@@ -39,7 +39,7 @@ While it works, the progress bar and the status line at the bottom say what is b
 
 ### Installing recommended programs
 
-Pick programs on the **추천 프로그램** (recommended programs) tab and press **고른 프로그램만 설치** (install the picked ones only) there to install without removing anything. Or check **제거 후 추천 프로그램 설치** (install recommended programs after removal) at the top and press **제거**: they are installed once the cleanup is done. They are grouped by the product they replace and by purpose; one program can be picked per purpose in a group.
+Pick programs on the **Recommended programs** tab and press **Install the picked programs only** there to install without removing anything. Or check **Install recommended programs after removal** at the top and press **Remove**: they are installed once the cleanup is done. They are grouped by the product they replace and by purpose; one program can be picked per purpose in a group.
 
 | Group | Purpose | Program | Source |
 |---|---|---|---|
@@ -59,21 +59,21 @@ Pick programs on the **추천 프로그램** (recommended programs) tab and pres
 - Everything is downloaded and checked before anything is removed. If one download fails, nothing is removed and the window says so.
 - The programs follow the Windows display language (Korean on Korean Windows).
 - Honeyview is discontinued and gets no more updates. PDFCraft is an alpha with a large installer (about 460 MB). Paint.NET takes a few minutes to install. ImageGlass and PDFCraft are installed for the current user only. After Greenshot is installed, Greenshot and a donation web page may open.
-- How to use the capture tool built into Windows: [Windows capture tool guide (PDF, Korean)](https://github.com/rubidus-api/egg_cleaner/releases/latest/download/windows-capture-guide-ko.pdf). Double-clicking "Windows 캡처 도구" on the recommended programs tab opens it too.
+- How to use the capture tool built into Windows: [Windows capture tool guide (PDF, Korean)](https://github.com/rubidus-api/egg_cleaner/releases/latest/download/windows-capture-guide-ko.pdf). Double-clicking "Windows Snipping Tool" on the recommended programs tab opens it too.
 - After ALPDF is removed, PDF files open in Microsoft Edge. Another PDF program the user chose is left as it is.
 
 ### Fonts
 
-Fonts are not removed: fonts installed with Hancom Office or Microsoft Office could go too. **글꼴 안내** (Font guide) opens the [Korean Education Copyright Center](https://copyright.keris.or.kr/). Its font checker for educational institutions finds paid or personal-use-only fonts, and its school-safe fonts are free for anyone and any purpose.
+Fonts are not removed: fonts installed with Hancom Office or Microsoft Office could go too. **Fonts** opens the [Korean Education Copyright Center](https://copyright.keris.or.kr/). Its font checker for educational institutions finds paid or personal-use-only fonts, and its school-safe fonts are free for anyone and any purpose.
 
 ### List columns
 
-Name, version, install date, state, use at institutions, group, method, publisher and advice. Rest the pointer on a row to see its explanation.
+Name, version, install date, state, use at organisations, group, method, publisher and advice. Rest the pointer on a row to see its explanation.
 
 - **Install date:** the date Windows recorded. Without one, the creation date of the install folder is used, and the explanation says it is an estimate.
 - **State:** running, installed, traces only (the program files are gone, only the registration is left), leftovers (the program is gone, folders and the like remain).
-- **Use at institutions:** the terms for companies, public institutions and schools. ESTsoft products follow the ALTools licence policy: licence needed (ALZip, ALSee, ALPDF, ALYac, ALDrive), free (ALCapture, ALSong), installer tool (ALManager, ALTools Update), to remove (the other products, which the policy does not list as free). The policy is in the [ALTools FAQ](https://altools.co.kr/service/FAQ?no=263); licences are sold on the [ALTools purchase page](https://secure.altools.co.kr/buy/).
-- **Use at institutions, other makers:** following **쓰는 곳**, one of licence needed, free, paid (check), or needs checking. Each was set from the maker's official licence or information page; resting the pointer on the row shows that address and the date it was read. Without a source it stays "needs checking". Paid professional software (Adobe, AutoCAD and others) may well be licensed by the institution, so the note only asks to check. Where the free and the paid edition look the same in the list (TeamViewer, CCleaner and others), the note says "if this is the free edition used without a licence".
+- **Use at organisations:** the terms for companies, public institutions and schools. ESTsoft products follow the ALTools licence policy: licence needed (ALZip, ALSee, ALPDF, ALYac, ALDrive), free (ALCapture, ALSong), installer tool (ALManager, ALTools Update), to remove (the other products, which the policy does not list as free). The policy is in the [ALTools FAQ](https://altools.co.kr/service/FAQ?no=263); licences are sold on the [ALTools purchase page](https://secure.altools.co.kr/buy/).
+- **Use at organisations, other makers:** following **Used at**, one of licence needed, free, paid (check), or needs checking. Each was set from the maker's official licence or information page; resting the pointer on the row shows that address and the date it was read. Without a source it stays "needs checking". Paid professional software (Adobe, Autodesk, Hancom Office, MATLAB and others) may well be licensed by the institution, so the note only asks to check, and **Select all** leaves it out. Where the free and the paid edition look the same in the list (TeamViewer, CCleaner and others), the note says "if this is the free edition used without a licence".
 - **Advice:** what to do with the program and why.
 
 ### Notices
@@ -85,7 +85,7 @@ The rows below show a notice when they are checked, and on select-all or clear-a
 
 ### When ALYac is picked
 
-ALYac's uninstaller asks for a captcha so that malware cannot remove it automatically. The tool cleans up everything else first and then only opens ALYac's uninstaller window; the user types the captcha and finishes it. While ALYac is installed, the shared ALTools files stay too. After ALYac is gone, press **다시 검색** (Search again): one row "알툴즈 공용 부분" (ALTools shared parts) appears, and checking it cleans them up as well.
+ALYac's uninstaller asks for a captcha so that malware cannot remove it automatically. The tool cleans up everything else first and then only opens ALYac's uninstaller window; the user types the captcha and finishes it. While ALYac is installed, the shared ALTools files stay too. After ALYac is gone, press **Scan again**: one row "ALTools shared parts" appears, and checking it cleans them up as well.
 
 ### What is cleaned up
 
@@ -95,8 +95,8 @@ ALYac's uninstaller asks for a captcha so that malware cannot remove it automati
 
 ### Log
 
-- Every run is appended to `egg_cleaner.log` right next to the executable, or in Documents when that folder is not writable. **기록 열기** (Open log) opens it in Notepad.
-- With **PC 이름·IP 기록** (Record PC name and IP) checked (the default), the log also holds this PC's name and IP address, as proof of which PC was cleaned up. Clear it to leave them out.
+- Every run is appended to `egg_cleaner.log` right next to the executable, or in Documents when that folder is not writable. **Open log** opens it in Notepad.
+- With **Log PC name and IP** checked (the default), the log also holds this PC's name and IP address, as proof of which PC was cleaned up. Clear it to leave them out.
 
 ### Window size
 

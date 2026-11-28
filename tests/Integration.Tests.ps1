@@ -47,6 +47,10 @@ try {
         New-Item -ItemType Directory -Force -Path $d | Out-Null
     }
     Set-Content -Path (Join-Path $sb 'users\u1\AppData\Roaming\ESTsoft\ALSee\a.ini') -Value 'x'
+    # VirtualBox Extension Pack: a folder only, no entry in Installed apps.
+    $extPack = Join-Path $sb 'pf\Oracle\VirtualBox\ExtensionPacks\Oracle_VirtualBox_Extension_Pack'
+    New-Item -ItemType Directory -Force -Path $extPack | Out-Null
+    [IO.File]::WriteAllText((Join-Path $extPack 'ExtPack.xml'), '<?xml version="1.0"?><VirtualBoxExtensionPack xmlns="http://www.virtualbox.org/VirtualBoxExtensionPack" version="1.0"><Name>Oracle VirtualBox Extension Pack</Name><Version revision="158379">7.0.10</Version></VirtualBoxExtensionPack>')
     # 1. A normal install whose uninstaller must be called with /S.
     $zip = Join-Path $est 'ALZip'
     New-Item -ItemType Directory -Force -Path $zip | Out-Null
@@ -156,7 +160,7 @@ try {
     Ok 'scan kept entry' (Test-Path "$un64\EggTest_ALZip")
     $scan = @(Import-Csv (Get-ChildItem $logs -Filter *.csv | Select-Object -First 1).FullName -Encoding UTF8)
     $found = @($scan | Where-Object { $_.Phase -eq 'Scan' -and $_.Class -eq 'Target' } | ForEach-Object { "$($_.Kind):$($_.Product)" })
-    Ok 'scan saw nothing outside the sandbox' (@($scan | Where-Object { $_.Phase -eq 'Scan' -and $_.Kind -eq 'Program' -and $_.Name -notin @('알집', '알씨', '알약', '알키퍼', '알FTP', '곰플레이어', 'ALFake Tool') }).Count -eq 0)
+    Ok 'scan saw nothing outside the sandbox' (@($scan | Where-Object { $_.Phase -eq 'Scan' -and $_.Kind -eq 'Program' -and $_.Name -notin @('알집', '알씨', '알약', '알키퍼', '알FTP', '곰플레이어', 'ALFake Tool', 'Oracle VirtualBox Extension Pack') }).Count -eq 0)
     Ok 'scan listed no folder outside the sandbox' (@($scan | Where-Object { $_.Phase -eq 'Scan' -and $_.Kind -eq 'Folder' -and -not $_.Location.StartsWith($sb) }).Count -eq 0)
     foreach ($w in @('Registry:ALCapture', 'Registry:ALToolsShared', 'Association:ALZip', 'Association:ALPDF', 'Program:ALZip', 'Program:ALSee', 'Folder:ALCapture', 'Folder:ALSong', 'Folder:ALZip', 'Folder:ALSee', 'Startup:ALSong',
                      'Task:ALToolsUpdate', 'Service:ALManager', 'Shortcut:ALZip')) {
@@ -192,6 +196,7 @@ try {
     Ok 'list: GOM Player listed to clean up together, licence needed' (@($list | Where-Object { $_.Name -eq '곰플레이어' -and $_.Class -eq 'Extra' -and $_.InstitutionUse -eq 'Licensed' -and $_.CanUninstall }).Count -eq 1)
     Ok 'list: alternatives offered' (@($list | Where-Object { $_.Kind -eq 'Alternative' -and $_.KeyPath -eq 'Bandizip' -and $_.Purpose -eq '압축' -and $_.Host -eq 'www.bandisoft.com' }).Count -eq 1)
     Ok 'list: suspect has no institution use' (@($list | Where-Object { $_.Name -eq 'ALFake Tool' -and $_.InstitutionUse -eq '' -and $_.State -eq 'Installed' }).Count -eq 1)
+    Ok 'list: VirtualBox Extension Pack found, licence needed at companies, not removable' (@($list | Where-Object { $_.Product -eq 'VBoxExtPack' -and $_.Class -eq 'Extra' -and $_.Name -eq 'Oracle VirtualBox Extension Pack' -and $_.Version -eq '7.0.10' -and -not $_.CanUninstall -and $_.UseCompany -eq 'Licensed' -and $_.UseSchool -eq 'Check' -and $_.InstallDateFrom -eq 'folder' }).Count -eq 1)
     Ok 'list wrote no log' (-not (Test-Path $logs) -or @(Get-ChildItem $logs).Count -eq 0)
 
     # A stop request before anything starts: nothing is removed, exit 1.
@@ -206,10 +211,19 @@ try {
     Ok 'stop: log says it stopped' ($st -match '중단')
     Remove-Item $stopFile -Force
 
-    # Remove.
-    & powershell -NoProfile -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -Label '시험' -LogDir $logs -TimeoutSec 30 | Out-Null
+    # Remove, in English (the window's EN mode passes -Lang en): the log is English but for names and paths.
+    $logsBefore = @(Get-ChildItem $logs -Filter '*.log' | ForEach-Object { $_.FullName })
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -Label '시험' -LogDir $logs -TimeoutSec 30 -Lang en | Out-Null
     Ok 'remove exit 1 (ALKeeper ignored /S)' ($LASTEXITCODE -eq 1)
+    $enLog = @(Get-ChildItem $logs -Filter '*.log' | Where-Object { $logsBefore -notcontains $_.FullName } | Sort-Object LastWriteTime | Select-Object -Last 1)
+    $el = $(if ($enLog.Count) { Get-Content $enLog[0].FullName -Raw -Encoding UTF8 } else { '' })
+    Ok 'remove en: English steps' ($el -match '1\) Close the programs to remove' -and $el -match '2\) Remove the programs' -and $el -match 'Found:' -and $el -match '\[to remove\] program')
+    $koWords = @('찾은 항목', '삭제 대상', '프로그램 삭제', '끝내기', '남은 서비스', '삭제 실행', '완료', '남아 있음', '그대로 둠', '종료:', '일부가 남았습니다', '바로 가기', '예약 작업', '시작 프로그램', '레지스트리', '목록 밖', '의심(')
+    $koHit = @($koWords | Where-Object { $el.Contains($_) })
+    if ($koHit.Count) { Write-Host ("  gui-free korean in English log: " + ($koHit -join ', ')) }
+    Ok 'remove en: no Korean messages' ($koHit.Count -eq 0)
     Ok 'suspect not removed automatically' (Test-Path "$un64\EggTest_ALFake")
+    Ok 'VirtualBox Extension Pack never removed' (Test-Path (Join-Path $extPack 'ExtPack.xml'))
     Ok 'GOM Player not removed unless picked' (Test-Path "$un64\EggTest_GOM")
     Ok 'failed product keeps its entry' (Test-Path "$un64\EggTest_ALKeeper")
     Ok 'failed product keeps its uninstaller' (Test-Path (Join-Path $keeper 'Uninstall.cmd'))
@@ -357,6 +371,7 @@ try {
         $r1 = @(Get-Content $o1 -Encoding UTF8)
         Ok 'gui selftest exit 0' ($p.ExitCode -eq 0)
         Ok 'gui: no exception in window callbacks' (-not (Test-Path ($o1 + '.exc')))
+        if (Test-Path ($o1 + '.exc')) { Get-Content ($o1 + '.exc') -Encoding UTF8 | Select-Object -First 3 | ForEach-Object { Write-Host "  gui exc: $_" } }
         Ok 'gui: rows were dumped' (@($r1 | Where-Object { $_ -like 'row|*' }).Count -ge 2)
         if ($env:EGG_TEST_DEBUG) { $r1 | Where-Object { $_ -like 'row|*' } | ForEach-Object { Write-Host "gui-dbg $_" } }
         Ok 'gui: leftover-only ALSong row, checked, free note' (@($r1 | Where-Object { $_ -like 'row|이스트소프트 남은 파일|알송 (남은 파일 *개)|checked|checkable|P:ALSong|학교·기관 무료||남은 파일|무료' }).Count -eq 1)
@@ -364,6 +379,8 @@ try {
         Ok 'gui: clear-all notice too' (@($r1 | Where-Object { $_ -like 'notice-all-off|전체 해제했습니다*알송*' }).Count -eq 1)
         $guiLog = Join-Path (Split-Path -Parent $exe) 'egg_cleaner.log'
         Ok 'gui: log file is egg_cleaner.log beside the exe' (@($r1 | Where-Object { $_ -eq ('logfile|' + $guiLog) }).Count -eq 1)
+        Ok 'gui: VirtualBox Extension Pack row, locked, by hand' (@($r1 | Where-Object { $_ -like 'row|Oracle|Oracle VirtualBox Extension Pack|-|locked|K:ExtPack:*|라이선스 필요' }).Count -eq 1)
+        Ok 'gui: VirtualBox Extension Pack tip says how to remove' (@($r1 | Where-Object { $_ -like 'tip|Oracle VirtualBox Extension Pack|*직접: 이 도구로는 지우지 않습니다*VBoxManage extpack uninstall*' }).Count -eq 1)
         Ok 'gui: Korean suspect row, unchecked' (@($r1 | Where-Object { $_ -like 'row|의심*|알리미 도우미|-|checkable|K:*EggTest_ALFake3||2*|설치됨|-' }).Count -eq 1)
         $o2 = Join-Path $work 'gui2.txt'
         $p = Start-Process -FilePath $exe -ArgumentList @('--selftest-remove', ('"{0}"' -f $o2)) -Wait -PassThru
@@ -391,14 +408,31 @@ try {
             [pscustomobject]@{ Id = 6; Kind = 'Alternative'; Product = 'ALSong'; ProductLabel = ''; Class = 'Alternative'; Name = 'AIMP'; Version = ''; Publisher = ''; Location = 'https://www.aimp.ru/'; KeyPath = 'AIMP'; CanUninstall = $false; FreeForBusiness = $true; Antivirus = $false; OpenOnly = $false; SharedFree = $false; InstitutionUse = 'Free'; InstallDate = ''; InstallDateFrom = ''; State = ''; Purpose = '음악 재생'; Note = ''; SizeMB = 21; Host = 'www.aimp.ru' }
             [pscustomobject]@{ Id = 7; Kind = 'Alternative'; Product = 'ALPDF'; ProductLabel = ''; Class = 'Alternative'; Name = 'Microsoft Edge'; Version = ''; Publisher = ''; Location = 'https://www.microsoft.com/edge'; KeyPath = 'Edge'; CanUninstall = $false; FreeForBusiness = $true; Antivirus = $false; OpenOnly = $false; SharedFree = $false; InstitutionUse = 'Free'; InstallDate = ''; InstallDateFrom = ''; State = 'Installed'; Purpose = 'PDF 보기'; Note = ''; SizeMB = 0; Host = '' }
             [pscustomobject]@{ Id = 9; Kind = 'Program'; Product = 'IrfanView'; ProductLabel = 'IrfanView'; Class = 'Extra'; Name = 'IrfanView 4.70'; Version = '4.70'; Publisher = 'Irfan Skiljan'; Location = ''; KeyPath = 'HKLM:\z'; CanUninstall = $true; FreeForBusiness = $false; Antivirus = $false; OpenOnly = $false; SharedFree = $false; InstitutionUse = 'Free'; InstallDate = ''; InstallDateFrom = ''; State = 'Installed'; Note = ''; Vendor = 'Irfan Skiljan'; Source = 'https://www.irfanview.com/main_what_is_engl.htm'; UseCompany = 'Licensed'; UseGovernment = 'Check'; UseSchool = 'Free'; AdviceCompany = '삭제를 권장합니다. 회사에서는 라이선스 없이 쓸 수 없습니다.'; AdviceGovernment = '공공기관의 사용 조건은 확인하지 못했습니다.'; AdviceSchool = '학교에서도 무료로 쓸 수 있습니다.' }
+            [pscustomobject]@{ Id = 11; Kind = 'Program'; Product = 'AutoCAD'; ProductLabel = 'AutoCAD'; Class = 'Extra'; Name = 'Autodesk AutoCAD 2025'; Version = '25.0'; Publisher = 'Autodesk, Inc.'; Location = ''; KeyPath = 'HKLM:\w'; CanUninstall = $true; FreeForBusiness = $false; Antivirus = $false; OpenOnly = $false; SharedFree = $false; InstitutionUse = 'Paid'; InstallDate = ''; InstallDateFrom = ''; State = 'Installed'; Note = ''; Vendor = 'Autodesk'; Source = 'vendor'; UseCompany = 'Paid'; UseGovernment = 'Paid'; UseSchool = 'Paid'; AdviceCompany = '유료 프로그램입니다. 기관이 정식 라이선스를 갖고 있는지 확인하세요.'; AdviceGovernment = '유료 프로그램입니다. 기관이 정식 라이선스를 갖고 있는지 확인하세요.'; AdviceSchool = '유료 프로그램입니다. 기관이 정식 라이선스를 갖고 있는지 확인하세요.' }
             [pscustomobject]@{ Id = 10; Kind = 'Alternative'; Product = ''; ProductLabel = ''; Class = 'Alternative'; Name = 'Paint.NET'; Version = ''; Publisher = ''; Location = 'https://www.getpaint.net/'; KeyPath = 'PaintNET'; CanUninstall = $false; FreeForBusiness = $true; Antivirus = $false; OpenOnly = $false; SharedFree = $false; InstitutionUse = 'Free'; InstallDate = ''; InstallDateFrom = ''; State = ''; Purpose = '그림 편집'; Note = ''; SizeMB = 90; Host = 'github.com' }
             [pscustomobject]@{ Id = 3; Kind = 'Program'; Product = 'ALMind'; ProductLabel = '알마인드'; Class = 'Target'; Name = '알마인드'; Version = '1'; Publisher = 'ESTsoft Corp.'; Location = ''; KeyPath = 'HKLM:\y'; CanUninstall = $true; FreeForBusiness = $false; Antivirus = $false; OpenOnly = $false; SharedFree = $true; InstitutionUse = 'Remove'; InstallDate = ''; InstallDateFrom = ''; State = 'Installed' }
         )
+        # The English fields the backend adds to every row (the window's English mode reads them).
+        foreach ($it in $items) {
+            if ($it.Kind -eq 'Alternative') {
+                $alt = @(Get-EbAlternatives | Where-Object { $_.Key -eq ($it.KeyPath -replace 'old$', '') })[0]
+                $pe = Get-EbText $alt 'Purpose' 'en' 'A:'; if ($it.KeyPath -eq 'AIMPold') { $pe = 'Music player (installed)' }
+                $it | Add-Member NameEn (Get-EbText $alt 'Label' 'en' 'A:'); $it | Add-Member PurposeEn $pe; $it | Add-Member NoteEn (Get-EbText $alt 'Note' 'en' 'A:')
+            }
+            if ($it.Class -eq 'Extra') {
+                $x = @(Get-EbExtras | Where-Object { $_.Key -eq $it.Product })[0]
+                $it | Add-Member VendorEn (Get-EbText $x 'Vendor' 'en')
+                $it | Add-Member AdviceCompanyEn (Get-EbAdvice $x 'Company' 'en'); $it | Add-Member AdviceGovernmentEn (Get-EbAdvice $x 'Government' 'en')
+                $it | Add-Member AdviceSchoolEn (Get-EbAdvice $x 'School' 'en')
+            }
+            if ($it.Product -eq 'ALMind') { $it | Add-Member ProductLabelEn 'ALMind' }
+        }
         [IO.File]::WriteAllText($jx, (ConvertTo-Json -InputObject $items -Depth 3), (New-Object Text.UTF8Encoding $false))
         $p = Start-Process -FilePath $exe -ArgumentList @('--selftest-json', ('"{0}"' -f $jx), ('"{0}"' -f $o3)) -Wait -PassThru
         $r3 = @(Get-Content $o3 -Encoding UTF8)
         if ($env:EGG_TEST_DEBUG) { $r3 | ForEach-Object { Write-Host "gui3-dbg $_" } }
         Ok 'gui json: exit 0, no exception' ($p.ExitCode -eq 0 -and -not (Test-Path ($o3 + '.exc')))
+        if (Test-Path ($o3 + '.exc')) { Get-Content ($o3 + '.exc') -Encoding UTF8 | Select-Object -First 3 | ForEach-Object { Write-Host "  gui exc: $_" } }
         Ok 'gui json: shared parts row, checked' (@($r3 | Where-Object { $_ -like 'row|이스트소프트 남은 파일|알툴즈 공용 부분 (남은 파일 1개)|checked|checkable|P:ALToolsShared|*' }).Count -eq 1)
         Ok 'gui json: open-only confirm' (@($r3 | Where-Object { $_ -like 'confirm|*제거 창만 열어*직접 마치세요*' -and $_ -notlike '*Defender*' }).Count -eq 1)
         Ok 'gui: status line fits on one line when wide' (@($r3 | Where-Object { $_ -like 'status-wide|fits|*' }).Count -eq 1)
@@ -418,6 +452,31 @@ try {
         Ok 'gui json: review rows never checked by default' (@($r3 | Where-Object { $_ -like 'aud|*|checked|*' }).Count -eq 0)
         Ok 'gui json: tip names the source' (@($r3 | Where-Object { $_ -like 'tip|IrfanView 4.70|*근거: https://www.irfanview.com/*' }).Count -eq 1)
         Ok 'gui json: own recommendations grouped' (@($r3 | Where-Object { $_ -like 'alt|그 밖의 추천 (기관에서도 무료)|Paint.NET|그림 편집|-|checkable|A:PaintNET|*' }).Count -eq 1)
+        # English mode (KO / EN switch): nothing the tool writes is Korean; Korean comes back on KO.
+        $hangul = '[\uAC00-\uD7A3]'
+        foreach ($pair in @(@('json', $r3), @('scan', $r1))) {
+            $enLines = @($pair[1] | Where-Object { $_ -like 'en-*' })
+            Ok ('gui ' + $pair[0] + ': English lines dumped') ($enLines.Count -ge 5)
+            $ko = @($enLines | Where-Object { $_ -match $hangul })
+            if ($ko.Count -gt 0) { $ko | Select-Object -First 5 | ForEach-Object { Write-Host "  korean in English mode: $_" } }
+            Ok ('gui ' + $pair[0] + ': English mode has no Korean') ($ko.Count -eq 0)
+            Ok ('gui ' + $pair[0] + ': Korean again after KO') (@($pair[1] | Where-Object { $_ -like 'ko-back|알닦이 (egg_cleaner)|전체 선택|제거|*' }).Count -eq 1)
+        }
+        Ok 'gui json en: title and buttons' (@($r3 | Where-Object { $_ -like 'en-ui|egg_cleaner|Select all|Remove|Stop|Scan again|Used at|*' }).Count -eq 1)
+        Ok 'gui json en: status line' (@($r3 | Where-Object { $_ -like 'en-ui|*|* found, * selected. Pick, then press `[Remove`].|*' }).Count -eq 1)
+        Ok 'gui json en: IrfanView company advice' (@($r3 | Where-Object { $_ -like 'en-row|<name>|<name>|*|Licence needed|Uninstaller|Removal is recommended. A company may not use it without a licence.*' }).Count -eq 1)
+        Ok 'gui json en: IrfanView school free' (@($r3 | Where-Object { $_ -like 'en-aud|2|<name>|Free|Free to use at a school as well.*|<name>' }).Count -eq 1)
+        Ok 'gui json en: group header' (@($r3 | Where-Object { $_ -like 'en-alt|Instead of ALZip|Bandizip|Archives|Free||*' }).Count -eq 1)
+        Ok 'gui json en: own recommendations' (@($r3 | Where-Object { $_ -like 'en-alt|More recommendations (free at organisations too)|Paint.NET|Image editing|*' }).Count -eq 1)
+        Ok 'gui json en: ESTsoft row' (@($r3 | Where-Object { $_ -like 'en-row|ESTsoft|<name>|*|To remove|Auto|*' }).Count -eq 1)
+        Ok 'gui json en: shared parts row' (@($r3 | Where-Object { $_ -like 'en-row|ESTsoft leftovers|ALTools shared parts (1 leftovers)|Leftovers|Installer tool|Auto|*' }).Count -eq 1)
+        Ok 'gui json en: confirm' (@($r3 | Where-Object { $_ -like 'en-confirm|*selected items will be removed*Continue?' }).Count -eq 1)
+        Ok 'gui scan en: leftover ALSong row' (@($r1 | Where-Object { $_ -like 'en-row|ESTsoft leftovers|ALSong (* leftovers)|Leftovers|Free|Auto||Free at schools and organisations|checked' }).Count -eq 1)
+        Ok 'gui json: select all checks review rows' (@($r3 | Where-Object { $_ -like 'all|IrfanView 4.70|*|checked' }).Count -eq 1)
+        Ok 'gui json: select all leaves paid software out' (@($r3 | Where-Object { $_ -like 'all|Autodesk AutoCAD 2025|유료 (확인)|-' }).Count -eq 1)
+        Ok 'gui json: select all keeps a paid pick made by hand' (@($r3 | Where-Object { $_ -like 'all2|Autodesk AutoCAD 2025|*|checked' }).Count -eq 1)
+        Ok 'gui json: select all still adds the others' (@($r3 | Where-Object { $_ -like 'all2|IrfanView 4.70|*|checked' }).Count -eq 1)
+        Ok 'gui json en: paid advice' (@($r3 | Where-Object { $_ -like 'en-row|Autodesk|<name>|*|Paid (check)|Uninstaller|A paid program. Check that the organisation holds a proper licence.*' }).Count -eq 1)
         $exeLogs = Join-Path (Split-Path -Parent $exe) 'logs'
         if (Test-Path $exeLogs) { Remove-Item $exeLogs -Recurse -Force }
     } else {

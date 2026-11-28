@@ -288,6 +288,74 @@ Eq 'quote plain'        (ConvertTo-EbQuotedArg 'D:\logs') '"D:\logs"'
 Eq 'quote trailing bs'  (ConvertTo-EbQuotedArg 'D:\logs\') '"D:\logs\\"'
 Eq 'quote inner quote'  (ConvertTo-EbQuotedArg 'a"b') '"ab"'
 
+# Second wave of programs to review (owner, 2026-11-28): patterns hit the edition named and nothing near it.
+Eq 'java 8u401'         (Resolve-EbExtra 'Java 8 Update 401 (64-bit)' 'Oracle Corporation') 'OracleJava'
+Eq 'java 8u211'         (Resolve-EbExtra 'Java 8 Update 211' 'Oracle Corporation') 'OracleJava'
+Eq 'java 8u202 free'    (Resolve-EbExtra 'Java 8 Update 202' 'Oracle Corporation') $null
+Eq 'java 8u45 free'     (Resolve-EbExtra 'Java 8 Update 45' 'Oracle Corporation') $null
+Eq 'jdk 8u251'          (Resolve-EbExtra 'Java(TM) SE Development Kit 8 Update 251 (64-bit)' 'Oracle Corporation') 'OracleJava'
+Eq 'jdk 11'             (Resolve-EbExtra 'Java(TM) SE Development Kit 11.0.20 (64-bit)' 'Oracle Corporation') 'OracleJava'
+Eq 'jdk 14 not in text' (Resolve-EbExtra 'Java(TM) SE Development Kit 14.0.2 (64-bit)' 'Oracle Corporation') $null
+Eq 'jdk 17 nftc'        (Resolve-EbExtra 'Java(TM) SE Development Kit 17.0.8 (64-bit)' 'Oracle Corporation') $null
+Eq 'temurin not oracle' (Resolve-EbExtra 'Eclipse Temurin JDK with Hotspot 8u402 (x64)' 'Eclipse Adoptium') $null
+Eq 'openjdk not oracle' (Resolve-EbExtra 'Java 8 Update 401' 'Azul Systems, Inc.') $null
+Eq 'java updater'       (Resolve-EbExtra 'Java Auto Updater' 'Oracle Corporation') $null
+Eq 'hancom office'      (Resolve-EbExtra '한컴오피스 2022' 'Hancom Inc.') 'HancomOffice'
+Eq 'hancom hangul'      (Resolve-EbExtra '한글 2020' '한글과컴퓨터') 'HancomOffice'
+Eq 'hancom viewer'      (Resolve-EbExtra '한컴오피스 뷰어' 'Hancom Inc.') $null
+Eq 'hancom common'      (Resolve-EbExtra 'Hancom Office 2020 Common' 'Hancom Inc.') $null
+Eq 'revit'              (Resolve-EbExtra 'Autodesk Revit 2024' 'Autodesk, Inc.') 'AutodeskDesign'
+Eq 'revit content'      (Resolve-EbExtra 'Autodesk Revit Content Libraries 2024' 'Autodesk, Inc.') $null
+Eq 'inventor'           (Resolve-EbExtra 'Autodesk Inventor Professional 2024' 'Autodesk, Inc.') 'AutodeskDesign'
+Eq 'matlab'             (Resolve-EbExtra 'MATLAB R2023b' 'MathWorks') 'MATLAB'
+Eq 'matlab runtime'     (Resolve-EbExtra 'MATLAB Runtime 9.13' 'MathWorks') $null
+Eq 'docker desktop'     (Resolve-EbExtra 'Docker Desktop' 'Docker Inc.') 'DockerDesktop'
+Eq 'xshell'             (Resolve-EbExtra 'Xshell 8' 'NetSarang Computer, Inc.') 'Xshell'
+Eq 'xftp'               (Resolve-EbExtra 'Xftp 8' 'NetSarang Computer, Inc.') 'Xftp'
+Eq 'vs community'       (Resolve-EbExtra 'Visual Studio Community 2022' 'Microsoft Corporation') 'VSCommunity'
+Eq 'vs professional'    (Resolve-EbExtra 'Visual Studio Professional 2022' 'Microsoft Corporation') $null
+Eq 'malwarebytes'       (Resolve-EbExtra 'Malwarebytes version 4.6.1' 'Malwarebytes') 'Malwarebytes'
+Eq 'mbam is av'         ([bool]@(Get-EbExtras | Where-Object { $_.Key -eq 'Malwarebytes' -and $_.AV }).Count) 'True'
+Eq 'ocam'               (Resolve-EbExtra 'oCam version 550.0' 'OhSoft') 'oCam'
+Eq 'gom cam'            (Resolve-EbExtra '곰캠' 'GOM & Company') 'GOMCam'
+Eq 'gom cam business'   (Resolve-EbExtra '곰캠 비즈니스' 'GOM & Company') $null
+Eq 'daemon lite'        (Resolve-EbExtra 'DAEMON Tools Lite' 'Disc Soft Ltd') 'DaemonLite'
+Eq 'solid edge'         (Resolve-EbExtra 'Solid Edge 2024' 'Siemens') 'SiemensCad'
+Eq 'virtualbox itself'  (Resolve-EbExtra 'Oracle VirtualBox 7.0.10' 'Oracle Corporation') $null
+Eq 'vbox ext pack'      (Resolve-EbExtra 'Oracle VirtualBox Extension Pack' 'Oracle Corporation') 'VBoxExtPack'
+$vb = @(Get-EbExtras | Where-Object { $_.Key -eq 'VBoxExtPack' })[0]
+Eq 'vbox company'       (Get-EbExtraUse $vb 'Company') 'Licensed'
+Eq 'vbox government'    (Get-EbExtraUse $vb 'Government') 'Licensed'
+Eq 'vbox school check'  (Get-EbExtraUse $vb 'School') 'Check'
+Eq 'bandizip untouched' (Resolve-EbExtra 'Bandizip' 'Bandisoft.com') $null
+Eq 'docker gov licence' (Get-EbExtraUse (@(Get-EbExtras | Where-Object { $_.Key -eq 'DockerDesktop' })[0]) 'Government') 'Licensed'
+Eq 'docker company chk' (Get-EbExtraUse (@(Get-EbExtras | Where-Object { $_.Key -eq 'DockerDesktop' })[0]) 'Company') 'Check'
+Eq 'xshell school free' (Get-EbExtraUse (@(Get-EbExtras | Where-Object { $_.Key -eq 'Xshell' })[0]) 'School') 'Free'
+
+# English mode: every program, recommendation and ESTsoft product has English text, and none of it is Korean.
+$en = Get-EbEnglish
+Eq 'en every extra'     (@(Get-EbExtras | Where-Object { -not $en.ContainsKey($_.Key) }).Count) '0'
+Eq 'en every alt'       (@(Get-EbAlternatives | Where-Object { -not $en.ContainsKey('A:' + $_.Key) }).Count) '0'
+Eq 'en every product'   (@(Get-EbCatalog | Where-Object { -not $en.ContainsKey('P:' + $_.Key) }).Count) '0'
+Eq 'en no extra keys'   (@($en.Keys | Where-Object { $k = $_; -not (@(Get-EbExtras | Where-Object { $_.Key -eq $k }) + @(Get-EbAlternatives | Where-Object { ('A:' + $_.Key) -eq $k }) + @(Get-EbCatalog | Where-Object { ('P:' + $_.Key) -eq $k })).Count }).Count) '0'
+Eq 'en no hangul'       (@($en.Values | ForEach-Object { $_.Values } | Where-Object { $_ -match '[\uAC00-\uD7A3]' }).Count) '0'
+Eq 'en remark if ko'    (@(Get-EbExtras | Where-Object { $_.Remark -and -not $en[$_.Key].Remark }).Count) '0'
+Eq 'en note if ko'      (@(Get-EbAlternatives | Where-Object { $_.Note -and -not $en['A:' + $_.Key].Note }).Count) '0'
+$irf = @(Get-EbExtras | Where-Object { $_.Key -eq 'IrfanView' })[0]
+Eq 'en advice company'  ((Get-EbAdvice $irf 'Company' 'en') -like 'Removal is recommended. A company may not use it without a licence. Free for home use*') 'True'
+Eq 'en advice school'   ((Get-EbAdvice $irf 'School' 'en') -like 'Free to use at a school as well.*') 'True'
+Eq 'en advice check'    ((Get-EbAdvice $irf 'Government' 'en') -like 'Check whether a public institution may use it.*') 'True'
+Eq 'en advice cond'     ((Get-EbAdvice (@(Get-EbExtras | Where-Object { $_.Key -eq 'TeamViewer' })[0]) 'Company' 'en') -like 'If this is the free edition used without a licence*') 'True'
+Eq 'en advice paid'     ((Get-EbAdvice (@(Get-EbExtras | Where-Object { $_.Key -eq 'AutoCAD' })[0]) 'School' 'en') -like 'A paid program.*') 'True'
+Eq 'en advice no ko'    (@(Get-EbExtras | ForEach-Object { $x = $_; 'Company', 'Government', 'School' | ForEach-Object { Get-EbAdvice $x $_ 'en' } } | Where-Object { $_ -match '[\uAC00-\uD7A3]' }).Count) '0'
+Eq 'ko advice default'  ((Get-EbAdvice $irf 'Company') -like '삭제를 권장합니다.*') 'True'
+Eq 'text en alt'        (Get-EbText (@(Get-EbAlternatives | Where-Object { $_.Key -eq 'Bandizip' })[0]) 'Label' 'en' 'A:') 'Bandizip'
+Eq 'text ko alt'        (Get-EbText (@(Get-EbAlternatives | Where-Object { $_.Key -eq 'Bandizip' })[0]) 'Label' 'ko' 'A:') '반디집'
+$script:EbLang = 'en'
+Eq 'T english'          (T '끝' 'Finished') 'Finished'
+$script:EbLang = 'ko'
+Eq 'T korean'           (T '끝' 'Finished') '끝'
+
 Write-Host ("{0} passed, {1} failed" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
 exit 0

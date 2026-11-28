@@ -19,9 +19,10 @@ Get `EggCleaner.exe` from the [releases page](https://github.com/rubidus-api/egg
 ## Quick start
 
 1. Double-click `EggCleaner.exe` and answer "Yes" to the administrator prompt (UAC).
-2. In **쓰는 곳** (where the PC is used) at the top, pick company, public institution or school (company at first). The same program has different terms in each, and the advice column follows the choice.
-3. On the **점검할 프로그램** (programs to review) tab, check what to clean up and press **제거** (remove). ESTsoft products are checked at first; programs by other makers must be checked by hand.
-4. On the **추천 프로그램** (recommended programs) tab, pick programs and press **고른 프로그램만 설치** (install the picked ones only), or check **제거 후 추천 프로그램 설치** at the top and remove.
+2. Press **EN** at the top right for the English window (it starts in English when Windows is not in Korean; the choice is kept).
+3. In **Used at** at the top, pick company, public institution or school (company at first). The same program has different terms in each, and the advice column follows the choice.
+4. On the **Programs to review** tab, check what to clean up and press **Remove**. ESTsoft products are checked at first; programs by other makers must be checked by hand.
+5. On the **Recommended programs** tab, pick programs and press **Install the picked programs only**, or check **Install recommended programs after removal** at the top and remove.
 
 ## Programs reviewed
 
@@ -29,12 +30,14 @@ Get `EggCleaner.exe` from the [releases page](https://github.com/rubidus-api/egg
 |---|---|---|
 | ESTsoft | ALZip, ALSee, ALPDF, ALCapture, ALSong, ALDrive, ALMind and other ALTools | automatic, leftovers cleaned |
 | ESTsecurity | ALYac | its uninstaller is only opened |
-| Free editions for personal use | IrfanView, XnView, FastStone Image Viewer, PicPick, TeamViewer, AnyDesk, Bandicam, BandiView, WinRAR, EditPlus, CCleaner, GOM Player | TeamViewer, Bandicam, WinRAR and XnView automatic; the others through their uninstaller window |
-| Free antivirus | V3 Lite, Avast, AVG, Kaspersky, McAfee and Norton trials | their uninstaller is only opened |
-| Paid professional software | Adobe, AutoCAD, 3ds Max, SOLIDWORKS, CATIA, SketchUp, Rhino, Mastercam | uninstaller window; the note only says to check the institution's licence |
+| Free editions for personal use | IrfanView, XnView, FastStone Image Viewer, PicPick, oCam, TeamViewer, AnyDesk, Bandicam, BandiView, WinRAR, EditPlus, CCleaner, GOM Player, Xshell, Xftp, Oracle Java 8 (April 2019 and later updates) and JDK 11 | TeamViewer, Bandicam, WinRAR and XnView automatic; the others through their uninstaller window |
+| VirtualBox Extension Pack | Oracle VirtualBox Extension Pack (VirtualBox itself is GPL, free for anyone, and not reviewed) | not removed by the tool; the note says how (Extension Pack Manager or `VBoxManage extpack uninstall`) |
+| Depends on the organisation's size or use | Docker Desktop, Visual Studio Community, GOM Cam, GOM Mix, DAEMON Tools Lite | uninstaller window; the note gives the terms and says to check |
+| Free antivirus | V3 Lite, Avast, AVG, Kaspersky, Malwarebytes, McAfee and Norton trials | their uninstaller is only opened |
+| Paid professional software | Hancom Office, Adobe, AutoCAD, Inventor, Revit, Maya, Civil 3D, 3ds Max, SOLIDWORKS, CATIA, SketchUp, Rhino, Mastercam, MATLAB, Ansys, Siemens NX and Solid Edge, CorelDRAW, MIDAS, Xmanager | uninstaller window; the note only says to check the institution's licence, and Select all leaves them out |
 | Bundled with other installers | IObit programs, Opera, McAfee WebAdvisor | uninstaller window |
 
-Each entry's terms and source (the maker's licence address and the date it was read) show when the pointer rests on it. Where no source was found the note only says it needs checking. Programs that are free for institutions, such as PotPlayer, are shown as free and not suggested for removal.
+Each entry's terms and source (the maker's licence address and the date it was read) show when the pointer rests on it. Where no source was found the note only says it needs checking. Programs that are free for institutions, such as PotPlayer, are shown as free and not suggested for removal. Paid professional software is what licence audits most often find, but the tool cannot see whether a copy is licensed, so it only asks to check the licence.
 
 ## Recommended programs
 
@@ -49,9 +52,10 @@ All are free for companies and institutions too. The latest version is downloade
 
 ## Also
 
-- A progress bar shows how far it has got; **중단** (stop) finishes the current item and stops.
+- A progress bar shows how far it has got; **Stop** finishes the current item and stops.
 - Every run writes `egg_cleaner.log` next to the exe.
-- **새 판 확인** (check for a new version) looks up the latest GitHub release.
+- **Check for updates** looks up the latest GitHub release.
+- The window, its advice and its progress log come in Korean and English (**KO** / **EN**); the choice is kept for the next start (this one value, `Lang` under `HKCU\Software\egg_cleaner`, is all it stores).
 - `scan.bat` (find only) and `remove.bat` (clean up) work without the window.
 
 The full manual is in [docs/guide.en.md](docs/guide.en.md).
@@ -62,16 +66,17 @@ The full manual is in [docs/guide.en.md](docs/guide.en.md).
 - It never removes antivirus by itself. Only when picked, it opens that program's own uninstaller.
 - For other makers' programs it runs only their own uninstaller and leaves their settings and folders alone.
 - It does not patch program files or bypass licence checks.
-- It does not delete fonts. For paid fonts it points to the official checker of the Korea Education Copyright Support Center ([글꼴 안내] button).
+- It does not delete fonts. For paid fonts it points to the official checker of the Korea Education Copyright Support Center (**Fonts** button).
 
 ## Status
 
-Early version (0.4.0). Tested in Windows Sandbox on a Windows 11 virtual machine (2026-11-27 to 28).
+Early version (0.5.0). Tested in Windows Sandbox on a Windows 11 virtual machine (2026-11-27 to 28).
 
 - Official ALTools installers (old and current versions) and ALYac 3.0: installed, cleaned up, no trace left.
 - Recommended programs: each installed; an old NAPS2 (7.4.3) updated, a current Bandizip skipped.
 - TeamViewer, AnyDesk, Bandicam, WinRAR, XnView MP: installed from their real installers and listed correctly; TeamViewer, WinRAR and XnView removed silently; Stop pressed mid-way left the rest untouched.
-- The other programs reviewed (IrfanView, paid professional software and others) are found by name and publisher only and have not been tested with real installs.
+- The other programs reviewed (IrfanView, Oracle Java, Docker Desktop, paid professional software and others) are found by name and publisher only and have not been tested with real installs. Unit tests check that the patterns miss look-alikes (Java 8 Update 202 and earlier, OpenJDK builds, Hancom Office Viewer).
+- English window: the KO / EN switch and the language kept on the next start were checked in the real window; a test checks that no Korean is left in English mode (program names stay as Windows lists them).
 
 The administrator prompt under a standard user account and how other antivirus programs treat the exe have not been tested. The exe is not signed, so "Windows protected your PC" may appear.
 

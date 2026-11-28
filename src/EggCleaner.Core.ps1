@@ -242,6 +242,64 @@ function Get-EbExtras {
         [pscustomobject]@{ Key = 'Mastercam'; Label = 'Mastercam'; Vendor = 'CNC Software'; Pattern = '^Mastercam'; Publisher = 'CNC Software|Mastercam'; Exclude = ''
                            Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
                            Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'Xshell'; Label = 'Xshell'; Vendor = 'NetSarang'; Pattern = '^Xshell'; Publisher = 'NetSarang'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Check'; School = 'Free'; Cond = $true; AV = $false
+                           Remark = '무료 라이선스는 개인·교육 용도의 비상업 사용만 허용하고, 업무 용도로 쓰는 것은 약관 위반입니다(제작사 안내).'; Source = 'https://www.netsarang.com/en/free-for-home-school/'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'Xftp'; Label = 'Xftp'; Vendor = 'NetSarang'; Pattern = '^Xftp'; Publisher = 'NetSarang'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Check'; School = 'Free'; Cond = $true; AV = $false
+                           Remark = '무료 라이선스는 개인·교육 용도의 비상업 사용만 허용하고, 업무 용도로 쓰는 것은 약관 위반입니다(제작사 안내).'; Source = 'https://www.netsarang.com/en/free-for-home-school/'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'Xmanager'; Label = 'Xmanager'; Vendor = 'NetSarang'; Pattern = '^Xmanager'; Publisher = 'NetSarang'; Exclude = ''
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
+                           Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'oCam'; Label = '오캠'; Vendor = 'OhSoft'; Pattern = '^(oCam|오캠)'; Publisher = 'OhSoft|ohsoft|오소프트'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Check'; School = 'Check'; Cond = $true; AV = $false
+                           Remark = '개인의 비상업 용도만 무료이고, 상업 용도는 상용 라이선스를 사야 합니다(제작사 안내).'; Source = 'https://ohsoft.net/eng/ocam/intro.php?cate=1002'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'GOMCam'; Label = '곰캠'; Vendor = '곰앤컴퍼니'; Pattern = '^(곰캠|GOM\s*Cam)'; Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Exclude = 'Biz|Business|비즈니스'
+                           Company = 'Check'; Government = 'Check'; School = 'Check'; Cond = $false; AV = $false
+                           Remark = '교육·공공·기업용으로는 비즈니스판을 따로 팝니다. 무료판을 기관에서 써도 되는지 제작사에 확인하세요.'; Source = 'https://www.gomlab.com/b2b-business-institution'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'GOMMix'; Label = '곰믹스'; Vendor = '곰앤컴퍼니'; Pattern = '^(곰믹스|GOM\s*Mix)'; Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Exclude = 'Biz|Business|비즈니스'
+                           Company = 'Check'; Government = 'Check'; School = 'Check'; Cond = $false; AV = $false
+                           Remark = '교육·공공·기업용으로는 비즈니스판을 따로 팝니다. 무료판을 기관에서 써도 되는지 제작사에 확인하세요.'; Source = 'https://www.gomlab.com/b2b-business-institution'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'DaemonLite'; Label = 'DAEMON Tools Lite'; Vendor = 'Disc Soft'; Pattern = '^DAEMON\s+Tools\s+Lite'; Publisher = 'Disc Soft|DAEMON'; Exclude = ''
+                           Company = 'Check'; Government = 'Check'; School = 'Check'; Cond = $false; AV = $false
+                           Remark = '"기업과 개발자용" 상용 라이선스를 따로 팝니다. 무료 라이선스를 업무에 써도 되는지 확인하세요.'; Source = 'https://www.daemon-tools.cc/products/dtLite'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'OracleJava'; Label = 'Oracle Java 8 (2019년 4월 이후 판), JDK 11'; Vendor = 'Oracle'; Pattern = '^Java(\(TM\))?\s+((SE\s+Development\s+Kit\s+)?8\s+Update\s+(21[1-9]|2[2-9]\d|[3-9]\d\d)\b|SE\s+Development\s+Kit\s+11\.)'; Publisher = 'Oracle'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Licensed'; School = 'Licensed'; Cond = $true; AV = $false
+                           Remark = 'Java 8의 2019년 4월(8u211) 이후 판과 Oracle JDK 11의 모든 판은 개인 용도와 개발·시험 용도만 무료이고, 업무에 쓰는 것은 개인 용도가 아니어서 유료 구독이 필요합니다(제작사 FAQ). 업무 프로그램이 Java를 쓰면 먼저 무료 OpenJDK(예: Eclipse Temurin)로 바꾸세요.'; Source = 'https://www.oracle.com/java/technologies/javase/jdk-faqs.html'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'Malwarebytes'; Label = 'Malwarebytes'; Vendor = 'Malwarebytes'; Pattern = '^Malwarebytes'; Publisher = 'Malwarebytes'; Exclude = 'Endpoint|Nebula|ThreatDown|Business|Server'
+                           Company = 'Licensed'; Government = 'Check'; School = 'Check'; Cond = $true; AV = $true
+                           Remark = '약관 2(a)항: 개인의 비상업 용도로만 쓸 수 있고, 업무에 쓰는 기기에는 쓸 수 없습니다.'; Source = 'https://www.malwarebytes.com/legal/eula'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'DockerDesktop'; Label = 'Docker Desktop'; Vendor = 'Docker'; Pattern = '^Docker\s+Desktop'; Publisher = 'Docker'; Exclude = ''
+                           Company = 'Check'; Government = 'Licensed'; School = 'Free'; Cond = $true; AV = $false
+                           Remark = '직원 250명 미만이고 연 매출 1천만 달러 미만인 작은 회사, 개인, 교육 용도는 무료입니다. 그보다 큰 회사의 업무 용도와 정부기관은 유료 구독이 필요합니다(제작사 안내).'; Source = 'https://docs.docker.com/subscription/desktop-license/'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'VSCommunity'; Label = 'Visual Studio Community'; Vendor = 'Microsoft'; Pattern = '^(Microsoft\s+)?Visual\s+Studio\s+Community'; Publisher = 'Microsoft'; Exclude = ''
+                           Company = 'Check'; Government = 'Check'; School = 'Free'; Cond = $false; AV = $false
+                           Remark = 'PC가 250대를 넘거나 연 매출이 100만 달러를 넘는 기관은 수업, 학술 연구, 오픈 소스에만 쓸 수 있고, 그보다 작은 기관은 5명까지 쓸 수 있습니다(제작사 안내).'; Source = 'https://visualstudio.microsoft.com/vs/community/'; Checked = '2026-11-28'; Quiet = '' }
+        # Not in Installed apps: found as a folder under VirtualBox's ExtensionPacks (Get-EbExtPackItems); shown, never removed.
+        [pscustomobject]@{ Key = 'VBoxExtPack'; Label = 'VirtualBox 확장 팩'; Vendor = 'Oracle'; Pattern = '^Oracle\s+(VM\s+)?VirtualBox\s+Extension\s+Pack'; Publisher = 'Oracle'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Licensed'; School = 'Check'; Cond = $true; AV = $false
+                           Remark = '확장 팩은 개인 용도와, 교사·학생이 학교 교육과정 안에서 쓰는 것만 무료입니다. 회사·정부기관·교육기관의 업무에 쓰는 것은 약관(PUEL 2조)에서 빠져 유료 라이선스가 필요합니다. VirtualBox 본체는 GPL이라 그대로 써도 됩니다. 이 도구로는 지우지 않으니, VirtualBox 관리자의 [파일] > [도구] > [확장 팩 관리자]에서 제거하거나 관리자 명령 창에서 VBoxManage extpack uninstall "Oracle VirtualBox Extension Pack"을 실행하세요.'; Source = 'https://www.virtualbox.org/wiki/VirtualBox_PUEL'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'HancomOffice'; Label = '한컴오피스'; Vendor = '한글과컴퓨터'; Pattern = '^(한컴\s*오피스|Hancom\s*Office|한글\s*20\d\d)'; Publisher = 'Hancom|한글과컴퓨터|한컴'; Exclude = '뷰어|Viewer|업데이트|Update|입력기|공통|Common|PDF|타자'
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
+                           Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'MATLAB'; Label = 'MATLAB'; Vendor = 'MathWorks'; Pattern = '^MATLAB'; Publisher = 'MathWorks'; Exclude = 'Runtime'
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
+                           Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'Ansys'; Label = 'Ansys'; Vendor = 'Ansys'; Pattern = '^ANSYS'; Publisher = 'ANSYS'; Exclude = 'License Manager|Viewer'
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
+                           Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'AutodeskDesign'; Label = 'Autodesk 설계 프로그램'; Vendor = 'Autodesk'; Pattern = '^(Autodesk\s+)?(Inventor|Revit|Maya|Civil\s*3D|Navisworks)\b'; Publisher = 'Autodesk'; Exclude = 'Content|Librar|Language|Interoperability|Add-?in|Material|Viewer|Freedom|Catalog|Update|Hotfix|Server|Electrical|Read'
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
+                           Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'SiemensCad'; Label = 'Siemens NX·Solid Edge'; Vendor = 'Siemens'; Pattern = '^(Siemens\s+)?(NX\s*\d|Solid\s*Edge)'; Publisher = 'Siemens'; Exclude = 'Viewer|Translator'
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
+                           Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'CorelDRAW'; Label = 'CorelDRAW'; Vendor = 'Corel'; Pattern = '^CorelDRAW'; Publisher = 'Corel|Alludo'; Exclude = ''
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
+                           Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'Midas'; Label = 'MIDAS'; Vendor = '마이다스아이티'; Pattern = '^midas\s'; Publisher = 'MIDAS'; Exclude = ''
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
+                           Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
     )
 }
 
@@ -251,11 +309,128 @@ function Get-EbExtraUse {
     switch ($Audience) { 'Company' { return $Extra.Company } 'Government' { return $Extra.Government } default { return $Extra.School } }
 }
 
+# English text for the window's English mode (owner, 2026-11-28): remarks follow the source's own wording.
+# Key -> Label, Vendor, Remark (programs to review); Label, Purpose, Note (recommended); Label (ESTsoft products).
+function Get-EbEnglish {
+    @{
+        'GOMPlayer' = @{ Label = 'GOM Player'; Vendor = 'GOM & Company'; Remark = 'Companies, educational and public institutions must buy GOM Player+ Business (maker''s business page).' }
+        'PotPlayer' = @{ Label = 'PotPlayer'; Vendor = 'Kakao'; Remark = '' }
+        'V3Lite' = @{ Label = 'V3 Lite'; Vendor = 'AhnLab'; Remark = 'The licence allows only personal, non-commercial use and no installation on an organisation''s computers (V3 for organisations is paid).' }
+        'Avast' = @{ Label = 'Avast Free Antivirus'; Vendor = 'Gen Digital'; Remark = 'The maker''s licence (section 2.1.2) grants the free edition only for personal, household and non-commercial use, not to companies, government bodies, non-profits or educational institutions. Often installed as a bundled offer.' }
+        'AVG' = @{ Label = 'AVG AntiVirus Free'; Vendor = 'Gen Digital'; Remark = 'The maker''s licence (section 2.1.2) grants the free edition only for personal, household and non-commercial use, not to companies, government bodies, non-profits or educational institutions. Often installed as a bundled offer.' }
+        'Kaspersky' = @{ Label = 'Kaspersky Free'; Vendor = 'Kaspersky'; Remark = 'The free edition''s licence was not found; the maker''s other free products allow only personal, non-commercial use. Check the terms shown at installation.' }
+        'McAfee' = @{ Label = 'McAfee'; Vendor = 'McAfee'; Remark = 'A trial is often installed together with other programs as a bundled offer.' }
+        'McAfeeWebAdvisor' = @{ Label = 'McAfee WebAdvisor'; Vendor = 'McAfee'; Remark = 'A browser add-on often installed as a bundled offer. Remove it if it is not needed.' }
+        'Norton' = @{ Label = 'Norton'; Vendor = 'Gen Digital'; Remark = 'Often installed as a trial.' }
+        'CCleaner' = @{ Label = 'CCleaner Free'; Vendor = 'Gen Digital'; Remark = 'The maker''s licence (section 2.1.2) grants the free edition only for personal, household and non-commercial use, not to companies, government bodies, non-profits or educational institutions.' }
+        'IObit' = @{ Label = 'IObit programs'; Vendor = 'IObit'; Remark = 'PC tune-up programs often installed as a bundled offer. Remove them if they are not needed.' }
+        'Opera' = @{ Label = 'Opera browser'; Vendor = 'Opera'; Remark = 'Often installed as a bundled offer. Remove it if it is not used.' }
+        'IrfanView' = @{ Label = 'IrfanView'; Vendor = 'Irfan Skiljan'; Remark = 'Free for home use and for educational institutions (schools, universities, museums, libraries); companies must register (buy) it (maker''s page).' }
+        'XnView' = @{ Label = 'XnView'; Vendor = 'XnSoft'; Remark = 'Free for private and educational use (non-profit organisations included); companies must buy a licence (maker''s page).' }
+        'FastStoneViewer' = @{ Label = 'FastStone Image Viewer'; Vendor = 'FastStone'; Remark = 'Free for personal and educational use only; companies must buy a commercial licence (maker''s page).' }
+        'PicPick' = @{ Label = 'PicPick'; Vendor = 'NGWIN'; Remark = 'Free for personal, non-commercial use only; business and commercial use need a licence (maker''s FAQ).' }
+        'TeamViewer' = @{ Label = 'TeamViewer'; Vendor = 'TeamViewer'; Remark = 'The free edition is for personal use only; any use at work or within an organisation counts as commercial use (maker''s licence).' }
+        'AnyDesk' = @{ Label = 'AnyDesk'; Vendor = 'AnyDesk'; Remark = 'The free edition allows only personal, non-commercial use; a school supporting its own devices also counts as commercial use (maker''s page).' }
+        'Bandicam' = @{ Label = 'Bandicam'; Vendor = 'Bandicam Company'; Remark = 'Work use at companies, schools and government offices needs a business or education licence (maker''s page).' }
+        'BandiView' = @{ Label = 'BandiView'; Vendor = 'Bandisoft'; Remark = 'The evaluation version allows only non-commercial home use; organisations, public and educational institutions included, may evaluate it for 7 days only (licence).' }
+        'Honeycam' = @{ Label = 'Honeycam'; Vendor = 'Bandisoft'; Remark = 'Terms differ by version: from 5.0 the evaluation version allows only non-commercial home use, while the free edition of earlier versions could be used anywhere. Check the version.' }
+        'Bandicamera' = @{ Label = 'Bandicamera'; Vendor = 'Bandisoft'; Remark = 'Its terms for organisations were not found in an official document.' }
+        'WinRAR' = @{ Label = 'WinRAR'; Vendor = 'win.rar GmbH'; Remark = 'After the 40-day trial it must be bought or removed (licence).' }
+        'EditPlus' = @{ Label = 'EditPlus'; Vendor = 'ES-Computing'; Remark = 'After the 30-day evaluation a licence must be bought (maker''s page).' }
+        'Adobe' = @{ Label = 'Adobe programs'; Vendor = 'Adobe'; Remark = '' }
+        'AutoCAD' = @{ Label = 'AutoCAD'; Vendor = 'Autodesk'; Remark = '' }
+        '3dsMax' = @{ Label = '3ds Max'; Vendor = 'Autodesk'; Remark = '' }
+        'SolidWorks' = @{ Label = 'SOLIDWORKS'; Vendor = 'Dassault Systèmes'; Remark = '' }
+        'CATIA' = @{ Label = 'CATIA'; Vendor = 'Dassault Systèmes'; Remark = '' }
+        'SketchUp' = @{ Label = 'SketchUp'; Vendor = 'Trimble'; Remark = '' }
+        'Rhino' = @{ Label = 'Rhino'; Vendor = 'McNeel'; Remark = '' }
+        'Mastercam' = @{ Label = 'Mastercam'; Vendor = 'CNC Software'; Remark = '' }
+        'Xshell' = @{ Label = 'Xshell'; Vendor = 'NetSarang'; Remark = 'The free licence is for personal and educational, non-commercial use only; any business use is against its terms (maker''s page).' }
+        'Xftp' = @{ Label = 'Xftp'; Vendor = 'NetSarang'; Remark = 'The free licence is for personal and educational, non-commercial use only; any business use is against its terms (maker''s page).' }
+        'Xmanager' = @{ Label = 'Xmanager'; Vendor = 'NetSarang'; Remark = '' }
+        'oCam' = @{ Label = 'oCam'; Vendor = 'OhSoft'; Remark = 'Free for non-commercial personal use only; commercial use needs a commercial licence (maker''s page).' }
+        'GOMCam' = @{ Label = 'GOM Cam'; Vendor = 'GOM & Company'; Remark = 'The maker sells separate Business editions for education, public bodies and companies. Ask the maker whether the free edition may be used at an organisation.' }
+        'GOMMix' = @{ Label = 'GOM Mix'; Vendor = 'GOM & Company'; Remark = 'The maker sells separate Business editions for education, public bodies and companies. Ask the maker whether the free edition may be used at an organisation.' }
+        'DaemonLite' = @{ Label = 'DAEMON Tools Lite'; Vendor = 'Disc Soft'; Remark = 'A separate Commercial License is sold "for business institutions and developers". Check whether the free licence may be used for work.' }
+        'OracleJava' = @{ Label = 'Oracle Java 8 (April 2019 and later updates), JDK 11'; Vendor = 'Oracle'; Remark = 'Java 8 updates from April 2019 (8u211) and every Oracle JDK 11 release are free only for personal use and for development and testing; using Java on a desktop as part of any business operations is not personal use and needs a paid subscription (maker''s FAQ). If a work program needs Java, move it to a free OpenJDK build (for example Eclipse Temurin) first.' }
+        'Malwarebytes' = @{ Label = 'Malwarebytes'; Vendor = 'Malwarebytes'; Remark = 'Section 2(a): only for personal, non-commercial purposes, and not on any device used in a business or for business purposes.' }
+        'DockerDesktop' = @{ Label = 'Docker Desktop'; Vendor = 'Docker'; Remark = 'Free for small businesses (fewer than 250 employees and less than USD 10 million annual revenue), personal use and education; professional use in larger organisations and government entities need a paid subscription (maker''s page).' }
+        'VSCommunity' = @{ Label = 'Visual Studio Community'; Vendor = 'Microsoft'; Remark = 'Organisations with more than 250 PCs or more than USD 1 million annual revenue may use it only for classroom learning, academic research and open source; smaller organisations may have up to five users (maker''s page).' }
+        'VBoxExtPack' = @{ Label = 'VirtualBox Extension Pack'; Vendor = 'Oracle'; Remark = 'The Extension Pack is free only for personal use and for teachers and students as part of an academic curriculum; use to operate a business, organisation, governmental organisation or educational institution is excluded (PUEL section 2) and needs a paid licence. VirtualBox itself is GPL and may stay. The tool does not remove it: use File > Tools > Extension Pack Manager in VirtualBox Manager, or run VBoxManage extpack uninstall "Oracle VirtualBox Extension Pack" as administrator.' }
+        'HancomOffice' = @{ Label = 'Hancom Office'; Vendor = 'Hancom'; Remark = '' }
+        'MATLAB' = @{ Label = 'MATLAB'; Vendor = 'MathWorks'; Remark = '' }
+        'Ansys' = @{ Label = 'Ansys'; Vendor = 'Ansys'; Remark = '' }
+        'AutodeskDesign' = @{ Label = 'Autodesk design programs'; Vendor = 'Autodesk'; Remark = '' }
+        'SiemensCad' = @{ Label = 'Siemens NX, Solid Edge'; Vendor = 'Siemens'; Remark = '' }
+        'CorelDRAW' = @{ Label = 'CorelDRAW'; Vendor = 'Corel'; Remark = '' }
+        'Midas' = @{ Label = 'MIDAS'; Vendor = 'MIDAS IT'; Remark = '' }
+        'A:Bandizip' = @{ Label = 'Bandizip'; Purpose = 'Archives'; Note = '' }
+        'A:SevenZip' = @{ Label = '7-Zip'; Purpose = 'Archives'; Note = 'Unsigned: downloaded only from its official address.' }
+        'A:Honeyview' = @{ Label = 'Honeyview'; Purpose = 'Photo viewer'; Note = 'Development has ended; it is no longer updated.' }
+        'A:AIMP' = @{ Label = 'AIMP'; Purpose = 'Music player'; Note = '' }
+        'A:Edge' = @{ Label = 'Microsoft Edge'; Purpose = 'PDF viewer'; Note = 'Part of Windows; nothing is downloaded.' }
+        'A:PDFCraft' = @{ Label = 'PDFCraft'; Purpose = 'PDF editing'; Note = 'Alpha version. The installer is large (about 460 MB). Unsigned: downloaded only from its official address. Installs for the current user only.' }
+        'A:NAPS2' = @{ Label = 'NAPS2'; Purpose = 'PDF scanning and page order'; Note = '' }
+        'A:Greenshot' = @{ Label = 'Greenshot'; Purpose = 'Screen capture'; Note = 'When setup ends, Greenshot and a donation web page may open.' }
+        'A:SnipGuide' = @{ Label = 'Windows Snipping Tool'; Purpose = 'Screen capture (built into Windows)'; Note = 'Part of Windows. Double-click to open the how-to guide (PDF, in Korean).' }
+        'A:ShareX' = @{ Label = 'ShareX'; Purpose = 'Screen capture'; Note = '' }
+        'A:PaintNET' = @{ Label = 'Paint.NET'; Purpose = 'Image editing'; Note = 'Free for everyone, companies and institutions included (maker''s page).' }
+        'A:ImageGlass' = @{ Label = 'ImageGlass'; Purpose = 'Photo viewer'; Note = 'Open source (GPL), free for everyone. Installs for the current user only.' }
+        'P:ALPDFChat' = @{ Label = 'ALPDF Chat' }
+        'P:ALPDFSummary' = @{ Label = 'ALPDF Summary' }
+        'P:ALPDF' = @{ Label = 'ALPDF' }
+        'P:ALZip' = @{ Label = 'ALZip' }
+        'P:ALSee' = @{ Label = 'ALSee' }
+        'P:ALCapture' = @{ Label = 'ALCapture' }
+        'P:ALSong' = @{ Label = 'ALSong' }
+        'P:ALDrive' = @{ Label = 'ALDrive' }
+        'P:ALKeeper' = @{ Label = 'ALKeeper' }
+        'P:ALQuickView' = @{ Label = 'ALQuickView' }
+        'P:Picnic' = @{ Label = 'Picnic' }
+        'P:ALClip' = @{ Label = 'ALClip' }
+        'P:ALPen' = @{ Label = 'ALPen' }
+        'P:ALTab' = @{ Label = 'ALTab' }
+        'P:ALMind' = @{ Label = 'ALMind' }
+        'P:ALFTP' = @{ Label = 'ALFTP' }
+        'P:ALToolsUpdate' = @{ Label = 'ALTools Update' }
+        'P:ALManager' = @{ Label = 'ALManager' }
+        'P:ALTools' = @{ Label = 'ALTools' }
+        'P:ALToolsShared' = @{ Label = 'ALTools shared components' }
+    }
+}
+
+# One field of a row in a language: Korean from the catalog row, English from Get-EbEnglish.
+function Get-EbText {
+    param($Row, [string]$Field, [string]$Lang, [string]$Prefix = '')
+    if ($Lang -ne 'en') { return [string]$Row.$Field }
+    if ($null -eq $script:EbEn) { $script:EbEn = Get-EbEnglish }
+    $e = $script:EbEn[$Prefix + $Row.Key]
+    if ($e -and $e.ContainsKey($Field)) { return [string]$e[$Field] }
+    return [string]$Row.$Field
+}
+
+# Language of messages: 'ko' (default) or 'en' (the window's English mode passes -Lang en).
+$script:EbLang = 'ko'
+$script:EbEn = $null
+function T { param([string]$Ko, [string]$En) if ($script:EbLang -eq 'en') { return $En } return $Ko }
+
 # The 안내 text for an audience, from the use value and the program's remark.
 function Get-EbAdvice {
-    param($Extra, [string]$Audience)
-    $where = switch ($Audience) { 'Company' { '회사' } 'Government' { '공공기관' } default { '학교' } }
+    param($Extra, [string]$Audience, [string]$Lang = $script:EbLang)
     $use = Get-EbExtraUse $Extra $Audience
+    if ($Lang -eq 'en') {
+        $who = switch ($Audience) { 'Company' { 'A company' } 'Government' { 'A public institution' } default { 'A school' } }
+        $at = switch ($Audience) { 'Company' { 'a company' } 'Government' { 'a public institution' } default { 'a school' } }
+        $r = Get-EbText $Extra 'Remark' 'en'
+        $text = switch ($use) {
+            'Licensed' { $(if ($Extra.Cond) { 'If this is the free edition used without a licence, removal is recommended. ' } else { 'Removal is recommended. ' }) + $who + ' may not use it without a licence. ' + $r }
+            'Paid'     { 'A paid program. Check that the organisation holds a proper licence. ' + $r }
+            'Free'     { 'Free to use at ' + $at + ' as well. ' + $r }
+            default    { 'Check whether ' + $at + ' may use it. ' + $r }
+        }
+        return $text.Trim()
+    }
+    $where = switch ($Audience) { 'Company' { '회사' } 'Government' { '공공기관' } default { '학교' } }
     $r = [string]$Extra.Remark
     $text = switch ($use) {
         'Licensed' { $(if ($Extra.Cond) { '라이선스 없이 쓰는 무료판이라면 삭제를 권장합니다. ' } else { '삭제를 권장합니다. ' }) + $where + '에서는 라이선스 없이 쓸 수 없습니다. ' + $r }

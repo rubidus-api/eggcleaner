@@ -6,6 +6,20 @@ This project follows Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-29
+
+### Added
+
+- English window: **KO** / **EN** at the top right switches every label, note, advice and progress message at once, keeping the picks; the choice is kept, and a PC whose Windows is not Korean starts in English.
+- Programs to review, from the makers' own terms (read 2026-11-28): Xshell and Xftp (free for personal and educational use only), oCam (free for personal use), Oracle Java 8 from update 211 and Oracle JDK 11 (free for personal and development use only), Malwarebytes (personal use only), Docker Desktop (free for small businesses and education, paid for larger companies and government), Visual Studio Community (limits for larger organisations), GOM Cam, GOM Mix and DAEMON Tools Lite (business editions sold: check).
+- VirtualBox Extension Pack (free only for personal use and classroom use under its PUEL; VirtualBox itself is GPL and not reviewed): found in VirtualBox's ExtensionPacks folder and shown with how to remove it; the tool does not remove it.
+- Paid professional software often found in licence audits: Hancom Office, MATLAB, Ansys, Autodesk Inventor, Revit, Maya and Civil 3D, Siemens NX and Solid Edge, CorelDRAW, MIDAS, Xmanager.
+
+### Changed
+
+- Select all leaves out paid professional software (an institution may hold its licence); it is checked by hand.
+- The English pages show the English window.
+
 ## [0.4.0] - 2026-11-28
 
 ### Changed
