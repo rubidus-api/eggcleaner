@@ -1,4 +1,4 @@
-[한국어](README.md) | **English** — **알닦이 (egg_cleaner) v0.1.0** — [EXE](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.1.0/EggCleaner.exe) · [Pages](https://rubidus-api.github.io/egg_cleaner/)
+[한국어](README.md) | **English** — **알닦이 (egg_cleaner) v0.1.1** — [EXE](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.1.1/EggCleaner.exe) · [Pages](https://rubidus-api.github.io/egg_cleaner/)
 
 # ALTools Cleaner (egg_cleaner)
 
