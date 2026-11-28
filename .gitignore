@@ -1,55 +1,63 @@
-# Prerequisites
-*.d
+# Local operating docs
+/AGENTS.md
+/CLAUDE.md
+/CONTEXT.md
+/MEMORY.md
+*.local.md
 
-# Object files
-*.o
-*.ko
-*.obj
-*.elf
+# Private material and credentials
+*_private/
+*_internal/
+secrets/
+.env
 
-# Linker output
-*.ilk
-*.map
-*.exp
+# Run logs hold PC names and locations
+/logs/
+# ── Local operating docs ───────────────────────────────────────────────
+# Working AI/operating state, never published. Under the default location
+# (private-sibling) these are relative links into ../<project>_private/, where
+# they are versioned. Only README.md, CHANGELOG.md, LICENSE, docs/manual/,
+# tests/, the source and the project's own scripts are published.
+/BACKLOGS.md
+/SPEC.md
+/MAP.md
+/REQUIREMENTS.md
+/LESSONS.md
+# Legacy operating-doc files (TODO/HANDOFF/TESTS <=0.5, CHECKLIST <=0.6, WORKLOG <=0.8); keep them local if an older project still has them.
+/WORKLOG.md
+/TODO.md
+/HANDOFF.md
+/TESTS.md
+/CHECKLIST.md
+# ── Private layout and local tooling (zero symlinks; kit 0.16.0) ──────
+# Under private-sibling, operating docs, DECISIONS.md, kit docs/ and kit scripts/
+# live directly in ../<project>_private/ with zero symlinks. Only local pointers
+# (/AGENTS.md, /CLAUDE.md above), agy config, and rebuildable caches live here.
+/.agents
+/.cache/
+# ── Private material and credentials ────────────────────────────────────
+# Containment beats guessing: keep ANYTHING sensitive inside one of these
+# ignored directories. Then the rest of the project can be fully git-tracked
+# without enumerating secret filenames. Do NOT add broad filename globs such as
+# *token* or *secret* or *.key — they also hide normal source (tokenizer.c,
+# Keynote .key files, etc.).
+# agy customization layer: the MCP config may hold credentials; only the example is tracked.
+/.agents/mcp_config.json
+# Environment files are the one common in-place secret; commit a template instead.
+.env.*
+!.env.example
+!.env.sample
+# ── Cold planning history and generated output ──────────────────────────
+docs/plans/active/*.md
+/archive/
+!docs/plans/active/README.md
+build/
+resources/prep/
+resources/cache/
+# ── Common local noise ──────────────────────────────────────────────────
+.DS_Store
+*.tmp
+*.log
 
-# Precompiled Headers
-*.gch
-*.pch
-
-# Libraries
-*.lib
-*.a
-*.la
-*.lo
-
-# Shared objects (inc. Windows DLLs)
-*.dll
-*.so
-*.so.*
-*.dylib
-
-# Executables
-*.exe
-*.out
-*.app
-*.i*86
-*.x86_64
-*.hex
-
-# Debug files
-*.dSYM/
-*.su
-*.idb
-*.pdb
-
-# Kernel Module Compile Results
-*.mod*
-*.cmd
-.tmp_versions/
-modules.order
-Module.symvers
-Mkfile.old
-dkms.conf
-
-# debug information files
-*.dwo
+# Built executable (build.bat)
+/dist/

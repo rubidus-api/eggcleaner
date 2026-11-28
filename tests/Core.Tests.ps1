@@ -1,0 +1,192 @@
+﻿# Unit tests for src/EggCleaner.Core.ps1 (no Pester needed).
+# Run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\Core.Tests.ps1
+. (Join-Path (Split-Path -Parent $PSScriptRoot) 'src\EggCleaner.Core.ps1')
+$script:fail = 0; $script:pass = 0
+function Eq($name, $actual, $expected) {
+    if ("$actual" -ceq "$expected") { $script:pass++ }
+    else { $script:fail++; Write-Host "FAIL $name : got [$actual] want [$expected]" -ForegroundColor Red }
+}
+
+# Every product name as written in an inventory sheet resolves to the right product.
+$inv = @{
+    '알드라이브' = 'ALDrive'; '알매니저' = 'ALManager'; '알송' = 'ALSong'; '알씨' = 'ALSee'
+    '알집' = 'ALZip'; '알캡처' = 'ALCapture'; '알키퍼' = 'ALKeeper'; '알툴즈업데이트' = 'ALToolsUpdate'
+    '알PDF' = 'ALPDF'; 'AL PDF 대화' = 'ALPDFChat'; 'AL PDF 요약' = 'ALPDFSummary'
+    'ALSEE' = 'ALSee'; 'ALZIP' = 'ALZip'
+}
+foreach ($k in $inv.Keys) { Eq "inventory $k" (Resolve-EbProductName $k) $inv[$k] }
+
+# Typical DisplayName variants.
+Eq 'alzip ver'   (Resolve-EbProductName '알집 12.37') 'ALZip'
+Eq 'alpdf eng'   (Resolve-EbProductName 'ALPDF') 'ALPDF'
+Eq 'alcap typo'  (Resolve-EbProductName '알캡쳐') 'ALCapture'
+Eq 'update eng'  (Resolve-EbProductName 'ALTools Update') 'ALToolsUpdate'
+Eq 'altools'     (Resolve-EbProductName '알툴즈') 'ALTools'
+Eq 'alyac'       (Resolve-EbProductName '알약') ''
+Eq 'alyac eng'   (Resolve-EbProductName 'ALYac') ''
+Eq 'other'       (Resolve-EbProductName '한컴오피스') ''
+Eq 'alarm word'  (Resolve-EbProductName 'Alarm Clock') ''
+
+# Folder names seen on a real ALTools install.
+Eq 'dir manager'  (Resolve-EbProductName 'ALToolsManager') 'ALManager'
+Eq 'dir update'   (Resolve-EbProductName 'ALUpdate') 'ALToolsUpdate'
+Eq 'disp update'  (Resolve-EbProductName '알툴즈 업데이트') 'ALToolsUpdate'
+Eq 'dir zippf'    (Resolve-EbProductName 'ALZipPF') 'ALZip'
+Eq 'dir common'   (Resolve-EbProductName 'Common') 'ALToolsShared'
+Eq 'dir alauth'   (Resolve-EbProductName 'ALAuth') 'ALToolsShared'
+foreach ($n in @('ALNotify', 'ALBanner', 'ALAd2', 'Aplus', 'Popats', 'turkey')) { Eq "dir $n" (Resolve-EbProductName $n) 'ALToolsShared' }
+Eq 'not common2'  (Resolve-EbProductName 'CommonFiles') ''
+
+# Licence and antivirus facts for the window's notices.
+Eq 'free capture' (Test-EbFreeForBusiness 'ALCapture') 'True'
+Eq 'free song'    (Test-EbFreeForBusiness 'ALSong') 'True'
+Eq 'paid zip'     (Test-EbFreeForBusiness 'ALZip') 'False'
+Eq 'av alyac'     (Test-EbAntivirusName '알약') 'True'
+Eq 'av alyac en'  (Test-EbAntivirusName 'ALYac 4.0') 'True'
+Eq 'av not zip'   (Test-EbAntivirusName '알집') 'False'
+
+Eq 'use zip'      (Get-EbInstitutionUse 'ALZip') 'Licensed'
+Eq 'use see'      (Get-EbInstitutionUse 'ALSee') 'Licensed'
+Eq 'use pdf'      (Get-EbInstitutionUse 'ALPDF') 'Licensed'
+Eq 'use drive'    (Get-EbInstitutionUse 'ALDrive') 'Licensed'
+Eq 'use capture'  (Get-EbInstitutionUse 'ALCapture') 'Free'
+Eq 'use song'     (Get-EbInstitutionUse 'ALSong') 'Free'
+Eq 'use alyac'    (Get-EbInstitutionUse '' $true) 'Licensed'
+Eq 'use manager'  (Get-EbInstitutionUse 'ALManager') 'Tool'
+Eq 'use keeper'   (Get-EbInstitutionUse 'ALKeeper') 'Remove'
+Eq 'use pdfchat'  (Get-EbInstitutionUse 'ALPDFChat') 'Remove'
+Eq 'use other'    (Get-EbInstitutionUse '') ''
+Eq 'date ok'      (ConvertTo-EbDate '20240315') '2024-03-15'
+Eq 'date bad'     (ConvertTo-EbDate '2024-03-15') ''
+Eq 'date month'   (ConvertTo-EbDate '20241315') ''
+Eq 'date empty'   (ConvertTo-EbDate '') ''
+
+Eq 'progid zip'    (Resolve-EbProgId 'ALZip.7z') 'ALZip'
+Eq 'progid pdf'    (Resolve-EbProgId 'ALPDF.AssocFile.PDF') 'ALPDF'
+Eq 'progid other'  (Resolve-EbProgId 'AcroExch.Document') ''
+Eq 'progid nodot'  (Resolve-EbProgId 'ALZip') ''
+Eq 'shared sts2'   (Resolve-EbProductName 'ALSTS2') 'ALToolsShared'
+Eq 'shared ecrs2'  (Resolve-EbProductName 'ecrs2') 'ALToolsShared'
+Eq 'reg update'    (Resolve-EbProductName 'ALUpdate') 'ALToolsUpdate'
+
+# Entry classes.
+Eq 'class target'    (Get-EbEntryClass '알집' 'ESTsoft Corp.') 'Target'
+Eq 'class nopub'     (Get-EbEntryClass '알씨' '') 'Target'
+Eq 'class foreign'   (Get-EbEntryClass 'ALZip' 'Someone Else') 'Suspect'
+Eq 'suspect AL'      (Get-EbEntryClass 'ALPS Pointing-device Driver' 'Alps Electric') 'Suspect'
+Eq 'suspect 알'      (Get-EbEntryClass '알리미 서비스' 'Some Corp') 'Suspect'
+Eq 'not suspect Al'  (Get-EbEntryClass 'Alarm Clock' 'Some Corp') 'Ignore'
+Eq 'not suspect sp'  (Get-EbEntryClass 'My ALZip helper' 'Some Corp') 'Ignore'
+Eq 'alyac other pub' (Get-EbEntryClass '알약' 'Other Corp') 'Suspect'
+Eq 'class alyac'     (Get-EbEntryClass '알약' 'ESTsecurity Corp.') 'Protected'
+Eq 'class alyac2'    (Get-EbEntryClass '알약' 'ESTsoft Corp.') 'Protected'
+Eq 'class unlisted'  (Get-EbEntryClass '줌인 도우미' '(주)이스트소프트') 'Unlisted'
+foreach ($n in @{ '알퀵뷰' = 'ALQuickView'; 'ALQuickView' = 'ALQuickView'; '피크닉' = 'Picnic'; '알클립' = 'ALClip'; '알펜' = 'ALPen'; '알탭' = 'ALTab'; '알마인드' = 'ALMind'; '알FTP' = 'ALFTP' }.GetEnumerator()) {
+    Eq "new product $($n.Key)" (Resolve-EbProductName $n.Key) $n.Value
+}
+Eq 'use quickview' (Get-EbInstitutionUse 'ALQuickView') 'Remove'
+Eq 'use mind'      (Get-EbInstitutionUse 'ALMind') 'Remove'
+Eq 'use ftp'       (Get-EbInstitutionUse 'ALFTP') 'Remove'
+$env:EGG_TEST_SCOPE = 'EggTest'
+Eq 'scope in'  (Test-EbInScope 'EggTest_ALZip') 'True'
+Eq 'scope out' (Test-EbInScope '{ABC}') 'False'
+$env:EGG_TEST_SCOPE = $null
+Eq 'scope off' (Test-EbInScope '{ABC}') 'True'
+Eq 'class other'     (Get-EbEntryClass 'Notepad++' 'Notepad++ Team') 'Ignore'
+
+# Paths.
+Eq 'path zip'    (Resolve-EbProductFromPath 'C:\Program Files\ESTsoft\ALZip\ALZip.exe') 'ALZip'
+Eq 'path quoted' (Resolve-EbProductFromPath '"C:\Program Files (x86)\ESTsoft\ALSee\ALSee.exe" /tray') 'ALSee'
+Eq 'path leaf'   (Resolve-EbProductFromPath 'C:\Program Files\ESTsoft\Common\ALCapture.exe') 'ALCapture'
+Eq 'path alyac'  (Resolve-EbProductFromPath 'C:\Program Files\ESTsoft\ALYac\AYAgent.aye') ''
+Eq 'path none'   (Resolve-EbProductFromPath 'C:\Windows\notepad.exe') ''
+Eq 'est path'    (Test-EbEstsoftPath 'C:\Program Files\ESTsoft\ALZip\x.exe') 'True'
+Eq 'est alyac'   (Test-EbEstsoftPath 'C:\Program Files\ESTsoft\ALYac\x.exe') 'False'
+
+# Command lines.
+$s = Split-EbCommandLine '"C:\Program Files\ESTsoft\ALZip\uninst.exe" /x'
+Eq 'split q file' $s.File 'C:\Program Files\ESTsoft\ALZip\uninst.exe'
+Eq 'split q args' $s.Args '/x'
+$s = Split-EbCommandLine 'C:\Program Files\ESTsoft\ALSee\Uninstall.exe'
+Eq 'split u file' $s.File 'C:\Program Files\ESTsoft\ALSee\Uninstall.exe'
+Eq 'split u args' $s.Args ''
+
+$c = Get-EbUninstallCommand ([pscustomobject]@{ KeyName = 'ALZip'; UninstallString = '"C:\P\ESTsoft\ALZip\Uninstall.exe"'; QuietUninstallString = ''; WindowsInstaller = 0 })
+Eq 'nsis kind' $c.Kind 'Nsis'
+Eq 'nsis args' $c.Args '/S'
+$c = Get-EbUninstallCommand ([pscustomobject]@{ KeyName = 'X'; UninstallString = '"C:\P\ESTsoft\ALZip\Uninstall.exe" /S'; QuietUninstallString = ''; WindowsInstaller = 0 })
+Eq 'nsis no dup' $c.Args '/S'
+$c = Get-EbUninstallCommand ([pscustomobject]@{ KeyName = 'X'; UninstallString = 'C:\P\ESTsoft\ALPDF\unins000.exe'; QuietUninstallString = ''; WindowsInstaller = 0 })
+Eq 'inno kind' $c.Kind 'Inno'
+Eq 'inno args' $c.Args '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+$c = Get-EbUninstallCommand ([pscustomobject]@{ KeyName = 'X'; UninstallString = '"C:\P\ESTsoft\ALZip\unins000.exe"'; QuietUninstallString = '"C:\P\ESTsoft\ALZip\unins000.exe" /SILENT'; WindowsInstaller = 0 })
+Eq 'inno over quiet' "$($c.Kind) $($c.Args)" 'Inno /VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+$g = '{12345678-1234-1234-1234-123456789ABC}'
+$c = Get-EbUninstallCommand ([pscustomobject]@{ KeyName = $g; UninstallString = "MsiExec.exe /I$g"; QuietUninstallString = ''; WindowsInstaller = 1 })
+Eq 'msi kind' $c.Kind 'Msi'
+Eq 'msi args' $c.Args "/x $g /qn /norestart"
+$c = Get-EbUninstallCommand ([pscustomobject]@{ KeyName = 'X'; UninstallString = '"C:\a.exe"'; QuietUninstallString = '"C:\a.exe" /quiet'; WindowsInstaller = 0 })
+Eq 'quiet kind' $c.Kind 'Quiet'
+Eq 'quiet args' $c.Args '/quiet'
+$c = Get-EbUninstallCommand ([pscustomobject]@{ KeyName = 'X'; UninstallString = '"C:\a.exe" /u'; QuietUninstallString = '"C:\a.exe" /quiet'; WindowsInstaller = 0 }) $true
+Eq 'interactive' "$($c.Kind) $($c.Args)" 'Interactive /u'
+
+# Interactive commands (same as Installed apps > Uninstall).
+function Cmd($u) { Get-EbUninstallCommand ([pscustomobject]@{ KeyName = 'X'; UninstallString = $u; QuietUninstallString = '"C:\q.exe" /quiet'; WindowsInstaller = 0 }) $true }
+$c = Cmd '"C:\Program Files\Other\ALFake\uninst.exe" /u /lang=ko'
+Eq 'ui quoted' "$($c.Kind)|$($c.File)|$($c.Args)" 'Interactive|C:\Program Files\Other\ALFake\uninst.exe|/u /lang=ko'
+$c = Cmd 'C:\Program Files (x86)\Other App\Uninstall.exe /x'
+Eq 'ui unquoted spaces' "$($c.File)|$($c.Args)" 'C:\Program Files (x86)\Other App\Uninstall.exe|/x'
+$c = Cmd 'MsiExec.exe /X{12345678-1234-1234-1234-123456789ABC}'
+Eq 'ui msi' "$($c.Kind)|$($c.File)|$($c.Args)" 'Msi|msiexec.exe|/x {12345678-1234-1234-1234-123456789ABC} /norestart'
+$c = Cmd 'rundll32.exe "C:\Other\x.dll",Uninstall'
+Eq 'ui rundll32' "$($c.File)|$($c.Args)" 'rundll32.exe|"C:\Other\x.dll",Uninstall'
+
+# Leftover folder safety.
+$roots = @('C:\Program Files\ESTsoft', 'C:\Users\a\AppData\Roaming\ESTsoft')
+Eq 'safe zip'      (Test-EbSafeLeftoverFolder 'C:\Program Files\ESTsoft\ALZip' $roots) 'True'
+Eq 'safe appdata'  (Test-EbSafeLeftoverFolder 'C:\Users\a\AppData\Roaming\ESTsoft\ALSee\' $roots) 'True'
+Eq 'unsafe root'   (Test-EbSafeLeftoverFolder 'C:\Program Files\ESTsoft' $roots) 'False'
+Eq 'unsafe alyac'  (Test-EbSafeLeftoverFolder 'C:\Program Files\ESTsoft\ALYac' $roots) 'False'
+Eq 'unsafe deep'   (Test-EbSafeLeftoverFolder 'C:\Program Files\ESTsoft\ALZip\sub' $roots) 'False'
+Eq 'unsafe other'  (Test-EbSafeLeftoverFolder 'C:\Program Files\ALZip' $roots) 'False'
+Eq 'safe shared'   (Test-EbSafeLeftoverFolder 'C:\Program Files\ESTsoft\Common' $roots) 'True'
+Eq 'unsafe unknown' (Test-EbSafeLeftoverFolder 'C:\Program Files\ESTsoft\ESTHelper' $roots) 'False'
+Eq 'unsafe empty'  (Test-EbSafeLeftoverFolder '' $roots) 'False'
+
+# Inventory merge.
+$res = @(
+    [pscustomobject]@{ RunId = 'r1'; Time = '2026-11-27T10:00:00'; Label = 'PC-01'; Phase = 'Summary'; Product = '' }
+    [pscustomobject]@{ RunId = 'r1'; Time = '2026-11-27T10:00:00'; Label = 'PC-01'; Phase = 'Final'; Product = 'ALZip' }
+    [pscustomobject]@{ RunId = 'r2'; Time = '2026-11-27T11:00:00'; Label = 'PC-01'; Phase = 'Summary'; Product = '' }
+    [pscustomobject]@{ RunId = 'r2'; Time = '2026-11-27T11:00:00'; Label = 'PC-01'; Phase = 'Final'; Product = 'ALSee' }
+)
+Eq 'merge done'    (Get-EbInventoryDone '알집' 'PC-01' $res) 'True'
+Eq 'merge left'    (Get-EbInventoryDone 'ALSEE' 'PC-01' $res) 'False'
+Eq 'merge no run'  (Get-EbInventoryDone '알집' 'PC-02' $res) ''
+$res += [pscustomobject]@{ RunId = 'r3'; Time = '2026-11-27T12:00:00'; Label = ''; Phase = 'Summary'; Product = '' }
+Eq 'merge blank location' (Get-EbInventoryDone '알집' '' $res) ''
+Eq 'merge space location' (Get-EbInventoryDone '알집' '  ' $res) ''
+
+# Review 2026-11-28.
+Eq 'update unanchored'  (Resolve-EbProductName 'Digital Tools Update') ''
+Eq 'update anchored'    (Resolve-EbProductName '알툴즈 업데이트') 'ALToolsUpdate'
+Eq 'update class'       (Get-EbEntryClass 'Universal Tools Update' '') 'Ignore'
+Eq 'nopub weak name'    (Get-EbEntryClass 'Picnic Planner' '') 'Suspect'
+Eq 'nopub alpen'        (Get-EbEntryClass 'Alpenglow Viewer' '') 'Suspect'
+Eq 'nopub Korean'       (Get-EbEntryClass '알펜' '') 'Target'
+Eq 'nopub ESTsoft path' (Get-EbEntryClass 'ALPen' '' 'C:\Program Files\ESTsoft\ALPen\unins000.exe') 'Target'
+Eq 'pub weak name'      (Get-EbEntryClass 'ALPen' 'ESTsoft Corp.') 'Target'
+$c = Get-EbUninstallCommand ([pscustomobject]@{ KeyName = 'X'; UninstallString = '"%SystemRoot%\x\unins000.exe"'; QuietUninstallString = ''; WindowsInstaller = 0 })
+Eq 'env expanded'       ($c.File -notmatch '%') 'True'
+Eq 'missing rooted'     (Test-EbUninstallerMissing 'C:\nope\none\unins000.exe') 'True'
+Eq 'missing bare name'  (Test-EbUninstallerMissing 'rundll32.exe') 'False'
+Eq 'missing relative'   (Test-EbUninstallerMissing 'nope_tool_x.exe') 'False'
+Eq 'missing existing'   (Test-EbUninstallerMissing (Join-Path $env:SystemRoot 'notepad.exe')) 'False'
+Eq 'quote plain'        (ConvertTo-EbQuotedArg 'D:\logs') '"D:\logs"'
+Eq 'quote trailing bs'  (ConvertTo-EbQuotedArg 'D:\logs\') '"D:\logs\\"'
+Eq 'quote inner quote'  (ConvertTo-EbQuotedArg 'a"b') '"ab"'
+
+Write-Host ("{0} passed, {1} failed" -f $script:pass, $script:fail)
+if ($script:fail -gt 0) { exit 1 }
+exit 0

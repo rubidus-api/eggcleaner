@@ -1,0 +1,897 @@
+﻿<#
+.SYNOPSIS
+  egg_cleaner (ALTools Cleaner) - tidy up ESTsoft ALTools and its leftovers on one
+  Windows PC, for a clean reinstall or removal.
+
+.DESCRIPTION
+  Scan (default): lists ALTools programs, leftover folders, services, scheduled
+  tasks, startup entries and shortcuts. Changes nothing.
+  Remove: stops ALTools processes, runs each uninstaller silently, removes the
+  leftovers, then scans again and reports what is still there.
+  List: like Scan, but writes every item as JSON (-JsonOut) for the GUI.
+  ALYac (antivirus), other ESTsecurity products and suspect programs (names
+  starting with AL/알) are never removed automatically. They are removed only
+  when picked one by one in -SelectFile, with their own uninstall window (the
+  same as Settings > Installed apps > Uninstall).
+
+.PARAMETER Mode       Scan | Remove | List
+.PARAMETER SelectFile Remove only what this UTF-8 file lists, one per line:
+                      P:<product key>  remove that ALTools product silently, with leftovers
+                      K:<registry key path>  run that program's own uninstaller (with its UI)
+.PARAMETER JsonOut    List mode: where to write the JSON.
+.PARAMETER LogFile    Append the text log to this one file and write no CSV (used by the window).
+.PARAMETER HostInfo   With -LogFile: write this PC's name and IPv4 addresses in the log.
+.PARAMETER Label      Name of this PC as written in the inventory (e.g. PC-01).
+.PARAMETER LogDir     Where to write the CSV/text logs (default: logs\ beside the tool).
+.PARAMETER Yes        Do not ask before removing.
+.PARAMETER Interactive  Run uninstallers without silent switches (fallback).
+.PARAMETER NoLeftovers  Only run uninstallers; keep folders, services, tasks, shortcuts.
+.PARAMETER TimeoutSec Seconds to wait for each uninstaller (default 300).
+
+  Exit codes: 0 clean, 1 something remains or failed, 2 usage/permission error,
+  3010 clean but a reboot is needed (files were in use).
+#>
+[CmdletBinding()]
+param(
+    [ValidateSet('Scan', 'Remove', 'List')] [string]$Mode = 'Scan',
+    [string]$SelectFile = '',
+    [string]$JsonOut = '',
+    [string]$LogFile = '',
+    [switch]$HostInfo,
+    [string]$Label = '',
+    [string]$LogDir = '',
+    [switch]$Yes,
+    [switch]$Interactive,
+    [switch]$NoLeftovers,
+    [int]$TimeoutSec = 300,
+    [switch]$NoElevate,
+    [switch]$PauseAtEnd
+)
+
+$ErrorActionPreference = 'Continue'
+. (Join-Path $PSScriptRoot 'EggCleaner.Core.ps1')
+
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+
+$script:RunId = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + $env:COMPUTERNAME
+$script:Rows = New-Object System.Collections.ArrayList
+$script:RebootNeeded = $false
+
+if ([string]::IsNullOrWhiteSpace($LogDir)) { $LogDir = Join-Path (Split-Path -Parent $PSScriptRoot) 'logs' }
+if (-not (Test-Path -LiteralPath $LogDir)) { New-Item -ItemType Directory -Path $LogDir -Force | Out-Null }
+$script:TextLog = Join-Path $LogDir ("{0}.log" -f $script:RunId)
+if ($Mode -eq 'List') { $script:TextLog = $null }
+if ($LogFile -and $Mode -ne 'List') { $script:TextLog = $LogFile }
+
+function Write-EbLog {
+    param([string]$Message, [string]$Color = 'Gray')
+    $line = '{0} {1}' -f (Get-Date -Format 'HH:mm:ss'), $Message
+    Write-Host $line -ForegroundColor $Color
+    if ($script:TextLog) { Add-Content -LiteralPath $script:TextLog -Value $line -Encoding UTF8 }
+}
+
+function Add-EbRow {
+    param([string]$Phase, $Item, [string]$Action, [string]$Status, [string]$Detail = '')
+    [void]$script:Rows.Add([pscustomobject]@{
+        RunId    = $script:RunId
+        Time     = (Get-Date -Format 's')
+        Computer = $env:COMPUTERNAME
+        Label    = $Label
+        Phase    = $Phase
+        Kind     = $Item.Kind
+        Product  = $Item.Product
+        Class    = $Item.Class
+        Name     = $Item.Name
+        Version  = $Item.Version
+        Location = $Item.Location
+        Action   = $Action
+        Status   = $Status
+        Detail   = $Detail
+    })
+}
+
+function Test-EbAdmin {
+    $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+    return (New-Object Security.Principal.WindowsPrincipal $id).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+function New-EbItem {
+    param($Kind, $Product, $Class, $Name, $Version, $Location, $Ref)
+    [pscustomobject]@{ Kind = $Kind; Product = $Product; Class = $Class; Name = $Name
+                       Version = $Version; Location = $Location; Ref = $Ref }
+}
+
+# ---------- discovery ----------
+
+function Get-EbUserHives {
+    Get-ChildItem -Path 'Registry::HKEY_USERS' -ErrorAction SilentlyContinue |
+        Where-Object { $_.PSChildName -match '^S-1-5-21-[\d\-]+$' } |
+        ForEach-Object { 'Registry::HKEY_USERS\' + $_.PSChildName }
+}
+
+function Get-EbUninstallRoots {
+    $roots = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
+               'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall')
+    foreach ($h in Get-EbUserHives) {
+        $roots += "$h\Software\Microsoft\Windows\CurrentVersion\Uninstall"
+        $roots += "$h\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
+    }
+    $roots
+}
+
+function Get-EbUninstallItems {
+    foreach ($root in Get-EbUninstallRoots) {
+        if (-not (Test-Path -LiteralPath $root)) { continue }
+        foreach ($k in Get-ChildItem -LiteralPath $root -ErrorAction SilentlyContinue) {
+            if (-not (Test-EbInScope $k.PSChildName)) { continue }
+            $p = Get-ItemProperty -LiteralPath $k.PSPath -ErrorAction SilentlyContinue
+            if (-not $p) { continue }
+            $dn = ''; $pub = ''
+            if ($p.PSObject.Properties['DisplayName']) { $dn = [string]$p.DisplayName }
+            if ($p.PSObject.Properties['Publisher']) { $pub = [string]$p.Publisher }
+            $hint = ''
+            if ($p.PSObject.Properties['UninstallString']) { $hint += [string]$p.UninstallString + ' ' }
+            if ($p.PSObject.Properties['InstallLocation']) { $hint += [string]$p.InstallLocation }
+            $class = Get-EbEntryClass $dn $pub $hint
+            if ($class -eq 'Ignore') { continue }
+            # Installed apps hides system components; so does the suspect list.
+            if ($class -eq 'Suspect' -and $p.PSObject.Properties['SystemComponent'] -and $p.SystemComponent -eq 1) { continue }
+            $entry = [pscustomobject]@{
+                KeyName = $k.PSChildName; KeyPath = $k.PSPath
+                UninstallString = $(if ($p.PSObject.Properties['UninstallString']) { [string]$p.UninstallString } else { '' })
+                QuietUninstallString = $(if ($p.PSObject.Properties['QuietUninstallString']) { [string]$p.QuietUninstallString } else { '' })
+                WindowsInstaller = $(if ($p.PSObject.Properties['WindowsInstaller']) { $p.WindowsInstaller } else { 0 })
+                InstallLocation = $(if ($p.PSObject.Properties['InstallLocation']) { [string]$p.InstallLocation } else { '' })
+                Publisher = $pub
+                InstallDate = $(if ($p.PSObject.Properties['InstallDate']) { [string]$p.InstallDate } else { '' })
+            }
+            $ver = ''
+            if ($p.PSObject.Properties['DisplayVersion']) { $ver = [string]$p.DisplayVersion }
+            New-EbItem 'Program' (Resolve-EbProductName $dn) $class $dn $ver $entry.UninstallString $entry
+        }
+    }
+}
+
+# Folder bases. Test-only: EGG_TEST_SANDBOX=<dir> replaces every base with
+# <dir>\pf, pf86, pd, pub and users (Windows resets %ProgramFiles% per process,
+# so redirecting the environment variables is not enough).
+function Get-EbBase {
+    param([string]$Name)
+    $sb = $env:EGG_TEST_SANDBOX
+    if ($sb) {
+        $map = @{ PF = 'pf'; PF86 = 'pf86'; PD = 'pd'; Public = 'pub'; Users = 'users' }
+        return (Join-Path $sb $map[$Name])
+    }
+    switch ($Name) {
+        'PF'     { return $env:ProgramFiles }
+        'PF86'   { return ${env:ProgramFiles(x86)} }
+        'PD'     { return $env:ProgramData }
+        'Public' { return $env:PUBLIC }
+        'Users'  { return (Join-Path $env:SystemDrive 'Users') }
+    }
+}
+
+function Get-EbUsersRoot { Get-EbBase 'Users' }
+
+function Get-EbFolderRoots {
+    $r = @()
+    foreach ($base in @((Get-EbBase 'PF'), (Get-EbBase 'PF86'), (Get-EbBase 'PD'))) {
+        if ($base) { $r += (Join-Path $base 'ESTsoft') }
+    }
+    foreach ($u in Get-ChildItem -LiteralPath (Get-EbUsersRoot) -Directory -Force -ErrorAction SilentlyContinue) {
+        foreach ($sub in @('AppData\Roaming', 'AppData\Local', 'AppData\LocalLow')) {
+            $r += (Join-Path (Join-Path $u.FullName $sub) 'ESTsoft')
+        }
+    }
+    $r | Select-Object -Unique
+}
+
+function Get-EbFolderItems {
+    $roots = @(Get-EbFolderRoots)
+    foreach ($root in $roots) {
+        if (-not (Test-Path -LiteralPath $root)) { continue }
+        foreach ($d in Get-ChildItem -LiteralPath $root -Directory -Force -ErrorAction SilentlyContinue) {
+            if (Test-EbProtected $d.Name) { continue }
+            $key = Resolve-EbProductName $d.Name
+            $class = 'Unlisted'
+            if ($key) { $class = 'Target' }
+            New-EbItem 'Folder' $key $class $d.Name '' $d.FullName $roots
+        }
+    }
+}
+
+function Get-EbServiceItems {
+    Get-CimInstance -ClassName Win32_Service -ErrorAction SilentlyContinue |
+        Where-Object { (Test-EbEstsoftPath ([string]$_.PathName)) -and (Test-EbInScope $_.Name) } |
+        ForEach-Object {
+            $key = Resolve-EbProductFromPath ([string]$_.PathName)
+            $class = 'Unlisted'; if ($key) { $class = 'Target' }
+            New-EbItem 'Service' $key $class $_.Name '' ([string]$_.PathName) $_.Name
+        }
+}
+
+function Get-EbTaskItems {
+    if (-not (Get-Command Get-ScheduledTask -ErrorAction SilentlyContinue)) { return }
+    foreach ($t in Get-ScheduledTask -ErrorAction SilentlyContinue) {
+        foreach ($a in @($t.Actions)) {
+            $exe = ''
+            if ($a.PSObject.Properties['Execute']) { $exe = [string]$a.Execute }
+            if (-not (Test-EbEstsoftPath $exe)) { continue }
+            if (-not (Test-EbInScope $t.TaskName)) { continue }
+            $key = Resolve-EbProductFromPath $exe
+            $class = 'Unlisted'; if ($key) { $class = 'Target' }
+            New-EbItem 'Task' $key $class ($t.TaskPath + $t.TaskName) '' $exe $t
+            break
+        }
+    }
+}
+
+function Get-EbRunItems {
+    $keys = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run',
+              'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run')
+    foreach ($h in Get-EbUserHives) { $keys += "$h\Software\Microsoft\Windows\CurrentVersion\Run" }
+    foreach ($k in $keys) {
+        if (-not (Test-Path -LiteralPath $k)) { continue }
+        $p = Get-ItemProperty -LiteralPath $k -ErrorAction SilentlyContinue
+        if (-not $p) { continue }
+        foreach ($prop in $p.PSObject.Properties) {
+            if ($prop.Name -like 'PS*') { continue }
+            $v = [string]$prop.Value
+            if (-not (Test-EbEstsoftPath $v)) { continue }
+            if (-not (Test-EbInScope $prop.Name)) { continue }
+            $key = Resolve-EbProductFromPath $v
+            $class = 'Unlisted'; if ($key) { $class = 'Target' }
+            New-EbItem 'Startup' $key $class $prop.Name '' $v ([pscustomobject]@{ Key = $k; Value = $prop.Name })
+        }
+    }
+}
+
+function Get-EbShortcutItems {
+    $dirs = @((Join-Path (Get-EbBase 'Public') 'Desktop'),
+              (Join-Path (Get-EbBase 'PD') 'Microsoft\Windows\Start Menu\Programs'))
+    foreach ($u in Get-ChildItem -LiteralPath (Get-EbUsersRoot) -Directory -Force -ErrorAction SilentlyContinue) {
+        $dirs += (Join-Path $u.FullName 'Desktop')
+        $dirs += (Join-Path $u.FullName 'AppData\Roaming\Microsoft\Windows\Start Menu\Programs')
+        $dirs += (Join-Path $u.FullName 'AppData\Roaming\Microsoft\Internet Explorer\Quick Launch')
+    }
+    $shell = New-Object -ComObject WScript.Shell
+    $seen = @{}
+    foreach ($d in $dirs) {
+        $norm = $d.TrimEnd('\').ToLowerInvariant()
+        if ($seen.ContainsKey($norm)) { continue }
+        $seen[$norm] = $true
+        if (-not (Test-Path -LiteralPath $d)) { continue }
+        foreach ($f in Get-ChildItem -LiteralPath $d -Filter *.lnk -Recurse -Force -ErrorAction SilentlyContinue) {
+            $target = ''
+            try { $target = [string]$shell.CreateShortcut($f.FullName).TargetPath } catch { }
+            if (-not (Test-EbEstsoftPath $target)) { continue }
+            if (-not (Test-EbInScope $f.Name)) { continue }
+            $key = Resolve-EbProductFromPath $target
+            $class = 'Unlisted'; if ($key) { $class = 'Target' }
+            New-EbItem 'Shortcut' $key $class $f.Name '' $f.FullName $target
+        }
+    }
+}
+
+# Settings keys under Software\ESTsoft (machine, 32-bit view and every loaded user).
+function Get-EbRegistryRoots {
+    if ($env:EGG_TEST_SANDBOX) { return @('HKCU:\Software\EggTest\Reg\ESTsoft', 'HKCU:\Software\EggTest\Reg32\ESTsoft') }
+    $r = @('HKLM:\SOFTWARE\ESTsoft', 'HKLM:\SOFTWARE\WOW6432Node\ESTsoft')
+    foreach ($h in Get-EbUserHives) { $r += "$h\Software\ESTsoft"; $r += "$h\Software\WOW6432Node\ESTsoft" }
+    $r
+}
+
+function Get-EbRegistryItems {
+    foreach ($root in Get-EbRegistryRoots) {
+        if (-not (Test-Path -LiteralPath $root)) { continue }
+        foreach ($k in Get-ChildItem -LiteralPath $root -ErrorAction SilentlyContinue) {
+            if (Test-EbProtected $k.PSChildName) { continue }
+            $key = Resolve-EbProductName $k.PSChildName
+            $class = 'Unlisted'; if ($key) { $class = 'Target' }
+            New-EbItem 'Registry' $key $class $k.PSChildName '' ($root + '\' + $k.PSChildName) $k.PSPath
+        }
+    }
+}
+
+# Classes roots: machine and each loaded user's own classes hive, as .NET keys.
+function Get-EbClassRoots {
+    if ($env:EGG_TEST_SANDBOX) {
+        return @([pscustomobject]@{ Base = [Microsoft.Win32.Registry]::CurrentUser; Path = 'Software\EggTest\Classes'; Show = 'HKCU\Software\EggTest\Classes' })
+    }
+    $r = @([pscustomobject]@{ Base = [Microsoft.Win32.Registry]::LocalMachine; Path = 'SOFTWARE\Classes'; Show = 'HKLM\SOFTWARE\Classes' })
+    foreach ($sid in [Microsoft.Win32.Registry]::Users.GetSubKeyNames()) {
+        if ($sid -match '^S-1-5-21-[\d\-]+_Classes$') {
+            $r += [pscustomobject]@{ Base = [Microsoft.Win32.Registry]::Users; Path = $sid; Show = 'HKU\' + $sid }
+        }
+    }
+    $r
+}
+
+# ALTools ProgIDs, and file extensions whose default still names an ALTools ProgID.
+function Get-EbAssociationItems {
+    foreach ($cr in Get-EbClassRoots) {
+        $root = $cr.Base.OpenSubKey($cr.Path)
+        if (-not $root) { continue }
+        try {
+            foreach ($name in $root.GetSubKeyNames()) {
+                if ($name.StartsWith('.')) {
+                    $sub = $root.OpenSubKey($name)
+                    if (-not $sub) { continue }
+                    $v = [string]$sub.GetValue('')
+                    $sub.Close()
+                    $key = Resolve-EbProgId $v
+                    if ($key) {
+                        New-EbItem 'Association' $key 'Target' ("{0} -> {1}" -f $name, $v) '' ($cr.Show + '\' + $name) `
+                            ([pscustomobject]@{ Type = 'ext'; Root = $cr; Name = $name; ProgId = $v })
+                    }
+                } else {
+                    $key = Resolve-EbProgId $name
+                    if ($key) {
+                        New-EbItem 'Association' $key 'Target' $name '' ($cr.Show + '\' + $name) `
+                            ([pscustomobject]@{ Type = 'progid'; Root = $cr; Name = $name; ProgId = $name })
+                    }
+                }
+            }
+        } finally { $root.Close() }
+    }
+}
+
+function Get-EbProcessItems {
+    Get-Process -ErrorAction SilentlyContinue | ForEach-Object {
+        $path = ''
+        try { $path = [string]$_.Path } catch { }
+        if ((Test-EbEstsoftPath $path) -and (Test-EbInScope $_.ProcessName)) {
+            $key = Resolve-EbProductFromPath $path
+            $class = 'Unlisted'; if ($key) { $class = 'Target' }
+            New-EbItem 'Process' $key $class $_.ProcessName '' $path $_.Id
+        }
+    }
+}
+
+function Get-EbAll {
+    param([switch]$WithProcesses)
+    $all = @()
+    $all += @(Get-EbUninstallItems)
+    $all += @(Get-EbFolderItems)
+    $all += @(Get-EbServiceItems)
+    $all += @(Get-EbTaskItems)
+    $all += @(Get-EbRunItems)
+    $all += @(Get-EbShortcutItems)
+    $all += @(Get-EbRegistryItems)
+    $all += @(Get-EbAssociationItems)
+    if ($WithProcesses) { $all += @(Get-EbProcessItems) }
+    $all | Where-Object { $_ }
+}
+
+# ---------- removal ----------
+
+function Stop-EbProcesses {
+    param([string[]]$Only = @(), [string[]]$Skip = @())
+    foreach ($i in @(Get-EbProcessItems)) {
+        if ($i.Class -ne 'Target') { continue }
+        if (-not ($Only -contains $i.Product)) { continue }
+        if ($i.Product -and ($Skip -contains $i.Product)) { continue }
+        try {
+            Stop-Process -Id $i.Ref -Force -ErrorAction Stop
+            Write-EbLog ("  종료: {0} ({1})" -f $i.Name, $i.Location)
+            Add-EbRow 'Remove' $i 'StopProcess' 'OK'
+        } catch {
+            Add-EbRow 'Remove' $i 'StopProcess' 'Failed' $_.Exception.Message
+        }
+    }
+}
+
+function Wait-EbKeyGone {
+    param([string]$KeyPath, [int]$Seconds)
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    while ((Get-Date) -lt $deadline) {
+        if (-not (Test-Path -LiteralPath $KeyPath)) { return $true }
+        Start-Sleep -Seconds 2
+    }
+    return (-not (Test-Path -LiteralPath $KeyPath))
+}
+
+function Remove-EbProgram {
+    param($Item)
+    $e = $Item.Ref
+    $cmd = Get-EbUninstallCommand $e ([bool]$Interactive)
+    if ((-not $cmd) -or (($cmd.Kind -ne 'Msi') -and (Test-EbUninstallerMissing $cmd.File))) {
+        # No uninstall command, or its uninstaller is gone (deleted by hand): drop the stale entry.
+        $what = $(if ($cmd) { $cmd.File } else { 'no command' })
+        if ($NoLeftovers) {
+            Add-EbRow 'Remove' $Item 'Uninstall' $(if ($cmd) { 'MissingUninstaller' } else { 'NoCommand' }) $what
+            return
+        }
+        Remove-Item -LiteralPath $e.KeyPath -Recurse -Force -ErrorAction SilentlyContinue
+        $ok = -not (Test-Path -LiteralPath $e.KeyPath)
+        Write-EbLog ("  삭제 프로그램이 없어 등록 정보만 지움: {0}" -f $Item.Name) 'Yellow'
+        Add-EbRow 'Remove' $Item 'DropStaleEntry' $(if ($ok) { 'OK' } else { 'Failed' }) $what
+        return
+    }
+    Write-EbLog ("  삭제 실행: {0} {1} -> {2} {3}" -f $Item.Name, $Item.Version, $cmd.File, $cmd.Args)
+    $exit = $null
+    try {
+        $sp = @{ FilePath = $cmd.File; PassThru = $true; ErrorAction = 'Stop' }
+        if ($cmd.Args) { $sp.ArgumentList = $cmd.Args }
+        $p = Start-Process @sp
+        if (-not $p.WaitForExit($TimeoutSec * 1000)) {
+            Write-EbLog '  시간 초과: 삭제 창이 응답을 기다리는지 화면을 확인하세요.' 'Yellow'
+        } else { $exit = $p.ExitCode }
+    } catch {
+        Add-EbRow 'Remove' $Item 'Uninstall' 'StartFailed' $_.Exception.Message
+        Write-EbLog ("  실행 실패: {0}" -f $_.Exception.Message) 'Red'
+        return
+    }
+    # NSIS uninstallers copy themselves to %TEMP% and exit at once, so the
+    # exit code means little: wait for the registry entry to disappear.
+    $gone = Wait-EbKeyGone $e.KeyPath ([Math]::Max(30, $TimeoutSec))
+    if ($exit -eq 3010 -or $exit -eq 1641) { $script:RebootNeeded = $true }
+    if ($gone) {
+        Write-EbLog ("  완료: {0}" -f $Item.Name) 'Green'
+        Add-EbRow 'Remove' $Item 'Uninstall' 'OK' ("{0} exit={1}" -f $cmd.Kind, $exit)
+    } else {
+        Write-EbLog ("  남아 있음: {0} (exit={1}). -Interactive 로 다시 시도해 보세요." -f $Item.Name, $exit) 'Red'
+        Add-EbRow 'Remove' $Item 'Uninstall' 'StillPresent' ("{0} exit={1}" -f $cmd.Kind, $exit)
+    }
+}
+
+# The program's own uninstaller with its windows, as Settings > Installed apps
+# > Uninstall does. Never deletes the registry entry or any file itself.
+function Invoke-EbUiUninstall {
+    param($Item)
+    $cmd = Get-EbUninstallCommand $Item.Ref $true
+    if (-not $cmd) {
+        Write-EbLog ("  제거 명령이 없습니다: {0}" -f $Item.Name) 'Yellow'
+        Add-EbRow 'Remove' $Item 'UiUninstall' 'NoCommand'
+        return
+    }
+    Write-EbLog ("  제거 창 실행: {0} -> {1} {2}" -f $Item.Name, $cmd.File, $cmd.Args)
+    try {
+        $sp = @{ FilePath = $cmd.File; PassThru = $true; ErrorAction = 'Stop' }
+        if ($cmd.Args) { $sp.ArgumentList = $cmd.Args }
+        $p = Start-Process @sp
+        [void]$p.WaitForExit([Math]::Max($TimeoutSec, 1800) * 1000)
+    } catch {
+        Write-EbLog ("  실행 실패: {0}" -f $_.Exception.Message) 'Red'
+        Add-EbRow 'Remove' $Item 'UiUninstall' 'StartFailed' $_.Exception.Message
+        return
+    }
+    if (Wait-EbKeyGone $Item.Ref.KeyPath 30) {
+        Write-EbLog ("  완료: {0}" -f $Item.Name) 'Green'
+        Add-EbRow 'Remove' $Item 'UiUninstall' 'OK'
+    } else {
+        Write-EbLog ("  아직 남아 있음: {0} (제거 창을 취소했거나 재부팅 후 끝나는 경우)" -f $Item.Name) 'Yellow'
+        Add-EbRow 'Remove' $Item 'UiUninstall' 'NotFinished'
+    }
+}
+
+# Opens the program's own uninstaller and returns at once: the user finishes it
+# (ALYac asks questions and may restart the PC). Never deletes anything itself.
+function Open-EbUiUninstall {
+    param($Item)
+    $cmd = Get-EbUninstallCommand $Item.Ref $true
+    if (-not $cmd) {
+        Write-EbLog ("  {0}: 제거 창을 열지 못했습니다 (제거 명령 없음)." -f $Item.Name) 'Red'
+        Add-EbRow 'Remove' $Item 'UiLaunch' 'NoCommand'
+        return $false
+    }
+    if (($cmd.Kind -ne 'Msi') -and (Test-EbUninstallerMissing $cmd.File)) {
+        Write-EbLog ("  {0}: 제거 창을 열지 못했습니다 (제거 프로그램 파일 없음: {1})." -f $Item.Name, $cmd.File) 'Red'
+        Add-EbRow 'Remove' $Item 'UiLaunch' 'MissingUninstaller' $cmd.File
+        return $false
+    }
+    try {
+        # ALYac's uninstaller quits at once (exit -1, no window) when another program starts it;
+        # started by the desktop shell, as a double-click would, it shows its own window. So go
+        # through explorer.exe when this session has one and the command has no arguments.
+        $mySession = (Get-Process -Id $PID).SessionId
+        $shell = @(Get-Process explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $mySession })
+        if ($shell.Count -gt 0 -and -not $cmd.Args -and $cmd.Kind -ne 'Msi') {
+            Start-Process -FilePath (Join-Path $env:SystemRoot 'explorer.exe') -ArgumentList ('"{0}"' -f $cmd.File) -ErrorAction Stop
+        } else {
+            $sp = @{ FilePath = $cmd.File; ErrorAction = 'Stop' }
+            if ($cmd.Args) { $sp.ArgumentList = $cmd.Args }
+            Start-Process @sp
+        }
+    } catch {
+        Write-EbLog ("  {0}: 제거 창을 열지 못했습니다 ({1})." -f $Item.Name, $_.Exception.Message) 'Red'
+        Add-EbRow 'Remove' $Item 'UiLaunch' 'StartFailed' $_.Exception.Message
+        return $false
+    }
+    Write-EbLog ("  {0}: 제거 창을 열었습니다. 창의 안내에 따라 직접 마치세요." -f $Item.Name) 'Yellow'
+    Add-EbRow 'Remove' $Item 'UiLaunch' 'Launched' $cmd.File
+    return $true
+}
+
+function Remove-EbLeftover {
+    param($Item)
+    $status = 'OK'; $detail = ''
+    try {
+        switch ($Item.Kind) {
+            'Service' {
+                Stop-Service -Name $Item.Ref -Force -ErrorAction SilentlyContinue
+                $out = & sc.exe delete $Item.Ref 2>&1
+                if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1072) { $status = 'Failed'; $detail = ($out -join ' ') }
+                if ($LASTEXITCODE -eq 1072) { $script:RebootNeeded = $true; $detail = 'marked for deletion' }
+            }
+            'Task' {
+                Unregister-ScheduledTask -TaskName $Item.Ref.TaskName -TaskPath $Item.Ref.TaskPath -Confirm:$false -ErrorAction Stop
+            }
+            'Startup' {
+                Remove-ItemProperty -LiteralPath $Item.Ref.Key -Name $Item.Ref.Value -ErrorAction Stop
+            }
+            'Shortcut' {
+                Remove-Item -LiteralPath $Item.Location -Force -ErrorAction Stop
+                # Drop now-empty start menu groups (e.g. a vendor group and its product subfolder).
+                $parent = Split-Path -Parent $Item.Location
+                for ($n = 0; $n -lt 3; $n++) {
+                    if (-not (Test-EbEstsoftFolderName (Split-Path -Leaf $parent))) { break }
+                    if (Get-ChildItem -LiteralPath $parent -Force -ErrorAction SilentlyContinue) { break }
+                    Remove-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue
+                    $parent = Split-Path -Parent $parent
+                }
+            }
+            'Registry' {
+                Remove-Item -LiteralPath $Item.Ref -Recurse -Force -ErrorAction Stop
+            }
+            'Association' {
+                $r = $Item.Ref
+                $root = $r.Root.Base.OpenSubKey($r.Root.Path, $true)
+                try {
+                    if ($r.Type -eq 'progid') {
+                        $root.DeleteSubKeyTree($r.Name, $false)
+                    } else {
+                        # Only an extension whose ProgID is gone: a live association is left alone.
+                        $alive = $root.OpenSubKey($r.ProgId)
+                        if ($alive) { $alive.Close(); $status = 'Skipped'; $detail = 'ProgID still exists' }
+                        else {
+                            $ext = $root.OpenSubKey($r.Name, $true)
+                            if ($ext) {
+                                if ([string]$ext.GetValue('') -eq $r.ProgId) { $ext.DeleteValue('', $false) }
+                                $owp = $ext.OpenSubKey('OpenWithProgids', $true)
+                                if ($owp) { $owp.DeleteValue($r.ProgId, $false); $owp.Close() }
+                                $ext.Close()
+                            }
+                        }
+                    }
+                } finally { $root.Close() }
+            }
+            'Folder' {
+                if (-not (Test-EbSafeLeftoverFolder $Item.Location $Item.Ref)) {
+                    $status = 'Skipped'; $detail = 'not a known product folder'
+                } else {
+                    Remove-Item -LiteralPath $Item.Location -Recurse -Force -ErrorAction SilentlyContinue
+                    if (Test-Path -LiteralPath $Item.Location) {
+                        $status = 'InUse'; $detail = 'some files are in use; reboot and run again'
+                        $script:RebootNeeded = $true
+                    }
+                }
+            }
+        }
+    } catch { $status = 'Failed'; $detail = $_.Exception.Message }
+    $color = 'Green'; if ($status -ne 'OK') { $color = 'Yellow' }
+    Write-EbLog ("  {0} {1}: {2} {3}" -f $Item.Kind, $Item.Name, $status, $detail) $color
+    Add-EbRow 'Remove' $Item ('Remove' + $Item.Kind) $status $detail
+}
+
+function Test-EbEstsoftFolderName {
+    param([string]$Name)
+    if (Test-EbProtected $Name) { return $false }
+    return (($Name -match '^(ESTsoft|이스트소프트)$') -or [bool](Resolve-EbProductName $Name))
+}
+
+function Remove-EbEmptyRoots {
+    param([bool]$NothingLeft = $false)
+    # A vendor settings key with no subkeys goes when it has no values either, or
+    # when no ESTsoft program or protected product is left to use its values.
+    foreach ($root in Get-EbRegistryRoots) {
+        if ((Test-Path -LiteralPath $root) -and -not (Get-ChildItem -LiteralPath $root -ErrorAction SilentlyContinue)) {
+            $vals = @((Get-Item -LiteralPath $root).Property)
+            if ($vals.Count -eq 0 -or $NothingLeft) { Remove-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue }
+        }
+    }
+    foreach ($root in Get-EbFolderRoots) {
+        if ((Test-Path -LiteralPath $root) -and -not (Get-ChildItem -LiteralPath $root -Force -ErrorAction SilentlyContinue)) {
+            Remove-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+# ---------- report ----------
+
+$script:KindKo = @{ Program = '프로그램'; Folder = '폴더'; Service = '서비스'; Task = '예약 작업'
+                    Startup = '시작 프로그램'; Shortcut = '바로 가기'; Process = '실행 중'
+                    Registry = '레지스트리'; Association = '파일 연결' }
+$script:ClassKo = @{ Target = '삭제 대상'; Unlisted = '목록 밖(그대로 둠)'; Protected = '알약 등(그대로 둠)'
+                     Suspect = '의심(AL·알로 시작, 그대로 둠)' }
+
+function Show-EbItems {
+    param($Items, [string]$Title)
+    Write-EbLog $Title 'Cyan'
+    $list = @($Items)
+    if ($list.Count -eq 0) { Write-EbLog '  (없음)' 'Green'; return }
+    foreach ($i in $list | Sort-Object Class, Kind, Name) {
+        $c = 'White'; if ($i.Class -ne 'Target') { $c = 'DarkGray' }
+        Write-EbLog ("  [{0}] {1,-6} {2} {3}  {4}" -f $script:ClassKo[$i.Class], $script:KindKo[$i.Kind], $i.Name, $i.Version, $i.Location) $c
+    }
+}
+
+function Save-EbCsv {
+    if ($LogFile) { return }
+    $csv = Join-Path $LogDir ("{0}.csv" -f $script:RunId)
+    # UTF-8 with BOM so Excel shows Korean correctly.
+    $script:Rows | Export-Csv -LiteralPath $csv -NoTypeInformation -Encoding UTF8
+    Write-EbLog ("기록 파일: {0}" -f $csv) 'Cyan'
+}
+
+function Exit-Eb {
+    param([int]$Code)
+    if ($PauseAtEnd) { [void](Read-Host '끝났습니다. Enter 를 누르면 창이 닫힙니다') }
+    exit $Code
+}
+
+# ---------- main ----------
+
+if ([string]::IsNullOrWhiteSpace($Label) -and -not $Yes -and $Mode -ne 'List' -and -not $SelectFile) {
+    $Label = (Read-Host '이 PC의 위치 이름 (현황표의 "설치 위치(PC)", 예: PC-01). 모르면 Enter').Trim()
+}
+
+if ($Mode -eq 'Remove' -and -not (Test-EbAdmin)) {
+    if ($NoElevate) {
+        Write-Host '관리자 권한이 필요합니다.' -ForegroundColor Red
+        exit 2
+    }
+    # Run again as administrator in a new window (UAC prompt).
+    $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (ConvertTo-EbQuotedArg $PSCommandPath),
+           '-Mode', 'Remove', '-NoElevate', '-PauseAtEnd', '-TimeoutSec', $TimeoutSec)
+    if ($Label) { $a += @('-Label', (ConvertTo-EbQuotedArg $Label)) }
+    if ($PSBoundParameters.ContainsKey('LogDir')) { $a += @('-LogDir', (ConvertTo-EbQuotedArg $LogDir)) }
+    if ($LogFile) { $a += @('-LogFile', (ConvertTo-EbQuotedArg $LogFile)) }
+    if ($HostInfo) { $a += '-HostInfo' }
+    if ($Yes) { $a += '-Yes' }
+    if ($SelectFile) { $a += @('-SelectFile', (ConvertTo-EbQuotedArg $SelectFile)) }
+    if ($Interactive) { $a += '-Interactive' }
+    if ($NoLeftovers) { $a += '-NoLeftovers' }
+    try {
+        $p = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList ($a -join ' ') -Verb RunAs -PassThru -ErrorAction Stop
+        $p.WaitForExit()
+        exit $p.ExitCode
+    } catch {
+        Write-Host '관리자 권한을 얻지 못했습니다 (UAC 취소).' -ForegroundColor Red
+        exit 2
+    }
+}
+
+function Get-EbIPv4 {
+    $ips = @()
+    try {
+        $ips = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Stop |
+                 Where-Object { $_.IPAddress -notmatch '^(127\.|169\.254\.)' } | ForEach-Object { $_.IPAddress })
+    } catch {
+        $ips = @([Net.Dns]::GetHostAddresses([Net.Dns]::GetHostName()) |
+                 Where-Object { $_.AddressFamily -eq 'InterNetwork' -and $_.ToString() -notmatch '^(127\.|169\.254\.)' } |
+                 ForEach-Object { $_.ToString() })
+    }
+    return ($ips -join ', ')
+}
+
+if ($LogFile) {
+    if ($Mode -ne 'List') {
+        Write-EbLog ('==== {0} {1} ====' -f (Get-Date -Format 'yyyy-MM-dd'), $Mode) 'Cyan'
+        if ($HostInfo) { Write-EbLog ("PC 이름: {0} / IP: {1}" -f $env:COMPUTERNAME, (Get-EbIPv4)) 'Cyan' }
+    }
+} else {
+    Write-EbLog ("egg_cleaner {0} / PC {1} / 위치 '{2}'" -f $Mode, $env:COMPUTERNAME, $Label) 'Cyan'
+}
+
+$before = @(Get-EbAll -WithProcesses)
+
+# ALYac and other ESTsecurity products: the tool only opens their uninstaller (R3.1).
+function Test-EbOpenOnly {
+    param($Item)
+    return ($Item.Class -eq 'Protected' -or (Test-EbAntivirusName ([string]$Item.Name)))
+}
+
+# Install date: the registry's InstallDate, else the install folder's creation date.
+function Get-EbInstallDate {
+    param($Item)
+    $d = ConvertTo-EbDate ([string]$Item.Ref.InstallDate)
+    if ($d) { return @($d, 'registry') }
+    $dir = [string]$Item.Ref.InstallLocation
+    if (-not $dir) {
+        $c = Get-EbUninstallCommand $Item.Ref $true
+        if ($c -and $c.Kind -ne 'Msi') { $dir = Split-Path -Parent $c.File }
+    }
+    if ($dir -and (Test-Path -LiteralPath $dir)) {
+        return @((Get-Item -LiteralPath $dir).CreationTime.ToString('yyyy-MM-dd'), 'folder')
+    }
+    return @('', '')
+}
+
+# Running (a process of the product runs), Missing (uninstaller file gone:
+# only the registration is left), or Installed.
+function Get-EbProgramState {
+    param($Item, $Running)
+    if ($Item.Product -and ($Running -contains $Item.Product)) { return 'Running' }
+    $c = Get-EbUninstallCommand $Item.Ref $true
+    if ($c -and $c.Kind -ne 'Msi' -and [IO.Path]::IsPathRooted($c.File) -and -not (Test-Path -LiteralPath $c.File)) { return 'Missing' }
+    return 'Installed'
+}
+
+if ($Mode -eq 'List') {
+    $objs = @()
+    $n = 0
+    $running = @($before | Where-Object { $_.Kind -eq 'Process' -and $_.Product } | ForEach-Object { $_.Product } | Select-Object -Unique)
+    # The shared parts can go when no ESTsoft program, ALYac or other ALTools trace needs them.
+    $sharedFree = @($before | Where-Object { $_.Kind -ne 'Process' -and (
+        ($_.Class -eq 'Protected') -or
+        ($_.Kind -eq 'Program' -and ($_.Class -eq 'Unlisted' -or $_.Class -eq 'Target')) -or
+        ($_.Class -eq 'Target' -and $_.Kind -ne 'Registry' -and $_.Kind -ne 'Association' -and $_.Product -ne 'ALToolsShared')) }).Count -eq 0
+    foreach ($i in $before) {
+        $n++
+        $kp = ''; $pub = ''; $can = $false; $date = @('', ''); $state = ''
+        if ($i.Kind -eq 'Program') {
+            $kp = [string]$i.Ref.KeyPath; $pub = [string]$i.Ref.Publisher
+            $can = [bool]($i.Ref.UninstallString -or $i.Ref.QuietUninstallString)
+            $date = Get-EbInstallDate $i
+            $state = Get-EbProgramState $i $running
+        }
+        $av = ($i.Kind -eq 'Program' -and (Test-EbAntivirusName ([string]$i.Name)))
+        $use = ''
+        if ($i.Class -eq 'Target' -or $av) { $use = Get-EbInstitutionUse ([string]$i.Product) $av }
+        $label = ''
+        if ($i.Product) { $label = (Get-EbCatalog | Where-Object { $_.Key -eq $i.Product } | Select-Object -First 1).Label }
+        $objs += [pscustomobject]@{ Id = $n; Kind = $i.Kind; Product = [string]$i.Product; ProductLabel = [string]$label
+                                    Class = $i.Class; Name = [string]$i.Name; Version = [string]$i.Version
+                                    Publisher = $pub; Location = [string]$i.Location; KeyPath = $kp; CanUninstall = $can
+                                    FreeForBusiness = (Test-EbFreeForBusiness ([string]$i.Product))
+                                    Antivirus = $av; OpenOnly = ($i.Kind -eq 'Program' -and (Test-EbOpenOnly $i))
+                                    SharedFree = ($i.Product -eq 'ALToolsShared' -and $sharedFree); InstitutionUse = $use
+                                    InstallDate = [string]$date[0]; InstallDateFrom = [string]$date[1]; State = $state }
+    }
+    $json = ConvertTo-Json -InputObject @($objs) -Depth 3
+    if ($JsonOut) { [IO.File]::WriteAllText($JsonOut, $json, (New-Object Text.UTF8Encoding $false)) } else { $json }
+    exit 0
+}
+
+foreach ($i in $before) { Add-EbRow 'Scan' $i 'Found' '' }
+Show-EbItems $before '찾은 항목:'
+
+# What to remove. Without -SelectFile: every listed ALTools product, silently.
+$selProducts = @(); $selKeys = @()
+if ($SelectFile) {
+    foreach ($line in [IO.File]::ReadAllLines($SelectFile, [Text.Encoding]::UTF8)) {
+        $t = $line.Trim()
+        if ($t.StartsWith('P:')) { $selProducts += $t.Substring(2) }
+        elseif ($t.StartsWith('K:')) { $selKeys += $t.Substring(2) }
+    }
+} else {
+    $selProducts = @($before | Where-Object { $_.Class -eq 'Target' -and $_.Product -and $_.Product -ne 'ALToolsShared' } |
+                     ForEach-Object { $_.Product } | Select-Object -Unique)
+}
+$targets = @($before | Where-Object { $_.Class -eq 'Target' -and $_.Kind -ne 'Process' -and ($selProducts -contains $_.Product) })
+# A K: line must name an entry this scan found (never a path taken on trust).
+$uiItems = @($before | Where-Object { $_.Kind -eq 'Program' -and ($selKeys -contains [string]$_.Ref.KeyPath) -and
+                                      -not ($selProducts -contains $_.Product -and $_.Class -eq 'Target') })
+# ALYac and other antivirus: only its uninstaller window is opened, last; the user finishes it.
+$avItems = @($uiItems | Where-Object { Test-EbOpenOnly $_ })
+$avFailed = 0
+$uiItems = @($uiItems | Where-Object { $avItems -notcontains $_ })
+
+if ($Mode -eq 'Scan') {
+    foreach ($i in @($before | Where-Object { $_.Class -eq 'Target' -and $_.Kind -ne 'Process' -and $_.Product -ne 'ALToolsShared' })) {
+        Add-EbRow 'Final' $i 'Remaining' 'Present'
+    }
+    Add-EbRow 'Summary' (New-EbItem '' '' '' '' '' '' $null) 'Scan' ("targets={0}" -f $targets.Count)
+    Save-EbCsv
+    if ($targets.Count -eq 0) { Exit-Eb 0 } else { Exit-Eb 1 }
+}
+
+# Products other than the ones being removed, which shared ALTools folders serve.
+function Get-EbOthers {
+    param($Items)
+    # Installed programs (any ESTsoft one, or a picked product whose uninstall did not
+    # finish) and protected products keep the shared folders; stray unknown folders,
+    # settings keys and associations do not.
+    @($Items | Where-Object { $_.Kind -ne 'Process' -and (
+        ($_.Class -eq 'Protected') -or
+        ($_.Kind -eq 'Program' -and ($_.Class -eq 'Unlisted' -or $_.Class -eq 'Target')) -or
+        ($_.Class -eq 'Target' -and $_.Kind -ne 'Registry' -and $_.Kind -ne 'Association' -and $_.Product -ne 'ALToolsShared' -and -not ($selProducts -contains $_.Product))) })
+}
+
+$sharedAll = @($before | Where-Object { $_.Class -eq 'Target' -and $_.Product -eq 'ALToolsShared' })
+if (-not $SelectFile -and $targets.Count -eq 0 -and $uiItems.Count -eq 0 -and @(Get-EbOthers $before).Count -eq 0) {
+    $targets = $sharedAll
+    if ($targets.Count -gt 0) { $selProducts += 'ALToolsShared' }
+}
+if ($SelectFile -and $selProducts -contains 'ALToolsShared') { $targets += $sharedAll }
+if ($targets.Count -eq 0 -and $uiItems.Count -eq 0 -and $avItems.Count -eq 0) {
+    Write-EbLog '삭제할 알툴즈 프로그램이 없습니다.' 'Green'
+    Add-EbRow 'Summary' (New-EbItem '' '' '' '' '' '' $null) 'Remove' 'clean'
+    Save-EbCsv
+    Exit-Eb 0
+}
+if (-not $Yes) {
+    $ans = Read-Host ("위의 '삭제 대상' {0}개를 지울까요? (Y/N)" -f ($targets.Count + $uiItems.Count + $avItems.Count))
+    if ($ans -notmatch '^(y|yes|ㅛ|예|네)$') { Write-EbLog '취소했습니다.' 'Yellow'; Save-EbCsv; Exit-Eb 1 }
+}
+
+Write-EbLog '1) 실행 중인 알툴즈 끝내기' 'Cyan'
+# Shared helper processes are stopped only when the shared parts go too.
+$othersBefore = @(Get-EbOthers $before | Where-Object { -not ($_.Class -eq 'Target' -and ($selProducts -contains $_.Product)) })
+$stopFirst = $selProducts
+if ($othersBefore.Count -gt 0) { $stopFirst = @($selProducts | Where-Object { $_ -ne 'ALToolsShared' }) }
+Stop-EbProcesses -Only $stopFirst
+
+Write-EbLog '2) 프로그램 삭제' 'Cyan'
+foreach ($i in @($targets | Where-Object { $_.Kind -eq 'Program' })) { Remove-EbProgram $i }
+foreach ($i in $uiItems) { Invoke-EbUiUninstall $i }
+
+# A product whose uninstaller failed keeps all its files, so that a retry
+# (for example with -Interactive) still finds its uninstaller.
+$failed = @(Get-EbUninstallItems | Where-Object { $_.Class -eq 'Target' -and $_.Product -and ($selProducts -contains $_.Product) } |
+            ForEach-Object { $_.Product } | Select-Object -Unique)
+
+if (-not $NoLeftovers) {
+    Write-EbLog '3) 남은 서비스, 예약 작업, 시작 프로그램, 바로 가기, 폴더 지우기' 'Cyan'
+    $order = @{ Service = 1; Task = 2; Startup = 3; Shortcut = 4; Folder = 5; Registry = 6; Association = 7 }
+    $now = @(Get-EbAll)
+    # When every ALTools product found is being removed, products whose traces only
+    # appear during the uninstalls (an updater's settings key, say) go with them.
+    $beforeProducts = @($before | Where-Object { $_.Class -eq 'Target' -and $_.Product -and $_.Product -ne 'ALToolsShared' } |
+                        ForEach-Object { $_.Product } | Select-Object -Unique)
+    $allPicked = @($beforeProducts | Where-Object { -not ($selProducts -contains $_) }).Count -eq 0
+    if ($allPicked) {
+        $selProducts += @($now | Where-Object { $_.Class -eq 'Target' -and $_.Product -and $_.Product -ne 'ALToolsShared' -and
+                                                -not ($selProducts -contains $_.Product) } | ForEach-Object { $_.Product } | Select-Object -Unique)
+    }
+    $others = @(Get-EbOthers $now)
+    $stopNow = $selProducts
+    if ($others.Count -gt 0) { $stopNow = @($selProducts | Where-Object { $_ -ne 'ALToolsShared' }) }
+    Stop-EbProcesses -Only $stopNow -Skip $failed
+    $left = @($now | Where-Object { $_.Class -eq 'Target' -and $order.ContainsKey($_.Kind) -and
+                                    (($selProducts -contains $_.Product) -or $_.Product -eq 'ALToolsShared') } |
+              Sort-Object { $order[$_.Kind] }, { if ($_.Kind -eq 'Association' -and $_.Ref.Type -eq 'ext') { 1 } else { 0 } })
+    foreach ($i in $left) {
+        if ($failed -contains $i.Product) {
+            Write-EbLog ("  {0} {1}: 프로그램 삭제가 끝나지 않아 그대로 둠" -f $i.Kind, $i.Name) 'Yellow'
+            Add-EbRow 'Remove' $i ('Remove' + $i.Kind) 'Kept' 'uninstall did not finish'
+            continue
+        }
+        # Shared ALTools folders stay while any other ESTsoft product remains.
+        if ($i.Product -eq 'ALToolsShared' -and $others.Count -gt 0) {
+            Write-EbLog ("  {0} {1}: 다른 이스트소프트 제품이 남아 있어 그대로 둠" -f $i.Kind, $i.Name) 'DarkGray'
+            Add-EbRow 'Remove' $i ('Remove' + $i.Kind) 'Kept' 'other ESTsoft products remain'
+            continue
+        }
+        Remove-EbLeftover $i
+    }
+    Remove-EbEmptyRoots (@(Get-EbOthers @(Get-EbAll)).Count -eq 0)
+}
+
+if ($avItems.Count -gt 0) {
+    Write-EbLog '4) 알약 등 제거 창 열기 (마무리는 사용자가 합니다)' 'Cyan'
+    foreach ($i in $avItems) { if (-not (Open-EbUiUninstall $i)) { $avFailed++ } }
+}
+
+$final = @(Get-EbAll)
+foreach ($i in @($final | Where-Object { $_.Class -eq 'Target' -and $_.Product -ne 'ALToolsShared' })) {
+    Add-EbRow 'Final' $i 'Remaining' 'Present'
+}
+$after = @($final | Where-Object { $_.Class -eq 'Target' -and ($selProducts -contains $_.Product) -and $_.Product -ne 'ALToolsShared' })
+$avKeys = @($avItems | ForEach-Object { [string]$_.Ref.KeyPath })
+$uiLeft = @($final | Where-Object { $_.Kind -eq 'Program' -and ($selKeys -contains [string]$_.Ref.KeyPath) -and
+                                    -not ($avKeys -contains [string]$_.Ref.KeyPath) })
+$after += $uiLeft
+Show-EbItems $after '삭제 후 남은 선택 항목:'
+$status = 'clean'
+if ($after.Count -gt 0 -or $avFailed -gt 0) { $status = 'remaining' } elseif ($script:RebootNeeded) { $status = 'reboot' }
+Add-EbRow 'Summary' (New-EbItem '' '' '' '' '' '' $null) 'Remove' $status ("remaining={0}" -f $after.Count)
+Save-EbCsv
+
+if ($after.Count -gt 0) { Write-EbLog '일부가 남았습니다. 재부팅 후 다시 실행하거나 -Interactive 로 시도하세요.' 'Red'; Exit-Eb 1 }
+if ($avFailed -gt 0) { Write-EbLog '알약 등의 제거 창을 열지 못했습니다. 설정 > 앱 > 설치된 앱에서 직접 제거하세요.' 'Red'; Exit-Eb 1 }
+if ($script:RebootNeeded) { Write-EbLog '완료. 사용 중이던 파일 정리를 위해 재부팅하세요.' 'Yellow'; Exit-Eb 3010 }
+if ($avItems.Count -gt 0) { Write-EbLog '완료. 알약 등은 열린 제거 창에서 직접 마치세요.' 'Green'; Exit-Eb 0 }
+Write-EbLog '완료. 선택한 항목을 모두 지웠습니다.' 'Green'
+Exit-Eb 0

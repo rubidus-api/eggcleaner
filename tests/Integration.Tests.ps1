@@ -1,0 +1,379 @@
+﻿# End-to-end test on a real Windows PC with fake ALTools installs.
+# Needs administrator rights. Safe on a PC with real ALTools: program folders
+# are redirected into a sandbox, and EGG_TEST_SCOPE limits registry entries,
+# services, tasks, startup entries and shortcuts to names starting "EggTest".
+# Run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\Integration.Tests.ps1
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $root 'src\EggCleaner.Core.ps1')
+$script:fail = 0; $script:pass = 0
+function Ok($name, [bool]$cond) {
+    if ($cond) { $script:pass++; Write-Host "ok   $name" }
+    else { $script:fail++; Write-Host "FAIL $name" -ForegroundColor Red }
+}
+
+$work = Join-Path $env:TEMP ('egg_it_' + [guid]::NewGuid().ToString('N'))
+$sb = Join-Path $work 'sb'
+$saved = @{}
+foreach ($n in @('EGG_TEST_SANDBOX', 'EGG_TEST_SCOPE')) {
+    $saved[$n] = [Environment]::GetEnvironmentVariable($n, 'Process')
+}
+$pf = Join-Path $sb 'pf'; $pd = Join-Path $sb 'pd'
+$est = Join-Path $pf 'ESTsoft'; $estData = Join-Path $pd 'ESTsoft'
+$un64 = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'
+$un32 = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+$run = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
+$lnk = Join-Path $sb 'pub\Desktop\EggTest 알집.lnk'
+
+function Cleanup {
+    foreach ($k in @("$un64\EggTest_ALFake", "$un64\EggTest_ALHidden", "$un64\EggTest_ALFake3", "$un64\EggTest_ALKeeper", "$un64\EggTest_ALZip", "$un32\EggTest_ALSee", "$un64\EggTest_ALYac", "$un64\EggTest_ALFTP")) {
+        if (Test-Path $k) { Remove-Item $k -Recurse -Force }
+    }
+    Remove-ItemProperty -Path $run -Name 'EggTestALSong' -ErrorAction SilentlyContinue
+    Unregister-ScheduledTask -TaskName 'EggTestALToolsUpdate' -Confirm:$false -ErrorAction SilentlyContinue
+    & sc.exe delete EggTestALManager 2>&1 | Out-Null
+    Remove-Item 'HKCU:\Software\EggTest' -Recurse -Force -ErrorAction SilentlyContinue
+    foreach ($n in $saved.Keys) { [Environment]::SetEnvironmentVariable($n, $saved[$n], 'Process') }
+    if (Test-Path $work) { Remove-Item $work -Recurse -Force }
+}
+
+function Use-Sandbox {
+    [Environment]::SetEnvironmentVariable('EGG_TEST_SANDBOX', $sb, 'Process')
+    [Environment]::SetEnvironmentVariable('EGG_TEST_SCOPE', 'EggTest', 'Process')
+}
+
+try {
+    foreach ($d in @($work, (Join-Path $sb 'pub\Desktop'), (Join-Path $sb 'users\u1\AppData\Roaming\ESTsoft\ALSee'))) {
+        New-Item -ItemType Directory -Force -Path $d | Out-Null
+    }
+    Set-Content -Path (Join-Path $sb 'users\u1\AppData\Roaming\ESTsoft\ALSee\a.ini') -Value 'x'
+    # 1. A normal install whose uninstaller must be called with /S.
+    $zip = Join-Path $est 'ALZip'
+    New-Item -ItemType Directory -Force -Path $zip | Out-Null
+    Set-Content -Path (Join-Path $zip 'ALZip.exe') -Value 'dummy'
+    $marker = Join-Path $work 'uninstall-args.txt'
+    $cmdText = "@echo off`r`necho %*> `"$marker`"`r`nreg delete `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\EggTest_ALZip`" /f >nul`r`n"
+    [IO.File]::WriteAllText((Join-Path $zip 'Uninstall.cmd'), $cmdText, [Text.Encoding]::ASCII)
+    New-Item -Path "$un64\EggTest_ALZip" -Force | Out-Null
+    Set-ItemProperty "$un64\EggTest_ALZip" -Name DisplayName -Value '알집'
+    Set-ItemProperty "$un64\EggTest_ALZip" -Name DisplayVersion -Value '12.37'
+    Set-ItemProperty "$un64\EggTest_ALZip" -Name InstallDate -Value '20240315'
+    Set-ItemProperty "$un64\EggTest_ALZip" -Name Publisher -Value 'ESTsoft Corp.'
+    Set-ItemProperty "$un64\EggTest_ALZip" -Name UninstallString -Value ('"{0}"' -f (Join-Path $zip 'Uninstall.cmd'))
+    # 1b. An uninstaller that ignores the silent switch: it removes its entry
+    # only when run without /S (as with -Interactive).
+    $keeper = Join-Path $est 'ALKeeper'
+    New-Item -ItemType Directory -Force -Path $keeper | Out-Null
+    $kt = "@echo off`r`nif /i `"%~1`"==`"/S`" exit /b 0`r`nreg delete `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\EggTest_ALKeeper`" /f >nul`r`n"
+    [IO.File]::WriteAllText((Join-Path $keeper 'Uninstall.cmd'), $kt, [Text.Encoding]::ASCII)
+    New-Item -Path "$un64\EggTest_ALKeeper" -Force | Out-Null
+    Set-ItemProperty "$un64\EggTest_ALKeeper" -Name DisplayName -Value '알키퍼'
+    Set-ItemProperty "$un64\EggTest_ALKeeper" -Name Publisher -Value 'ESTsoft Corp.'
+    Set-ItemProperty "$un64\EggTest_ALKeeper" -Name UninstallString -Value ('"{0}"' -f (Join-Path $keeper 'Uninstall.cmd'))
+    # 2. A stale entry: the program folder was deleted by hand.
+    New-Item -Path "$un32\EggTest_ALSee" -Force | Out-Null
+    Set-ItemProperty "$un32\EggTest_ALSee" -Name DisplayName -Value '알씨'
+    Set-ItemProperty "$un32\EggTest_ALSee" -Name Publisher -Value '(주)이스트소프트'
+    Set-ItemProperty "$un32\EggTest_ALSee" -Name UninstallString -Value 'C:\Program Files (x86)\ESTsoft\ALSee\Uninstall.exe'
+    # 3. Leftovers only.
+    New-Item -ItemType Directory -Force -Path (Join-Path $estData 'ALCapture') | Out-Null
+    Set-Content -Path (Join-Path $estData 'ALCapture\settings.ini') -Value 'x'
+    New-Item -ItemType Directory -Force -Path (Join-Path $est 'ALSong') | Out-Null
+    Set-Content -Path (Join-Path $est 'ALSong\ALSong.exe') -Value 'dummy'
+    Set-ItemProperty -Path $run -Name 'EggTestALSong' -Value ('"{0}" /tray' -f (Join-Path $est 'ALSong\ALSong.exe'))
+    $act = New-ScheduledTaskAction -Execute (Join-Path $est 'ALToolsUpdate\update.exe')
+    Register-ScheduledTask -TaskName 'EggTestALToolsUpdate' -Action $act -User 'SYSTEM' | Out-Null
+    & sc.exe create EggTestALManager binPath= ('"{0}"' -f (Join-Path $est 'ALManager\svc.exe')) start= demand | Out-Null
+    $sh = New-Object -ComObject WScript.Shell
+    $l = $sh.CreateShortcut($lnk); $l.TargetPath = (Join-Path $zip 'ALZip.exe'); $l.Save()
+    $grp = Join-Path $pd 'Microsoft\Windows\Start Menu\Programs\이스트소프트\알집'
+    New-Item -ItemType Directory -Force -Path $grp | Out-Null
+    $l = $sh.CreateShortcut((Join-Path $grp 'EggTest 알집.lnk')); $l.TargetPath = (Join-Path $zip 'ALZip.exe'); $l.Save()
+    New-Item -ItemType Directory -Force -Path (Join-Path $sb 'users\u1\AppData\Roaming\ESTsoft\ALNotify') | Out-Null
+    # 3b. Suspects: another publisher's "AL..." program (kept unless picked), and a
+    # hidden system component that Installed apps does not show.
+    $fake = Join-Path $sb 'pf\Other\ALFake'
+    New-Item -ItemType Directory -Force -Path $fake | Out-Null
+    $fakeMarker = Join-Path $work 'alfake-args.txt'
+    $ft = "@echo off`r`necho %*> `"$fakeMarker`"`r`nreg delete `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\EggTest_ALFake`" /f >nul`r`n"
+    [IO.File]::WriteAllText((Join-Path $fake 'uninst.cmd'), $ft, [Text.Encoding]::ASCII)
+    New-Item -Path "$un64\EggTest_ALFake" -Force | Out-Null
+    Set-ItemProperty "$un64\EggTest_ALFake" -Name DisplayName -Value 'ALFake Tool'
+    Set-ItemProperty "$un64\EggTest_ALFake" -Name Publisher -Value 'Other Corp'
+    Set-ItemProperty "$un64\EggTest_ALFake" -Name UninstallString -Value ('"{0}" /u' -f (Join-Path $fake 'uninst.cmd'))
+    New-Item -Path "$un64\EggTest_ALHidden" -Force | Out-Null
+    Set-ItemProperty "$un64\EggTest_ALHidden" -Name DisplayName -Value 'ALHidden Runtime'
+    Set-ItemProperty "$un64\EggTest_ALHidden" -Name Publisher -Value 'Other Corp'
+    Set-ItemProperty "$un64\EggTest_ALHidden" -Name SystemComponent -Value 1 -Type DWord
+    Set-ItemProperty "$un64\EggTest_ALHidden" -Name UninstallString -Value 'C:\none.exe'
+    # 3c. Settings keys and file associations (redirected under HKCU\Software\EggTest).
+    $rg = 'HKCU:\Software\EggTest\Reg\ESTsoft'
+    foreach ($k in @('ALCapture', 'ALSTS2', 'UnknownX')) { New-Item -Path "$rg\$k" -Force | Out-Null }
+    $rg32 = 'HKCU:\Software\EggTest\Reg32\ESTsoft'
+    New-Item -Path "$rg32\Popats" -Force | Out-Null
+    Set-ItemProperty $rg32 -Name 'InstallID' -Value 'x'
+    $cl = 'HKCU:\Software\EggTest\Classes'
+    New-Item -Path "$cl\ALZip.eggz\shell\open\command" -Force | Out-Null
+    Set-ItemProperty "$cl\ALZip.eggz\shell\open\command" -Name '(default)' -Value '"C:\x\ALZip.exe" "%1"'
+    New-Item -Path "$cl\.eggz\OpenWithProgids" -Force | Out-Null
+    Set-ItemProperty "$cl\.eggz" -Name '(default)' -Value 'ALZip.eggz'
+    New-ItemProperty "$cl\.eggz\OpenWithProgids" -Name 'ALZip.eggz' -Value '' -PropertyType String -Force | Out-Null
+    New-Item -Path "$cl\.eggp" -Force | Out-Null
+    Set-ItemProperty "$cl\.eggp" -Name '(default)' -Value 'ALPDF.EggGone'
+    New-Item -Path "$cl\.eggk" -Force | Out-Null
+    Set-ItemProperty "$cl\.eggk" -Name '(default)' -Value 'OtherApp.File'
+    # 4. Must survive: ALYac and an unknown ESTsoft folder.
+    New-Item -ItemType Directory -Force -Path (Join-Path $est 'ALYac') | Out-Null
+    Set-Content -Path (Join-Path $est 'ALYac\keep.txt') -Value 'x'
+    New-Item -ItemType Directory -Force -Path (Join-Path $est 'Common') | Out-Null
+    Set-Content -Path (Join-Path $est 'Common\shared.dll') -Value 'x'
+    New-Item -ItemType Directory -Force -Path (Join-Path $est 'ESTHelper') | Out-Null
+    Set-Content -Path (Join-Path $est 'ESTHelper\keep.txt') -Value 'x'
+    New-Item -Path "$un64\EggTest_ALYac" -Force | Out-Null
+    Set-ItemProperty "$un64\EggTest_ALYac" -Name DisplayName -Value '알약'
+    Set-ItemProperty "$un64\EggTest_ALYac" -Name Publisher -Value 'ESTsecurity Corp.'
+    Set-ItemProperty "$un64\EggTest_ALYac" -Name UninstallString -Value ('"{0}"' -f (Join-Path $est 'ALYac\never.exe'))
+    # 5. An ALTools entry with no uninstall command at all: stale, its entry goes (R2.6).
+    New-Item -Path "$un64\EggTest_ALFTP" -Force | Out-Null
+    Set-ItemProperty "$un64\EggTest_ALFTP" -Name DisplayName -Value '알FTP'
+    Set-ItemProperty "$un64\EggTest_ALFTP" -Name Publisher -Value 'ESTsoft Corp.'
+
+    Use-Sandbox
+    $tool = Join-Path $root 'src\EggCleaner.ps1'
+    $logs = Join-Path $work 'logs'
+
+    # Scan changes nothing and reports targets.
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $tool -Mode Scan -Label '시험' -LogDir $logs | Out-Null
+    Ok 'scan exit 1 (targets found)' ($LASTEXITCODE -eq 1)
+    Ok 'scan kept entry' (Test-Path "$un64\EggTest_ALZip")
+    $scan = @(Import-Csv (Get-ChildItem $logs -Filter *.csv | Select-Object -First 1).FullName -Encoding UTF8)
+    $found = @($scan | Where-Object { $_.Phase -eq 'Scan' -and $_.Class -eq 'Target' } | ForEach-Object { "$($_.Kind):$($_.Product)" })
+    Ok 'scan saw nothing outside the sandbox' (@($scan | Where-Object { $_.Phase -eq 'Scan' -and $_.Kind -eq 'Program' -and $_.Name -notin @('알집', '알씨', '알약', '알키퍼', '알FTP', 'ALFake Tool') }).Count -eq 0)
+    Ok 'scan listed no folder outside the sandbox' (@($scan | Where-Object { $_.Phase -eq 'Scan' -and $_.Kind -eq 'Folder' -and -not $_.Location.StartsWith($sb) }).Count -eq 0)
+    foreach ($w in @('Registry:ALCapture', 'Registry:ALToolsShared', 'Association:ALZip', 'Association:ALPDF', 'Program:ALZip', 'Program:ALSee', 'Folder:ALCapture', 'Folder:ALSong', 'Folder:ALZip', 'Folder:ALSee', 'Startup:ALSong',
+                     'Task:ALToolsUpdate', 'Service:ALManager', 'Shortcut:ALZip')) {
+        Ok "scan found $w" ($found -contains $w)
+    }
+    Ok 'scan: ALYac protected' (@($scan | Where-Object { $_.Name -eq '알약' -and $_.Class -eq 'Protected' }).Count -eq 1)
+    Ok 'scan: Common is shared' (@($scan | Where-Object { $_.Name -eq 'Common' -and $_.Product -eq 'ALToolsShared' }).Count -eq 1)
+    Ok 'scan: ESTHelper unlisted' (@($scan | Where-Object { $_.Name -eq 'ESTHelper' -and $_.Class -eq 'Unlisted' }).Count -eq 1)
+    Remove-Item $logs -Recurse -Force
+
+    # List mode (for the GUI): JSON with every item, Korean intact, nothing changed.
+    $jf = Join-Path $work 'list.json'
+    & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode List -JsonOut $jf -LogDir $logs | Out-Null
+    Ok 'list exit 0' ($LASTEXITCODE -eq 0)
+    # PS 5.1 ConvertFrom-Json emits the array as one object: unroll it.
+    $list = @(Get-Content $jf -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ })
+    Ok 'list has many items' ($list.Count -gt 5)
+    Ok 'list has 알집 (Korean intact)' (@($list | Where-Object { $_.Name -eq '알집' -and $_.Class -eq 'Target' -and $_.Product -eq 'ALZip' }).Count -eq 1)
+    Ok 'list has suspect ALFake' (@($list | Where-Object { $_.Name -eq 'ALFake Tool' -and $_.Class -eq 'Suspect' -and $_.CanUninstall }).Count -eq 1)
+    Ok 'list hides system component' (@($list | Where-Object { $_.Name -eq 'ALHidden Runtime' }).Count -eq 0)
+    Ok 'list has ALYac as protected' (@($list | Where-Object { $_.Name -eq '알약' -and $_.Class -eq 'Protected' }).Count -eq 1)
+    Ok 'list: ALCapture free for business' (@($list | Where-Object { $_.Product -eq 'ALCapture' -and $_.FreeForBusiness }).Count -ge 1)
+    Ok 'list: ALZip not free' (@($list | Where-Object { $_.Product -eq 'ALZip' -and $_.FreeForBusiness }).Count -eq 0)
+    Ok 'list: 알약 open-only' (@($list | Where-Object { $_.Name -eq '알약' -and $_.OpenOnly }).Count -eq 1)
+    Ok 'list: ALZip not open-only' (@($list | Where-Object { $_.Name -eq '알집' -and $_.OpenOnly }).Count -eq 0)
+    Ok 'list: shared parts not free while ALYac remains' (@($list | Where-Object { $_.Product -eq 'ALToolsShared' -and $_.SharedFree }).Count -eq 0)
+    Ok 'list: 알약 marked antivirus' (@($list | Where-Object { $_.Name -eq '알약' -and $_.Antivirus }).Count -eq 1)
+    Ok 'list: ALZip date from registry, licence needed' (@($list | Where-Object { $_.Kind -eq 'Program' -and $_.Name -eq '알집' -and $_.InstallDate -eq '2024-03-15' -and $_.InstallDateFrom -eq 'registry' -and $_.InstitutionUse -eq 'Licensed' -and $_.State -eq 'Installed' }).Count -eq 1)
+    Ok 'list: ALKeeper date from folder, to remove' (@($list | Where-Object { $_.Name -eq '알키퍼' -and $_.InstallDateFrom -eq 'folder' -and $_.InstallDate -match '^\d{4}-\d{2}-\d{2}$' -and $_.InstitutionUse -eq 'Remove' }).Count -eq 1)
+    Ok 'list: stale ALSee is Missing' (@($list | Where-Object { $_.Kind -eq 'Program' -and $_.Name -eq '알씨' -and $_.State -eq 'Missing' -and $_.InstitutionUse -eq 'Licensed' }).Count -eq 1)
+    Ok 'list: ALCapture free' (@($list | Where-Object { $_.Product -eq 'ALCapture' -and $_.InstitutionUse -eq 'Free' }).Count -ge 1)
+    Ok 'list: 알약 licence needed' (@($list | Where-Object { $_.Name -eq '알약' -and $_.InstitutionUse -eq 'Licensed' }).Count -eq 1)
+    Ok 'list: suspect has no institution use' (@($list | Where-Object { $_.Name -eq 'ALFake Tool' -and $_.InstitutionUse -eq '' -and $_.State -eq 'Installed' }).Count -eq 1)
+    Ok 'list wrote no log' (-not (Test-Path $logs) -or @(Get-ChildItem $logs).Count -eq 0)
+
+    # Remove.
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -Label '시험' -LogDir $logs -TimeoutSec 30 | Out-Null
+    Ok 'remove exit 1 (ALKeeper ignored /S)' ($LASTEXITCODE -eq 1)
+    Ok 'suspect not removed automatically' (Test-Path "$un64\EggTest_ALFake")
+    Ok 'failed product keeps its entry' (Test-Path "$un64\EggTest_ALKeeper")
+    Ok 'failed product keeps its uninstaller' (Test-Path (Join-Path $keeper 'Uninstall.cmd'))
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -Interactive -Label '시험' -LogDir $logs -TimeoutSec 30 | Out-Null
+    Ok 'interactive retry exit 0/3010' (($LASTEXITCODE -eq 0) -or ($LASTEXITCODE -eq 3010))
+    Ok 'ALKeeper entry gone after retry' (-not (Test-Path "$un64\EggTest_ALKeeper"))
+    Ok 'ALKeeper folder gone after retry' (-not (Test-Path $keeper))
+    Ok 'uninstaller got /S' ((Test-Path $marker) -and ((Get-Content $marker -Raw).Trim() -ceq '/S'))
+    Ok 'no-command entry dropped as stale' (-not (Test-Path "$un64\EggTest_ALFTP"))
+    Ok 'ALZip entry gone' (-not (Test-Path "$un64\EggTest_ALZip"))
+    Ok 'stale ALSee entry gone' (-not (Test-Path "$un32\EggTest_ALSee"))
+    Ok 'ALZip folder gone' (-not (Test-Path $zip))
+    Ok 'ALSong folder gone' (-not (Test-Path (Join-Path $est 'ALSong')))
+    Ok 'ALCapture data gone' (-not (Test-Path (Join-Path $estData 'ALCapture')))
+    Ok 'registry: product key gone' (-not (Test-Path "$rg\ALCapture"))
+    Ok 'registry: shared key kept while ALYac remains' (Test-Path "$rg\ALSTS2")
+    Ok 'registry: unknown key kept' (Test-Path "$rg\UnknownX")
+    Ok 'assoc: ALZip ProgID gone' (-not (Test-Path "$cl\ALZip.eggz"))
+    Ok 'assoc: extension default cleared' ([string](Get-Item "$cl\.eggz").GetValue('') -eq '')
+    Ok 'assoc: OpenWithProgids entry gone' ($null -eq (Get-ItemProperty "$cl\.eggz\OpenWithProgids" -Name 'ALZip.eggz' -ErrorAction SilentlyContinue))
+    Ok 'assoc: dangling ALPDF extension cleared' ([string](Get-Item "$cl\.eggp").GetValue('') -eq '')
+    Ok 'assoc: other program untouched' ([string](Get-Item "$cl\.eggk").GetValue('') -eq 'OtherApp.File')
+    Ok 'user AppData ALSee gone' (-not (Test-Path (Join-Path $sb 'users\u1\AppData\Roaming\ESTsoft\ALSee')))
+    Ok 'empty ProgramData\ESTsoft gone' (-not (Test-Path $estData))
+    Ok 'run entry gone' ($null -eq (Get-ItemProperty -Path $run -Name 'EggTestALSong' -ErrorAction SilentlyContinue))
+    Ok 'task gone' ($null -eq (Get-ScheduledTask -TaskName 'EggTestALToolsUpdate' -ErrorAction SilentlyContinue))
+    Ok 'service gone' ($null -eq (Get-Service -Name 'EggTestALManager' -ErrorAction SilentlyContinue))
+    Ok 'shortcut gone' (-not (Test-Path $lnk))
+    Ok 'empty start menu group gone' (-not (Test-Path (Join-Path $pd 'Microsoft\Windows\Start Menu\Programs\이스트소프트')))
+    Ok 'ALNotify kept while ALYac remains' (Test-Path (Join-Path $sb 'users\u1\AppData\Roaming\ESTsoft\ALNotify'))
+    Ok 'ALYac entry kept' (Test-Path "$un64\EggTest_ALYac")
+    Ok 'ALYac folder kept' (Test-Path (Join-Path $est 'ALYac\keep.txt'))
+    Ok 'shared Common kept while ALYac/ESTHelper remain' (Test-Path (Join-Path $est 'Common\shared.dll'))
+    Ok 'ESTHelper kept' (Test-Path (Join-Path $est 'ESTHelper\keep.txt'))
+
+    # Merge into an inventory (tab separated, as copied from the sheet).
+    $inv = Join-Path $work 'inv.txt'
+    $tsv = "연번`t소프트웨어명`t버전`t설치 위치(PC)`t삭제 완료`r`n" +
+           "27`t알집`t11.28`t시험`tFALSE`r`n" +
+           "6`tALSEE`t-`t시험`tFALSE`r`n" +
+           "14`t알드라이브`t2.12`tPC-01`tFALSE`r`n"
+    [IO.File]::WriteAllText($inv, $tsv, (New-Object Text.UTF8Encoding $true))
+    $out = Join-Path $work 'inv_out.csv'
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'src\Merge-Results.ps1') -Inventory $inv -LogDir $logs -OutFile $out | Out-Null
+    $m = @(Import-Csv $out -Encoding UTF8)
+    Ok 'merge 알집 TRUE' ($m[0].'삭제 완료' -eq 'TRUE')
+    Ok 'merge ALSEE TRUE' ($m[1].'삭제 완료' -eq 'TRUE')
+    Ok 'merge other PC untouched' ($m[2].'삭제 완료' -eq 'FALSE')
+
+    # Without other ESTsoft products, a second run also clears the shared folder.
+    Remove-Item "$un64\EggTest_ALYac" -Recurse -Force
+    Remove-Item (Join-Path $est 'ALYac'), (Join-Path $est 'ESTHelper') -Recurse -Force
+    & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode List -JsonOut $jf -LogDir $logs | Out-Null
+    $list = @(Get-Content $jf -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ })
+    Ok 'list: shared parts free once nothing else is left' (@($list | Where-Object { $_.Product -eq 'ALToolsShared' }).Count -gt 0 -and
+                                                          @($list | Where-Object { $_.Product -eq 'ALToolsShared' -and -not $_.SharedFree }).Count -eq 0)
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -Label '시험' -LogDir $logs | Out-Null
+    Ok 'second run exit 0' ($LASTEXITCODE -eq 0)
+    Ok 'shared Common gone' (-not (Test-Path (Join-Path $est 'Common')))
+    Ok 'registry: shared key gone on second run' (-not (Test-Path "$rg\ALSTS2"))
+    Ok 'registry: unknown key still kept' (Test-Path "$rg\UnknownX")
+    Ok 'registry: root with values only goes when nothing is left' (-not (Test-Path $rg32))
+    Ok 'ALNotify gone' (-not (Test-Path (Join-Path $sb 'users\u1\AppData\Roaming\ESTsoft')))
+    Ok 'empty ESTsoft root gone' (-not (Test-Path $est))
+    Ok 'suspect did not block shared cleanup' (Test-Path "$un64\EggTest_ALFake")
+
+    # Picked one by one (GUI): K: runs the program's own uninstaller, no silent switch.
+    $selF = Join-Path $work 'select.txt'
+    $kp = 'Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\EggTest_ALFake'
+    [IO.File]::WriteAllLines($selF, @("K:$kp"), (New-Object Text.UTF8Encoding $false))
+    $lf = Join-Path $work 'one.log'
+    $csvBefore = @(Get-ChildItem $logs -Filter *.csv).Count
+    & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -SelectFile $selF -LogDir $logs -LogFile $lf | Out-Null
+    $lt = Get-Content $lf -Raw -Encoding UTF8
+    Ok 'log file written, no PC name without -HostInfo' (($lt -match '====') -and ($lt -notmatch [regex]::Escape($env:COMPUTERNAME)))
+    Ok 'log file mode writes no CSV' (@(Get-ChildItem $logs -Filter *.csv).Count -eq $csvBefore)
+    Ok 'picked suspect exit 0' ($LASTEXITCODE -eq 0)
+    Ok 'picked suspect removed' (-not (Test-Path "$un64\EggTest_ALFake"))
+    Ok 'its uninstaller got only its own args' ((Test-Path $fakeMarker) -and ((Get-Content $fakeMarker -Raw).Trim() -ceq '/u'))
+    # A K: line that names no found entry does nothing.
+    [IO.File]::WriteAllLines($selF, @('K:Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Nope'), (New-Object Text.UTF8Encoding $false))
+    & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -SelectFile $selF -LogDir $logs -LogFile $lf -HostInfo | Out-Null
+    Ok 'unknown key exit 0, nothing done' ($LASTEXITCODE -eq 0)
+    $lt = Get-Content $lf -Raw -Encoding UTF8
+    Ok 'log appended, with PC name and IP under -HostInfo' (([regex]::Matches($lt, '====')).Count -ge 4 -and $lt -match ('PC 이름: ' + [regex]::Escape($env:COMPUTERNAME) + ' / IP: \d+\.\d+\.\d+\.\d+'))
+
+    # Picked ALYac: its uninstaller window is only opened; the user finishes it, the tool does not wait.
+    $avDir = Join-Path $work 'avun'
+    New-Item -ItemType Directory -Force -Path $avDir | Out-Null
+    $avMarker = Join-Path $avDir 'started.txt'
+    $avCmd = Join-Path $avDir 'unins.cmd'
+    [IO.File]::WriteAllText($avCmd, "@echo off`r`necho started> `"$avMarker`"`r`nping -n 40 127.0.0.1 >nul`r`n", [Text.Encoding]::ASCII)
+    New-Item -Path "$un64\EggTest_ALYac" -Force | Out-Null
+    Set-ItemProperty "$un64\EggTest_ALYac" -Name DisplayName -Value '알약'
+    Set-ItemProperty "$un64\EggTest_ALYac" -Name Publisher -Value 'ESTsecurity Corp.'
+    Set-ItemProperty "$un64\EggTest_ALYac" -Name UninstallString -Value ('"{0}"' -f $avCmd)
+    $avKey = 'Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\EggTest_ALYac'
+    [IO.File]::WriteAllLines($selF, @("K:$avKey"), (New-Object Text.UTF8Encoding $false))
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -SelectFile $selF -LogDir $logs -LogFile $lf | Out-Null
+    $avExit = $LASTEXITCODE; $sw.Stop()
+    for ($w = 0; $w -lt 10 -and -not (Test-Path $avMarker); $w++) { Start-Sleep -Seconds 1 }
+    Ok 'ALYac: uninstaller started' (Test-Path $avMarker)
+    Ok 'ALYac: tool did not wait for its window' ($sw.Elapsed.TotalSeconds -lt 30)
+    Ok 'ALYac: exit 0, left to the user' ($avExit -eq 0)
+    Ok 'ALYac: entry untouched by the tool' (Test-Path "$un64\EggTest_ALYac")
+    $lt = Get-Content $lf -Raw -Encoding UTF8
+    Ok 'ALYac: log tells the user to finish it' ($lt -match '제거 창을 열었습니다')
+    # Its uninstaller cannot start: exit 1, and the log says so.
+    Set-ItemProperty "$un64\EggTest_ALYac" -Name UninstallString -Value ('"{0}"' -f (Join-Path $avDir 'gone.exe'))
+    & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -SelectFile $selF -LogDir $logs -LogFile $lf | Out-Null
+    Ok 'ALYac: failed start exits 1' ($LASTEXITCODE -eq 1)
+    $lt = Get-Content $lf -Raw -Encoding UTF8
+    Ok 'ALYac: failed start is logged' ($lt -match '제거 창을 열지 못했습니다')
+    Ok 'ALYac: entry still untouched' (Test-Path "$un64\EggTest_ALYac")
+    Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Where-Object { $_.CommandLine -like '*avun*' } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Remove-Item "$un64\EggTest_ALYac" -Recurse -Force
+
+    # The GUI (build.bat), when built: its self-test hooks drive the same path as the window.
+    $exe = Join-Path $root 'dist\EggCleaner.exe'
+    if (Test-Path $exe) {
+        New-Item -ItemType Directory -Force -Path (Join-Path $est 'ALSong') | Out-Null
+        Set-Content -Path (Join-Path $est 'ALSong\ALSong.exe') -Value 'dummy'
+        $f3 = Join-Path $sb 'pf\Other\ALFake3'
+        New-Item -ItemType Directory -Force -Path $f3 | Out-Null
+        [IO.File]::WriteAllText((Join-Path $f3 'u.cmd'), "@echo off`r`nreg delete `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\EggTest_ALFake3`" /f >nul`r`n", [Text.Encoding]::ASCII)
+        New-Item -Path "$un64\EggTest_ALFake3" -Force | Out-Null
+        Set-ItemProperty "$un64\EggTest_ALFake3" -Name DisplayName -Value '알리미 도우미'
+        Set-ItemProperty "$un64\EggTest_ALFake3" -Name Publisher -Value 'Other Corp'
+        Set-ItemProperty "$un64\EggTest_ALFake3" -Name UninstallString -Value ('"{0}"' -f (Join-Path $f3 'u.cmd'))
+        $tmpBefore = @(Get-ChildItem $env:TEMP -Filter 'egg_cleaner_*' -Directory -EA SilentlyContinue).Count
+        $o1 = Join-Path $work 'gui1.txt'
+        $p = Start-Process -FilePath $exe -ArgumentList @('--selftest', ('"{0}"' -f $o1)) -Wait -PassThru
+        $r1 = @(Get-Content $o1 -Encoding UTF8)
+        Ok 'gui selftest exit 0' ($p.ExitCode -eq 0)
+        Ok 'gui: no exception in window callbacks' (-not (Test-Path ($o1 + '.exc')))
+        Ok 'gui: rows were dumped' (@($r1 | Where-Object { $_ -like 'row|*' }).Count -ge 2)
+        if ($env:EGG_TEST_DEBUG) { $r1 | Where-Object { $_ -like 'row|*' } | ForEach-Object { Write-Host "gui-dbg $_" } }
+        Ok 'gui: leftover-only ALSong row, checked, free note' (@($r1 | Where-Object { $_ -like 'row|알툴즈 남은 파일|알송 (남은 파일 *개)|checked|checkable|P:ALSong|학교·기관 무료||남은 파일|무료' }).Count -eq 1)
+        Ok 'gui: select-all notice names ALSong' (@($r1 | Where-Object { $_ -like 'notice-all-on|전체 선택했습니다*알송*' }).Count -eq 1)
+        Ok 'gui: clear-all notice too' (@($r1 | Where-Object { $_ -like 'notice-all-off|전체 해제했습니다*알송*' }).Count -eq 1)
+        $guiLog = Join-Path (Split-Path -Parent $exe) 'egg_cleaner.log'
+        Ok 'gui: log file is egg_cleaner.log beside the exe' (@($r1 | Where-Object { $_ -eq ('logfile|' + $guiLog) }).Count -eq 1)
+        Ok 'gui: Korean suspect row, unchecked' (@($r1 | Where-Object { $_ -like 'row|의심*|알리미 도우미|-|checkable|K:*EggTest_ALFake3||2*|설치됨|-' }).Count -eq 1)
+        $o2 = Join-Path $work 'gui2.txt'
+        $p = Start-Process -FilePath $exe -ArgumentList @('--selftest-remove', ('"{0}"' -f $o2)) -Wait -PassThru
+        $r2 = @(Get-Content $o2 -Encoding UTF8)
+        Ok 'gui remove: no exception' (-not (Test-Path ($o2 + '.exc')))
+        Ok 'gui remove exit 0' (@($r2 | Where-Object { $_ -eq 'remove-exit|0' }).Count -eq 1)
+        Ok 'gui removed checked ALSong' (-not (Test-Path (Join-Path $est 'ALSong')))
+        Ok 'gui kept unchecked suspect' (Test-Path "$un64\EggTest_ALFake3")
+        $afterIdx = [array]::IndexOf($r2, 'after')
+        Ok 'gui list refreshed without ALSong' ($afterIdx -gt 0 -and @($r2[$afterIdx..($r2.Count - 1)] | Where-Object { $_ -like '*P:ALSong' }).Count -eq 0)
+        $gl = Get-Content $guiLog -Raw -Encoding UTF8
+        Ok 'gui log has PC name and IP (default on)' ($gl -match ('PC 이름: ' + [regex]::Escape($env:COMPUTERNAME) + ' / IP: '))
+        Ok 'gui writes no logs folder' (-not (Test-Path (Join-Path (Split-Path -Parent $exe) 'logs')))
+        Remove-Item $guiLog -Force
+        Ok 'gui cleaned its temp folder' (@(Get-ChildItem $env:TEMP -Filter 'egg_cleaner_*' -Directory -EA SilentlyContinue).Count -eq $tmpBefore)
+        # Rows from a given list: shared parts alone get a row; an ESTsecurity program is open-only.
+        $jx = Join-Path $work 'gui3.json'
+        $o3 = Join-Path $work 'gui3.txt'
+        $items = @(
+            [pscustomobject]@{ Id = 1; Kind = 'Folder'; Product = 'ALToolsShared'; ProductLabel = ''; Class = 'Target'; Name = 'Common'; Version = ''; Publisher = ''; Location = 'C:\x'; KeyPath = ''; CanUninstall = $false; FreeForBusiness = $false; Antivirus = $false; OpenOnly = $false; SharedFree = $true; InstitutionUse = 'Tool'; InstallDate = ''; InstallDateFrom = ''; State = '' }
+            [pscustomobject]@{ Id = 2; Kind = 'Program'; Product = ''; ProductLabel = ''; Class = 'Protected'; Name = '이스트시큐리티 도구'; Version = '1'; Publisher = 'ESTsecurity Corp.'; Location = ''; KeyPath = 'HKLM:\x'; CanUninstall = $true; FreeForBusiness = $false; Antivirus = $false; OpenOnly = $true; SharedFree = $false; InstitutionUse = ''; InstallDate = ''; InstallDateFrom = ''; State = 'Installed' }
+            [pscustomobject]@{ Id = 3; Kind = 'Program'; Product = 'ALMind'; ProductLabel = '알마인드'; Class = 'Target'; Name = '알마인드'; Version = '1'; Publisher = 'ESTsoft Corp.'; Location = ''; KeyPath = 'HKLM:\y'; CanUninstall = $true; FreeForBusiness = $false; Antivirus = $false; OpenOnly = $false; SharedFree = $true; InstitutionUse = 'Remove'; InstallDate = ''; InstallDateFrom = ''; State = 'Installed' }
+        )
+        [IO.File]::WriteAllText($jx, (ConvertTo-Json -InputObject $items -Depth 3), (New-Object Text.UTF8Encoding $false))
+        $p = Start-Process -FilePath $exe -ArgumentList @('--selftest-json', ('"{0}"' -f $jx), ('"{0}"' -f $o3)) -Wait -PassThru
+        $r3 = @(Get-Content $o3 -Encoding UTF8)
+        if ($env:EGG_TEST_DEBUG) { $r3 | ForEach-Object { Write-Host "gui3-dbg $_" } }
+        Ok 'gui json: exit 0, no exception' ($p.ExitCode -eq 0 -and -not (Test-Path ($o3 + '.exc')))
+        Ok 'gui json: shared parts row, checked' (@($r3 | Where-Object { $_ -like 'row|알툴즈 남은 파일|알툴즈 공용 부분 (남은 파일 1개)|checked|checkable|P:ALToolsShared|*' }).Count -eq 1)
+        Ok 'gui json: open-only confirm' (@($r3 | Where-Object { $_ -like 'confirm|*제거 창만 열어*직접 마치세요*' -and $_ -notlike '*Defender*' }).Count -eq 1)
+        Ok 'gui: status line fits on one line when wide' (@($r3 | Where-Object { $_ -like 'status-wide|fits|*' }).Count -eq 1)
+        Ok 'gui: status line wraps, not cut, when narrow' (@($r3 | Where-Object { $_ -like 'status-narrow|fits|*' }).Count -eq 1)
+        Ok 'gui json: removal-target tooltip' (@($r3 | Where-Object { $_ -like 'tip|알마인드|*기관 사용: *다른 알툴즈처럼 지웁니다*' }).Count -eq 1)
+        Ok 'gui json: ALMind use reads 삭제 대상' (@($r3 | Where-Object { $_ -like 'row|알툴즈|알마인드|checked|*|삭제 대상' }).Count -eq 1)
+        $exeLogs = Join-Path (Split-Path -Parent $exe) 'logs'
+        if (Test-Path $exeLogs) { Remove-Item $exeLogs -Recurse -Force }
+    } else {
+        Write-Host 'skip gui tests: dist\EggCleaner.exe not built'
+    }
+}
+finally {
+    Cleanup
+}
+Write-Host ("{0} passed, {1} failed" -f $script:pass, $script:fail)
+if ($script:fail -gt 0) { exit 1 }
+exit 0
