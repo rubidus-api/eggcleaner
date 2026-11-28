@@ -6,6 +6,24 @@ This project follows Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-28
+
+### Changed
+
+- Purpose: find the programs that companies, public institutions and schools must not use without a licence, clean them up, and install programs that are free there too. ALTools are now one maker (ESTsoft) among others.
+- Tabs are "점검할 프로그램" (programs to review) and "추천 프로그램" (recommended programs); the group column shows the maker.
+- Every program to review states its use for companies, public institutions and schools, with the maker's licence page and the date it was read; without a source it says it needs checking.
+- NAPS2 is installed from its exe installer, so an older copy installed the same way is updated.
+- PotPlayer is shown as free at companies and public offices.
+
+### Added
+
+- "쓰는 곳" (where the PC is used): company (the default), public institution or school; the use and advice columns follow it.
+- Programs to review: IrfanView, XnView, FastStone Image Viewer, PicPick, TeamViewer, AnyDesk, Bandicam, BandiView, Honeycam, Bandicamera, WinRAR, EditPlus, Kaspersky Free, AVG, Norton, CCleaner, IObit, Opera, McAfee WebAdvisor, and paid professional software (Adobe, AutoCAD, 3ds Max, SOLIDWORKS, CATIA, SketchUp, Rhino, Mastercam), never checked by default.
+- TeamViewer, Bandicam, WinRAR and XnView are removed silently with their own uninstaller (tried in Windows Sandbox); the others open their uninstaller window.
+- Recommended programs: Paint.NET (installer taken out of its zip and its signature checked) and ImageGlass.
+- An installed recommended program is updated only when a newer version exists.
+
 ## [0.3.0] - 2026-11-28
 
 ### Added

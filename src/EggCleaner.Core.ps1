@@ -138,25 +138,139 @@ function Get-EbEntryClass {
 }
 
 # Other programs the window offers to clean up too (owner, 2026-11-28): listed in their own group
-# "함께 정리하는 프로그램", unchecked, removed with their own uninstaller window. Use: as Get-EbInstitutionUse.
+# Programs to review (not ESTsoft): never checked by default; removed with their own uninstaller (silent only when Quiet is set).
 function Get-EbExtras {
+    # Programs to review at companies, public institutions and schools (owner, 2026-11-28; plan
+    # ops/plans/active/2026-11-28-broaden-scope.md). Company/Government/School: Free | Licensed (not
+    # allowed without a licence) | Paid (a paid product: confirm the licence) | Check (no source found).
+    # Cond: the free and the paid edition look the same here, so advice says "무료판이라면".
+    # Exclude: names of paid editions that must not match. Source: where the terms were read (2026-11-28).
     @(
-        [pscustomobject]@{ Key = 'GOMPlayer'; Label = '곰플레이어'; Pattern = '^(곰플레이어|GOM\s*Player)'
-                           Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Use = 'Licensed'; AV = $false }
-        [pscustomobject]@{ Key = 'PotPlayer'; Label = '팟플레이어'; Pattern = '^((다음|카카오|Daum|Kakao)\s*)?(팟플레이어|PotPlayer)'
-                           Publisher = 'Kakao|Daum|카카오'; Use = 'Licensed'; AV = $false }
-        [pscustomobject]@{ Key = 'V3Lite'; Label = 'V3 Lite'; Pattern = '^(AhnLab\s+|안랩\s+)?V3\s*Lite'
-                           Publisher = 'AhnLab|안랩'; Use = 'Licensed'; AV = $true }
-        [pscustomobject]@{ Key = 'Avast'; Label = '어베스트 백신'; Pattern = '^(Avast|어베스트)'
-                           Publisher = 'Avast|Gen Digital|AVAST'; Use = 'Licensed'; AV = $true }
-        [pscustomobject]@{ Key = 'McAfee'; Label = '맥아피'; Pattern = '^(McAfee|맥아피)'
-                           Publisher = 'McAfee'; Use = 'Licensed'; AV = $true }
+        [pscustomobject]@{ Key = 'GOMPlayer'; Label = '곰플레이어'; Vendor = '곰앤컴퍼니'; Pattern = '^(곰플레이어|GOM\s*Player)'; Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Exclude = 'Plus|플러스|Biz'
+                           Company = 'Licensed'; Government = 'Licensed'; School = 'Licensed'; Cond = $false; AV = $false
+                           Remark = '회사·교육기관·공공기관은 곰플레이어+ Biz를 사야 합니다.'; Source = 'https://www.gomlab.com/b2b-business-institution'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'PotPlayer'; Label = '팟플레이어'; Vendor = '카카오'; Pattern = '^((다음|카카오|Daum|Kakao)\s*)?(팟플레이어|PotPlayer)'; Publisher = 'Kakao|Daum|카카오'; Exclude = ''
+                           Company = 'Free'; Government = 'Free'; School = 'Free'; Cond = $false; AV = $false
+                           Remark = ''; Source = 'owner 2026-11-28'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'V3Lite'; Label = 'V3 Lite'; Vendor = '안랩'; Pattern = '^(AhnLab\s+|안랩\s+)?V3\s*Lite'; Publisher = 'AhnLab|안랩'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Licensed'; School = 'Licensed'; Cond = $false; AV = $true
+                           Remark = '약관상 개인의 비영리 용도로만 쓸 수 있고, 단체가 쓰는 컴퓨터에는 설치할 수 없습니다(기관용 V3는 유료).'; Source = 'https://download.ahnlab.com/kr/site/library/[AhnLab]V3_EULA_KOR_free.pdf'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'Avast'; Label = '어베스트 무료 백신'; Vendor = 'Gen Digital'; Pattern = '^(Avast\s+Free\s+Antivirus|어베스트\s*무료)'; Publisher = 'Avast|Gen Digital|AVAST'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Licensed'; School = 'Licensed'; Cond = $false; AV = $true
+                           Remark = '제작사 약관(2.1.2항)은 무료판을 개인과 가족의 비상업 용도로만 허가하고, 회사·정부기관·비영리단체·교육기관에는 허가하지 않습니다. 협찬으로 자주 함께 설치됩니다.'; Source = 'https://www.avg.com/en-us/eula'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'AVG'; Label = 'AVG 무료 백신'; Vendor = 'Gen Digital'; Pattern = '^AVG\s+(AntiVirus\s+)?Free'; Publisher = 'AVG|Avast|Gen Digital'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Licensed'; School = 'Licensed'; Cond = $false; AV = $true
+                           Remark = '제작사 약관(2.1.2항)은 무료판을 개인과 가족의 비상업 용도로만 허가하고, 회사·정부기관·비영리단체·교육기관에는 허가하지 않습니다. 협찬으로 자주 함께 설치됩니다.'; Source = 'https://www.avg.com/en-us/eula'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'Kaspersky'; Label = '카스퍼스키 무료 백신'; Vendor = 'Kaspersky'; Pattern = '^Kaspersky\s+(Free|Security\s+Cloud\s*-?\s*Free)'; Publisher = 'Kaspersky|AO Kaspersky'; Exclude = ''
+                           Company = 'Check'; Government = 'Check'; School = 'Check'; Cond = $false; AV = $true
+                           Remark = '무료판 약관을 찾지 못했습니다. 같은 회사의 다른 무료 제품 약관은 개인의 비상업 용도만 허용합니다. 설치할 때 나온 약관을 확인하세요.'; Source = 'https://support.kaspersky.com/us/kscloud18/activation/13385'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'McAfee'; Label = '맥아피'; Vendor = 'McAfee'; Pattern = '^(McAfee|맥아피)'; Publisher = 'McAfee'; Exclude = 'Endpoint|ePolicy|Agent|Enterprise|Data Exchange|Trellix|WebAdvisor'
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $true
+                           Remark = '다른 프로그램을 설치할 때 체험판이 협찬으로 자주 함께 설치됩니다.'; Source = 'vendor product pages'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'McAfeeWebAdvisor'; Label = '맥아피 웹어드바이저'; Vendor = 'McAfee'; Pattern = '^McAfee\s*WebAdvisor'; Publisher = 'McAfee'; Exclude = ''
+                           Company = 'Check'; Government = 'Check'; School = 'Check'; Cond = $false; AV = $false
+                           Remark = '다른 프로그램을 설치할 때 협찬으로 자주 함께 설치되는 브라우저 도구입니다. 필요 없으면 지우세요.'; Source = 'not found'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'Norton'; Label = '노턴'; Vendor = 'Gen Digital'; Pattern = '^(Norton|노턴)'; Publisher = 'Norton|Gen Digital|NortonLifeLock|Symantec'; Exclude = ''
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $true
+                           Remark = '체험판으로 함께 설치되는 경우가 많습니다.'; Source = 'vendor product pages'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'CCleaner'; Label = 'CCleaner 무료판'; Vendor = 'Gen Digital'; Pattern = '^CCleaner'; Publisher = 'Piriform|Gen Digital|CCleaner'; Exclude = 'Business|Professional|Technician|Pro\b'
+                           Company = 'Licensed'; Government = 'Licensed'; School = 'Licensed'; Cond = $true; AV = $false
+                           Remark = '제작사 약관(2.1.2항)은 무료판을 개인과 가족의 비상업 용도로만 허가하고, 회사·정부기관·비영리단체·교육기관에는 허가하지 않습니다.'; Source = 'https://www.avg.com/en-us/eula'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'IObit'; Label = 'IObit 프로그램'; Vendor = 'IObit'; Pattern = '^(Driver Booster|Advanced SystemCare|IObit)'; Publisher = 'IObit'; Exclude = ''
+                           Company = 'Check'; Government = 'Check'; School = 'Check'; Cond = $false; AV = $false
+                           Remark = '협찬으로 자주 함께 설치되는 PC 관리 프로그램입니다. 필요 없으면 지우세요.'; Source = 'not found'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'Opera'; Label = '오페라 브라우저'; Vendor = 'Opera'; Pattern = '^Opera\b'; Publisher = 'Opera'; Exclude = ''
+                           Company = 'Free'; Government = 'Free'; School = 'Free'; Cond = $false; AV = $false
+                           Remark = '협찬으로 자주 함께 설치됩니다. 쓰지 않으면 지우세요.'; Source = 'opera.com'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'IrfanView'; Label = 'IrfanView'; Vendor = 'Irfan Skiljan'; Pattern = '^IrfanView'; Publisher = 'Irfan|Skiljan'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Check'; School = 'Free'; Cond = $false; AV = $false
+                           Remark = '가정과 교육기관(학교·대학·박물관·도서관)은 무료, 회사는 등록(구매)해야 합니다(제작사 안내).'; Source = 'https://www.irfanview.com/main_what_is_engl.htm'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'XnView'; Label = 'XnView'; Vendor = 'XnSoft'; Pattern = '^XnView'; Publisher = 'XnSoft|Gougelet|XnView'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Check'; School = 'Free'; Cond = $false; AV = $false
+                           Remark = '개인·교육용(비영리 단체 포함)은 무료, 회사에서 쓰려면 라이선스를 사야 합니다(제작사 안내).'; Source = 'https://www.xnview.com/en/xnviewmp/'; Checked = '2026-11-28'; Quiet = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' }
+        [pscustomobject]@{ Key = 'FastStoneViewer'; Label = 'FastStone Image Viewer'; Vendor = 'FastStone'; Pattern = '^FastStone Image Viewer'; Publisher = 'FastStone'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Check'; School = 'Free'; Cond = $false; AV = $false
+                           Remark = '개인·교육용만 무료이고, 회사에서 쓰려면 상용 라이선스를 사야 합니다(제작사 안내).'; Source = 'https://www.faststone.org/order.htm'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'PicPick'; Label = '픽픽'; Vendor = 'NGWIN'; Pattern = '^(PicPick|픽픽)'; Publisher = 'NGWIN|PicPick'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Check'; School = 'Check'; Cond = $true; AV = $false
+                           Remark = '개인·비상업 용도만 무료이고, 업무·상업 용도는 라이선스가 필요합니다(제작사 FAQ).'; Source = 'https://picpick.app/en/'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'TeamViewer'; Label = 'TeamViewer'; Vendor = 'TeamViewer'; Pattern = '^TeamViewer'; Publisher = 'TeamViewer'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Licensed'; School = 'Licensed'; Cond = $true; AV = $false
+                           Remark = '무료판은 개인 용도만 허용하고, 업무·조직 안의 사용은 상업적 사용으로 봅니다(제작사 약관).'; Source = 'https://www.teamviewer.com/en/legal/eula/'; Checked = '2026-11-28'; Quiet = '/S' }
+        [pscustomobject]@{ Key = 'AnyDesk'; Label = 'AnyDesk'; Vendor = 'AnyDesk'; Pattern = '^AnyDesk'; Publisher = 'AnyDesk|philandro'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Licensed'; School = 'Licensed'; Cond = $true; AV = $false
+                           Remark = '무료판은 개인·비상업 용도만 허용하며, 학교가 학교 장비를 지원하는 것도 상업적 사용으로 봅니다(제작사 안내).'; Source = 'https://anydesk.com/en/terms'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'Bandicam'; Label = '반디캠'; Vendor = '반디캠컴퍼니'; Pattern = '^(Bandicam|반디캠)'; Publisher = 'Bandicam|Bandisoft'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Licensed'; School = 'Licensed'; Cond = $true; AV = $false
+                           Remark = '회사·학교·관공서에서 업무로 쓰려면 기업·교육용 라이선스가 필요합니다(제작사 안내).'; Source = 'https://www.bandicam.co.kr/store/buynow.php'; Checked = '2026-11-28'; Quiet = '/S' }
+        [pscustomobject]@{ Key = 'BandiView'; Label = '반디뷰'; Vendor = '반디소프트'; Pattern = '^(BandiView|반디뷰)'; Publisher = 'Bandisoft'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Licensed'; School = 'Licensed'; Cond = $true; AV = $false
+                           Remark = '평가판은 가정의 비상업 용도만 허용하고, 공공기관·교육기관을 포함한 단체는 7일 평가만 할 수 있습니다(약관).'; Source = 'https://kr.bandisoft.com/bandiview/eula/eula.kr.pdf'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'Honeycam'; Label = '꿀캠'; Vendor = '반디소프트'; Pattern = '^(Honeycam|꿀캠)'; Publisher = 'Bandisoft'; Exclude = ''
+                           Company = 'Check'; Government = 'Check'; School = 'Check'; Cond = $false; AV = $false
+                           Remark = '판마다 약관이 다릅니다. 5.0 이후 판의 평가판은 가정의 비상업 용도만 허용하고, 그 전 판의 무료 에디션은 어디서나 쓸 수 있었습니다. 판을 확인하세요.'; Source = 'https://kr.bandisoft.com/honeycam/eula/eula5.kr.pdf'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'Bandicamera'; Label = '반디카메라'; Vendor = '반디소프트'; Pattern = '^(Bandicamera|반디카메라)'; Publisher = 'Bandisoft'; Exclude = ''
+                           Company = 'Check'; Government = 'Check'; School = 'Check'; Cond = $false; AV = $false
+                           Remark = '기관 사용 조건을 공식 문서에서 확인하지 못했습니다.'; Source = 'not found'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'WinRAR'; Label = 'WinRAR'; Vendor = 'win.rar GmbH'; Pattern = '^WinRAR'; Publisher = 'win\.rar|RARLAB|Alexander Roshal'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Licensed'; School = 'Licensed'; Cond = $true; AV = $false
+                           Remark = '40일 체험 뒤에는 구매하거나 지워야 합니다(약관).'; Source = 'https://www.rarlab.com/license.htm'; Checked = '2026-11-28'; Quiet = '/S' }
+        [pscustomobject]@{ Key = 'EditPlus'; Label = 'EditPlus'; Vendor = 'ES-Computing'; Pattern = '^EditPlus'; Publisher = 'ES-Computing'; Exclude = ''
+                           Company = 'Licensed'; Government = 'Licensed'; School = 'Licensed'; Cond = $true; AV = $false
+                           Remark = '30일 평가 뒤에는 라이선스를 사야 합니다(제작사 안내).'; Source = 'https://www.editplus.com/download.html'; Checked = '2026-11-28'; Quiet = '' }
+        [pscustomobject]@{ Key = 'Adobe'; Label = '어도비 프로그램'; Vendor = 'Adobe'; Pattern = '^Adobe\s+(?!Acrobat|Genuine|Refresh|AIR|Flash|Creative Cloud$|Digital Editions)'; Publisher = 'Adobe'; Exclude = ''
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
+                           Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'AutoCAD'; Label = 'AutoCAD'; Vendor = 'Autodesk'; Pattern = '^(Autodesk\s+)?AutoCAD'; Publisher = 'Autodesk'; Exclude = ''
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
+                           Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = '3dsMax'; Label = '3ds Max'; Vendor = 'Autodesk'; Pattern = '^(Autodesk\s+)?3ds\s*Max'; Publisher = 'Autodesk'; Exclude = ''
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
+                           Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'SolidWorks'; Label = 'SOLIDWORKS'; Vendor = 'Dassault Systèmes'; Pattern = '^SOLIDWORKS'; Publisher = 'Dassault|SOLIDWORKS'; Exclude = ''
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
+                           Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'CATIA'; Label = 'CATIA'; Vendor = 'Dassault Systèmes'; Pattern = '^CATIA'; Publisher = 'Dassault'; Exclude = ''
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
+                           Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'SketchUp'; Label = 'SketchUp'; Vendor = 'Trimble'; Pattern = '^SketchUp'; Publisher = 'Trimble|SketchUp|Google'; Exclude = ''
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
+                           Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'Rhino'; Label = 'Rhino'; Vendor = 'McNeel'; Pattern = '^Rhino(ceros)?\s*\d'; Publisher = 'McNeel'; Exclude = ''
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
+                           Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
+        [pscustomobject]@{ Key = 'Mastercam'; Label = 'Mastercam'; Vendor = 'CNC Software'; Pattern = '^Mastercam'; Publisher = 'CNC Software|Mastercam'; Exclude = ''
+                           Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
+                           Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
     )
 }
+
+# Use of a reviewed program for an audience (Company | Government | School).
+function Get-EbExtraUse {
+    param($Extra, [string]$Audience)
+    switch ($Audience) { 'Company' { return $Extra.Company } 'Government' { return $Extra.Government } default { return $Extra.School } }
+}
+
+# The 안내 text for an audience, from the use value and the program's remark.
+function Get-EbAdvice {
+    param($Extra, [string]$Audience)
+    $where = switch ($Audience) { 'Company' { '회사' } 'Government' { '공공기관' } default { '학교' } }
+    $use = Get-EbExtraUse $Extra $Audience
+    $r = [string]$Extra.Remark
+    $text = switch ($use) {
+        'Licensed' { $(if ($Extra.Cond) { '라이선스 없이 쓰는 무료판이라면 삭제를 권장합니다. ' } else { '삭제를 권장합니다. ' }) + $where + '에서는 라이선스 없이 쓸 수 없습니다. ' + $r }
+        'Paid'     { '유료 프로그램입니다. 기관이 정식 라이선스를 갖고 있는지 확인하세요. ' + $r }
+        'Free'     { $where + '에서도 무료로 쓸 수 있습니다. ' + $r }
+        default    { $where + '에서 쓸 수 있는지 확인이 필요합니다. ' + $r }
+    }
+    return $text.Trim()
+}
+
 
 function Resolve-EbExtra {
     param([string]$DisplayName, [string]$Publisher)
     foreach ($x in Get-EbExtras) {
+        if ($x.Exclude -and $DisplayName -match $x.Exclude) { continue }
         if ($DisplayName -match $x.Pattern -and ([string]::IsNullOrWhiteSpace($Publisher) -or $Publisher -match $x.Publisher)) { return $x.Key }
     }
     return $null
@@ -370,8 +484,8 @@ function Get-EbAlternatives {
                            Signer = ''; Args = '/S'; Installed = '^PDFCraft'; SizeMB = 460
                            Note = '알파판입니다. 설치 파일이 큽니다(약 460 MB). 서명이 없어 공식 주소에서만 받습니다. 현재 사용자에게만 설치됩니다.' }
         [pscustomobject]@{ Key = 'NAPS2';     For = 'ALPDF';     Purpose = 'PDF 스캔·순서 변경'; Label = 'NAPS2'; Use = 'Free'
-                           Page = 'https://www.naps2.com/'; Source = 'GithubTag'; Repo = 'cyanfish/naps2'; Asset = 'naps2-{0}-win-x64.msi'
-                           Signer = 'NAPS2 Software'; Args = 'msi'; Installed = '^NAPS2'; SizeMB = 54; Note = '' }
+                           Page = 'https://www.naps2.com/'; Source = 'GithubTag'; Repo = 'cyanfish/naps2'; Asset = 'naps2-{0}-win-x64.exe'
+                           Signer = 'NAPS2 Software'; Args = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-'; Installed = '^NAPS2'; SizeMB = 54; Note = '' }
         [pscustomobject]@{ Key = 'Greenshot'; For = 'ALCapture'; Purpose = '화면 캡처';      Label = 'Greenshot'; Use = 'Free'
                            Page = 'https://getgreenshot.org/'; Source = 'GithubTag'; Repo = 'greenshot/greenshot'; Asset = 'Greenshot-INSTALLER-{0}-RELEASE.exe'
                            Signer = 'Thomas Braun'; Args = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /ALLUSERS'; Installed = '^Greenshot'; SizeMB = 4
@@ -383,7 +497,41 @@ function Get-EbAlternatives {
         [pscustomobject]@{ Key = 'ShareX';    For = 'ALCapture'; Purpose = '화면 캡처';      Label = 'ShareX';   Use = 'Free'
                            Page = 'https://getsharex.com/'; Source = 'GithubTag'; Repo = 'ShareX/ShareX'; Asset = 'ShareX-{0}-setup-x64.exe'
                            Signer = 'Ember Swan'; Args = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NORUN /SP-'; Installed = '^ShareX'; SizeMB = 170; Note = '' }
+        # Recommended on their own (owner, 2026-11-28): For is empty, the window groups them as 그 밖의 추천.
+        [pscustomobject]@{ Key = 'PaintNET';  For = '';          Purpose = '그림 편집';      Label = 'Paint.NET'; Use = 'Free'
+                           Page = 'https://www.getpaint.net/'; Source = 'GithubTag'; Repo = 'paintdotnet/release'; Asset = 'paint.net.{0}.install.x64.zip'
+                           Inner = '^paint\.net\..*install.*\.exe$'; Hosts = 'github.com'
+                           Signer = 'dotPDN LLC'; Args = '/auto DESKTOPSHORTCUT=0'; Installed = '^paint\.net'; SizeMB = 90
+                           Note = '회사·기관을 포함해 누구나 무료입니다(제작사 안내).' }
+        [pscustomobject]@{ Key = 'ImageGlass'; For = '';         Purpose = '사진 보기';      Label = 'ImageGlass'; Use = 'Free'
+                           Page = 'https://imageglass.org/'; Source = 'GithubTag'; Repo = 'd2phap/ImageGlass'; Asset = 'ImageGlass_{0}_win-x64.msi'; Hosts = 'github.com'
+                           Signer = ''; Args = 'msi'; Installed = '^ImageGlass'; SizeMB = 34
+                           Note = '오픈 소스(GPL)로 누구나 무료입니다. 현재 사용자에게만 설치됩니다.' }
     )
+}
+
+# Compare two version strings by their numbers ('5.40.2731' vs 'v5.40'): 1 if A is newer,
+# 0 if equal, -1 if older, $null when either holds no number.
+function Compare-EbVersion {
+    param([string]$A, [string]$B)
+    $ma = [regex]::Match([string]$A, '\d+(\.\d+)*'); $mb = [regex]::Match([string]$B, '\d+(\.\d+)*')
+    if (-not $ma.Success -or -not $mb.Success) { return $null }
+    $pa = @($ma.Value.Split('.') | ForEach-Object { [long]$_ }); $pb = @($mb.Value.Split('.') | ForEach-Object { [long]$_ })
+    for ($i = 0; $i -lt [Math]::Max($pa.Count, $pb.Count); $i++) {
+        $x = if ($i -lt $pa.Count) { $pa[$i] } else { 0 }
+        $y = if ($i -lt $pb.Count) { $pb[$i] } else { 0 }
+        if ($x -gt $y) { return 1 }
+        if ($x -lt $y) { return -1 }
+    }
+    return 0
+}
+
+# The version inside an installer's file name ('PDFCraft_0.1.0_x64-setup.exe' -> '0.1.0').
+function Get-EbVersionFromName {
+    param([string]$Name)
+    $m = [regex]::Match([string]$Name, '\d+(\.\d+)+')
+    if ($m.Success) { return $m.Value }
+    return ''
 }
 
 # The version in a GitHub release tag ('v1.3.328' -> '1.3.328'); '' when it holds none.

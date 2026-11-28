@@ -9,20 +9,22 @@ More detail than the quick start in the [README](../README.en.md). The window an
 `EggCleaner.exe` is all you need; it can run from a USB stick.
 
 1. Double-click it and answer "Yes" to the administrator prompt (UAC).
-2. The window searches this PC at once and lists the ALTools-related programs.
-3. Check the rows to clean up. **전체 선택** (Select all) at the top checks or clears every row.
-4. Press **제거** (Remove) at the top and confirm: the checked rows are cleaned up in one run, then the window searches again and shows what is left.
+2. The window searches this PC at once and lists the programs to review on the **점검할 프로그램** (programs to review) tab.
+3. In **쓰는 곳** (where the PC is used) at the top, pick company, public institution or school (company at first). The **use at institutions** and **advice** columns follow the choice; checked rows stay checked.
+4. Check the rows to clean up. **전체 선택** (Select all) at the top checks or clears every row.
+5. Press **제거** (Remove) at the top and confirm: the checked rows are cleaned up in one run, then the window searches again and shows what is left.
 
 | Group | Checked at start | How |
 |---|---|---|
-| ALTools (ALZip, ALSee, ALCapture, ALSong, ALDrive, ALPDF, AL PDF Chat and Summary, ALKeeper, ALQuickView, Picnic, ALClip, ALPen, ALTab, ALMind, ALFTP, ALManager, ALTools Update) | yes | Automatic: runs the uninstaller silently, then cleans up leftover folders, services, scheduled tasks, startup entries, shortcuts, settings (registry) and broken file associations |
-| ALTools leftovers (the program is gone, folders and the like remain) | yes | Automatic |
-| ALTools shared parts (shared files left after every product is gone) | yes | Automatic |
-| ALYac and other ESTsecurity products | no | Opens the uninstaller only: after everything else is done; the user finishes it |
-| Other ESTsoft products | no | Uninstaller window, as Uninstall in Installed apps |
+| ESTsoft (ALZip, ALSee, ALCapture, ALSong, ALDrive, ALPDF, AL PDF Chat and Summary, ALKeeper, ALQuickView, Picnic, ALClip, ALPen, ALTab, ALMind, ALFTP, ALManager, ALTools Update) | yes | Automatic: runs the uninstaller silently, then cleans up leftover folders, services, scheduled tasks, startup entries, shortcuts, settings (registry) and broken file associations |
+| ESTsoft leftovers (the program is gone, folders and the like remain; ALTools shared parts) | yes | Automatic |
+| ESTsecurity (ALYac and others) | no | Opens the uninstaller only: after everything else is done; the user finishes it |
+| ESTsoft (products not in the catalog) | no | Uninstaller window, as Uninstall in Installed apps |
 | Suspect (programs of other publishers whose names start with AL or 알) | no | Uninstaller window |
-| Clean up together (programs paid or needing permission at companies and institutions, such as GOM Player and PotPlayer) | no | Uninstaller window |
-| Clean up together, antivirus (V3 Lite, Avast, McAfee) | no | Opens the uninstaller only (as for ALYac) |
+| Other makers' programs (the group column shows the maker: IrfanView, XnView, TeamViewer, Bandicam, WinRAR, Adobe and others) | no | TeamViewer, Bandicam, WinRAR and XnView automatic (their own uninstaller run silently, their settings left, the window if that fails); the others through their uninstaller window |
+| Antivirus (V3 Lite, Avast, AVG, Kaspersky, McAfee, Norton) | no | Opens the uninstaller only (as for ALYac) |
+
+Uninstaller windows come one at a time: the next one opens when the current one is finished or closed. A window left alone is waited for up to 30 minutes.
 
 **새 판 확인** (Check for a new version) at the top asks GitHub for the latest release of the tool. If there is a newer one, it shows the link, to open in the browser or copy.
 
@@ -32,29 +34,32 @@ While it works, the progress bar and the status line at the bottom say what is b
 
 - Programs not yet started are left as they are.
 - Programs already removed get their leftovers cleaned up.
-- Stopping while alternatives are downloaded removes nothing.
+- Stopping while recommended programs are downloaded removes nothing.
 - Each item has a time limit: an uninstall, install or download that does not answer is cut off and the next one starts.
 
-### Installing alternatives
+### Installing recommended programs
 
-Check **제거 후 대안 설치** (Install alternatives after removal) at the top and pick programs on the **대안 설치(선택)** tab: they are installed once the cleanup is done. To install without removing anything, press **고른 대안만 설치** (Install picked alternatives only) on that tab; ALTools and its files are then left alone. They are grouped by the product they replace and by purpose; one program can be picked per purpose.
+Pick programs on the **추천 프로그램** (recommended programs) tab and press **고른 프로그램만 설치** (install the picked ones only) there to install without removing anything. Or check **제거 후 추천 프로그램 설치** (install recommended programs after removal) at the top and press **제거**: they are installed once the cleanup is done. They are grouped by the product they replace and by purpose; one program can be picked per purpose in a group.
 
-| Replaces | Purpose | Program | Source |
+| Group | Purpose | Program | Source |
 |---|---|---|---|
-| ALZip | Archives | Bandizip, 7-Zip | bandisoft.com, 7-zip.org (GitHub) |
-| ALSee | Image viewer | Honeyview | bandisoft.com |
-| ALSong | Music player | AIMP | aimp.ru |
-| ALPDF | PDF viewer | Microsoft Edge | part of Windows |
-| ALPDF | PDF editor | PDFCraft | GitHub |
-| ALPDF | Scan and reorder PDF pages | NAPS2 | naps2.com (GitHub) |
-| ALCapture | Screen capture | Greenshot, ShareX | getgreenshot.org, getsharex.com (GitHub) |
+| instead of ALZip | Archives | Bandizip, 7-Zip | bandisoft.com, 7-zip.org (GitHub) |
+| instead of ALSee | Image viewer | Honeyview | bandisoft.com |
+| instead of ALSong | Music player | AIMP | aimp.ru |
+| instead of ALPDF | PDF viewer | Microsoft Edge | part of Windows |
+| instead of ALPDF | PDF editor | PDFCraft | GitHub |
+| instead of ALPDF | Scan and reorder PDF pages | NAPS2 | naps2.com (GitHub) |
+| instead of ALCapture | Screen capture | Greenshot, ShareX | getgreenshot.org, getsharex.com (GitHub) |
+| other recommendations | Image editing | Paint.NET | getpaint.net (GitHub) |
+| other recommendations | Image viewer | ImageGlass | imageglass.org (GitHub) |
 
-- All are free at companies, public institutions and schools too (each program's licence).
-- The latest version is downloaded from the official site. A downloaded file is installed only after its publisher's digital signature is checked. 7-Zip and PDFCraft are published unsigned, so only files from their official address (GitHub) are installed.
+- All are free at companies, public institutions and schools too (each program's licence; Paint.NET's [licence page](https://www.getpaint.net/license.html) names business, government and school use).
+- The latest version is downloaded from the official site. A downloaded file is installed only after its publisher's digital signature is checked. 7-Zip, PDFCraft and ImageGlass are published unsigned, so only files from their official address (GitHub) are installed. Paint.NET comes in a zip: the installer inside is taken out and its signature checked.
+- Picking one that is installed already compares versions: it is updated only when a newer version exists, and skipped when current.
 - Everything is downloaded and checked before anything is removed. If one download fails, nothing is removed and the window says so.
 - The programs follow the Windows display language (Korean on Korean Windows).
-- Honeyview is discontinued and gets no more updates. PDFCraft is an alpha with a large installer (about 460 MB). After Greenshot is installed, Greenshot and a donation web page may open.
-- How to use the capture tool built into Windows instead of ALCapture: [Windows capture tool guide (PDF, Korean)](https://github.com/rubidus-api/egg_cleaner/releases/latest/download/windows-capture-guide-ko.pdf). Double-clicking "Windows 캡처 도구" on the alternatives tab opens it too.
+- Honeyview is discontinued and gets no more updates. PDFCraft is an alpha with a large installer (about 460 MB). Paint.NET takes a few minutes to install. ImageGlass and PDFCraft are installed for the current user only. After Greenshot is installed, Greenshot and a donation web page may open.
+- How to use the capture tool built into Windows: [Windows capture tool guide (PDF, Korean)](https://github.com/rubidus-api/egg_cleaner/releases/latest/download/windows-capture-guide-ko.pdf). Double-clicking "Windows 캡처 도구" on the recommended programs tab opens it too.
 - After ALPDF is removed, PDF files open in Microsoft Edge. Another PDF program the user chose is left as it is.
 
 ### Fonts
@@ -63,11 +68,13 @@ Fonts are not removed: fonts installed with Hancom Office or Microsoft Office co
 
 ### List columns
 
-Name, version, install date, state, use at institutions, group, method and publisher. Rest the pointer on a row to see its explanation.
+Name, version, install date, state, use at institutions, group, method, publisher and advice. Rest the pointer on a row to see its explanation.
 
 - **Install date:** the date Windows recorded. Without one, the creation date of the install folder is used, and the explanation says it is an estimate.
 - **State:** running, installed, traces only (the program files are gone, only the registration is left), leftovers (the program is gone, folders and the like remain).
-- **Use at institutions:** the terms for companies, public institutions and schools under the ALTools licence policy: licence needed (ALZip, ALSee, ALPDF, ALYac, ALDrive), free (ALCapture, ALSong), installer tool (ALManager, ALTools Update), to remove (the other products, which the policy does not list as free), and - for other publishers. The policy is in the [ALTools FAQ](https://altools.co.kr/service/FAQ?no=263); licences are sold on the [ALTools purchase page](https://secure.altools.co.kr/buy/).
+- **Use at institutions:** the terms for companies, public institutions and schools. ESTsoft products follow the ALTools licence policy: licence needed (ALZip, ALSee, ALPDF, ALYac, ALDrive), free (ALCapture, ALSong), installer tool (ALManager, ALTools Update), to remove (the other products, which the policy does not list as free). The policy is in the [ALTools FAQ](https://altools.co.kr/service/FAQ?no=263); licences are sold on the [ALTools purchase page](https://secure.altools.co.kr/buy/).
+- **Use at institutions, other makers:** following **쓰는 곳**, one of licence needed, free, paid (check), or needs checking. Each was set from the maker's official licence or information page; resting the pointer on the row shows that address and the date it was read. Without a source it stays "needs checking". Paid professional software (Adobe, AutoCAD and others) may well be licensed by the institution, so the note only asks to check. Where the free and the paid edition look the same in the list (TeamViewer, CCleaner and others), the note says "if this is the free edition used without a licence".
+- **Advice:** what to do with the program and why.
 
 ### Notices
 
@@ -142,7 +149,7 @@ It writes `inventory_결과.csv`: `TRUE` when the last run on that PC no longer 
 | Code | Meaning |
 |---|---|
 | 0 | nothing to clean up, or everything cleaned up |
-| 1 | something is left (scan mode: there is something to clean up), or the uninstaller of ALYac or a similar product could not be opened, an alternative could not be downloaded or installed, or the run was stopped |
+| 1 | something is left (scan mode: there is something to clean up), or the uninstaller of ALYac or a similar product could not be opened, a recommended program could not be downloaded or installed, or the run was stopped |
 | 2 | no administrator rights |
 | 3010 | everything cleaned up, but a restart is needed |
 

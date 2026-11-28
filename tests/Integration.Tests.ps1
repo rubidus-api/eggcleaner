@@ -333,7 +333,7 @@ try {
     & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -SelectFile $selF -LogDir $logs -LogFile $lf | Out-Null
     Ok 'alt: Edge only exits 0' ($LASTEXITCODE -eq 0)
     $lt = Get-Content $lf -Raw -Encoding UTF8
-    Ok 'alt: unknown key ignored' ($lt -match '알 수 없는 대안 프로그램 이름: Evil')
+    Ok 'alt: unknown key ignored' ($lt -match '알 수 없는 추천 프로그램 이름: Evil')
     Ok 'alt: Edge step ran' ($lt -match 'PDF 보기')
     Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Where-Object { $_.CommandLine -like '*avun*' } |
         ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
@@ -359,7 +359,7 @@ try {
         Ok 'gui: no exception in window callbacks' (-not (Test-Path ($o1 + '.exc')))
         Ok 'gui: rows were dumped' (@($r1 | Where-Object { $_ -like 'row|*' }).Count -ge 2)
         if ($env:EGG_TEST_DEBUG) { $r1 | Where-Object { $_ -like 'row|*' } | ForEach-Object { Write-Host "gui-dbg $_" } }
-        Ok 'gui: leftover-only ALSong row, checked, free note' (@($r1 | Where-Object { $_ -like 'row|알툴즈 남은 파일|알송 (남은 파일 *개)|checked|checkable|P:ALSong|학교·기관 무료||남은 파일|무료' }).Count -eq 1)
+        Ok 'gui: leftover-only ALSong row, checked, free note' (@($r1 | Where-Object { $_ -like 'row|이스트소프트 남은 파일|알송 (남은 파일 *개)|checked|checkable|P:ALSong|학교·기관 무료||남은 파일|무료' }).Count -eq 1)
         Ok 'gui: select-all notice names ALSong' (@($r1 | Where-Object { $_ -like 'notice-all-on|전체 선택했습니다*알송*' }).Count -eq 1)
         Ok 'gui: clear-all notice too' (@($r1 | Where-Object { $_ -like 'notice-all-off|전체 해제했습니다*알송*' }).Count -eq 1)
         $guiLog = Join-Path (Split-Path -Parent $exe) 'egg_cleaner.log'
@@ -386,9 +386,12 @@ try {
             [pscustomobject]@{ Id = 1; Kind = 'Folder'; Product = 'ALToolsShared'; ProductLabel = ''; Class = 'Target'; Name = 'Common'; Version = ''; Publisher = ''; Location = 'C:\x'; KeyPath = ''; CanUninstall = $false; FreeForBusiness = $false; Antivirus = $false; OpenOnly = $false; SharedFree = $true; InstitutionUse = 'Tool'; InstallDate = ''; InstallDateFrom = ''; State = '' }
             [pscustomobject]@{ Id = 2; Kind = 'Program'; Product = ''; ProductLabel = ''; Class = 'Protected'; Name = '이스트시큐리티 도구'; Version = '1'; Publisher = 'ESTsecurity Corp.'; Location = ''; KeyPath = 'HKLM:\x'; CanUninstall = $true; FreeForBusiness = $false; Antivirus = $false; OpenOnly = $true; SharedFree = $false; InstitutionUse = ''; InstallDate = ''; InstallDateFrom = ''; State = 'Installed' }
             [pscustomobject]@{ Id = 4; Kind = 'Alternative'; Product = 'ALZip'; ProductLabel = ''; Class = 'Alternative'; Name = '반디집'; Version = ''; Publisher = ''; Location = 'https://www.bandisoft.com/bandizip/'; KeyPath = 'Bandizip'; CanUninstall = $false; FreeForBusiness = $true; Antivirus = $false; OpenOnly = $false; SharedFree = $false; InstitutionUse = 'Free'; InstallDate = ''; InstallDateFrom = ''; State = ''; Purpose = '압축'; Note = ''; SizeMB = 8; Host = 'www.bandisoft.com' }
+            [pscustomobject]@{ Id = 8; Kind = 'Alternative'; Product = 'ALSong'; ProductLabel = ''; Class = 'Alternative'; Name = 'AIMP'; Version = ''; Publisher = ''; Location = 'https://www.aimp.ru/'; KeyPath = 'AIMPold'; CanUninstall = $false; FreeForBusiness = $true; Antivirus = $false; OpenOnly = $false; SharedFree = $false; InstitutionUse = 'Free'; InstallDate = ''; InstallDateFrom = ''; State = 'Installed'; InstalledVersion = '5.30'; Purpose = '음악 재생(설치됨)'; Note = ''; SizeMB = 21; Host = 'www.aimp.ru' }
             [pscustomobject]@{ Id = 5; Kind = 'Alternative'; Product = 'ALZip'; ProductLabel = ''; Class = 'Alternative'; Name = '7-Zip'; Version = ''; Publisher = ''; Location = 'https://www.7-zip.org/'; KeyPath = 'SevenZip'; CanUninstall = $false; FreeForBusiness = $true; Antivirus = $false; OpenOnly = $false; SharedFree = $false; InstitutionUse = 'Free'; InstallDate = ''; InstallDateFrom = ''; State = ''; Purpose = '압축'; Note = ''; SizeMB = 2; Host = 'www.7-zip.org' }
             [pscustomobject]@{ Id = 6; Kind = 'Alternative'; Product = 'ALSong'; ProductLabel = ''; Class = 'Alternative'; Name = 'AIMP'; Version = ''; Publisher = ''; Location = 'https://www.aimp.ru/'; KeyPath = 'AIMP'; CanUninstall = $false; FreeForBusiness = $true; Antivirus = $false; OpenOnly = $false; SharedFree = $false; InstitutionUse = 'Free'; InstallDate = ''; InstallDateFrom = ''; State = ''; Purpose = '음악 재생'; Note = ''; SizeMB = 21; Host = 'www.aimp.ru' }
             [pscustomobject]@{ Id = 7; Kind = 'Alternative'; Product = 'ALPDF'; ProductLabel = ''; Class = 'Alternative'; Name = 'Microsoft Edge'; Version = ''; Publisher = ''; Location = 'https://www.microsoft.com/edge'; KeyPath = 'Edge'; CanUninstall = $false; FreeForBusiness = $true; Antivirus = $false; OpenOnly = $false; SharedFree = $false; InstitutionUse = 'Free'; InstallDate = ''; InstallDateFrom = ''; State = 'Installed'; Purpose = 'PDF 보기'; Note = ''; SizeMB = 0; Host = '' }
+            [pscustomobject]@{ Id = 9; Kind = 'Program'; Product = 'IrfanView'; ProductLabel = 'IrfanView'; Class = 'Extra'; Name = 'IrfanView 4.70'; Version = '4.70'; Publisher = 'Irfan Skiljan'; Location = ''; KeyPath = 'HKLM:\z'; CanUninstall = $true; FreeForBusiness = $false; Antivirus = $false; OpenOnly = $false; SharedFree = $false; InstitutionUse = 'Free'; InstallDate = ''; InstallDateFrom = ''; State = 'Installed'; Note = ''; Vendor = 'Irfan Skiljan'; Source = 'https://www.irfanview.com/main_what_is_engl.htm'; UseCompany = 'Licensed'; UseGovernment = 'Check'; UseSchool = 'Free'; AdviceCompany = '삭제를 권장합니다. 회사에서는 라이선스 없이 쓸 수 없습니다.'; AdviceGovernment = '공공기관의 사용 조건은 확인하지 못했습니다.'; AdviceSchool = '학교에서도 무료로 쓸 수 있습니다.' }
+            [pscustomobject]@{ Id = 10; Kind = 'Alternative'; Product = ''; ProductLabel = ''; Class = 'Alternative'; Name = 'Paint.NET'; Version = ''; Publisher = ''; Location = 'https://www.getpaint.net/'; KeyPath = 'PaintNET'; CanUninstall = $false; FreeForBusiness = $true; Antivirus = $false; OpenOnly = $false; SharedFree = $false; InstitutionUse = 'Free'; InstallDate = ''; InstallDateFrom = ''; State = ''; Purpose = '그림 편집'; Note = ''; SizeMB = 90; Host = 'github.com' }
             [pscustomobject]@{ Id = 3; Kind = 'Program'; Product = 'ALMind'; ProductLabel = '알마인드'; Class = 'Target'; Name = '알마인드'; Version = '1'; Publisher = 'ESTsoft Corp.'; Location = ''; KeyPath = 'HKLM:\y'; CanUninstall = $true; FreeForBusiness = $false; Antivirus = $false; OpenOnly = $false; SharedFree = $true; InstitutionUse = 'Remove'; InstallDate = ''; InstallDateFrom = ''; State = 'Installed' }
         )
         [IO.File]::WriteAllText($jx, (ConvertTo-Json -InputObject $items -Depth 3), (New-Object Text.UTF8Encoding $false))
@@ -396,7 +399,7 @@ try {
         $r3 = @(Get-Content $o3 -Encoding UTF8)
         if ($env:EGG_TEST_DEBUG) { $r3 | ForEach-Object { Write-Host "gui3-dbg $_" } }
         Ok 'gui json: exit 0, no exception' ($p.ExitCode -eq 0 -and -not (Test-Path ($o3 + '.exc')))
-        Ok 'gui json: shared parts row, checked' (@($r3 | Where-Object { $_ -like 'row|알툴즈 남은 파일|알툴즈 공용 부분 (남은 파일 1개)|checked|checkable|P:ALToolsShared|*' }).Count -eq 1)
+        Ok 'gui json: shared parts row, checked' (@($r3 | Where-Object { $_ -like 'row|이스트소프트 남은 파일|알툴즈 공용 부분 (남은 파일 1개)|checked|checkable|P:ALToolsShared|*' }).Count -eq 1)
         Ok 'gui json: open-only confirm' (@($r3 | Where-Object { $_ -like 'confirm|*제거 창만 열어*직접 마치세요*' -and $_ -notlike '*Defender*' }).Count -eq 1)
         Ok 'gui: status line fits on one line when wide' (@($r3 | Where-Object { $_ -like 'status-wide|fits|*' }).Count -eq 1)
         Ok 'gui: status line wraps, not cut, when narrow' (@($r3 | Where-Object { $_ -like 'status-narrow|fits|*' }).Count -eq 1)
@@ -404,9 +407,17 @@ try {
         Ok 'gui json: alternatives grouped under 알집 대신' (@($r3 | Where-Object { $_ -like 'alt|알집 대신|반디집|압축|-|checkable|A:Bandizip|*' }).Count -eq 1)
         Ok 'gui json: installed alternative locked' (@($r3 | Where-Object { $_ -like 'alt|알PDF 대신|Microsoft Edge|PDF 보기|-|locked|A:Edge|설치됨|*' }).Count -eq 1)
         Ok 'gui json: version compare (older, same, newer, not a version)' (@($r3 | Where-Object { $_ -eq 'ver|-1|0|1|-2' }).Count -eq 1)
+        Ok 'gui json: installed alternative can be picked to update' (@($r3 | Where-Object { $_ -like 'alt|알송 대신|AIMP|음악 재생(설치됨)|-|checkable|A:AIMPold|설치됨 5.30|*' }).Count -eq 1)
         Ok 'gui json: one pick per purpose' (@($r3 | Where-Object { $_ -eq 'altpick|A:SevenZip,A:AIMP' }).Count -eq 1)
-        Ok 'gui json: confirm lists downloads and hosts' (@($r3 | Where-Object { $_ -like 'confirm-alt|*대안 프로그램 2개*7-Zip (압축): www.7-zip.org*[중단]*' }).Count -eq 1)
-        Ok 'gui json: ALMind use reads 삭제 대상' (@($r3 | Where-Object { $_ -like 'row|알툴즈|알마인드|checked|*|삭제 대상' }).Count -eq 1)
+        Ok 'gui json: confirm lists downloads and hosts' (@($r3 | Where-Object { $_ -like 'confirm-alt|*추천 프로그램 2개*7-Zip (압축): www.7-zip.org*[중단]*' }).Count -eq 1)
+        Ok 'gui json: ALMind use reads 삭제 대상' (@($r3 | Where-Object { $_ -like 'row|이스트소프트|알마인드|checked|*|삭제 대상' }).Count -eq 1)
+        Ok 'gui json: audience school, IrfanView free' (@($r3 | Where-Object { $_ -like 'aud|2|IrfanView 4.70|무료|학교에서도 무료*|-|Irfan Skiljan' }).Count -eq 1)
+        Ok 'gui json: audience company, IrfanView licence' (@($r3 | Where-Object { $_ -like 'aud|0|IrfanView 4.70|라이선스 필요|삭제를 권장합니다. 회사에서는*|-|Irfan Skiljan' }).Count -eq 1)
+        Ok 'gui json: audience government, IrfanView unknown' (@($r3 | Where-Object { $_ -like 'aud|1|IrfanView 4.70|확인 필요|공공기관의 사용 조건은 확인하지 못했습니다*' }).Count -eq 1)
+        Ok 'gui json: window starts on 회사 (IrfanView needs a licence)' (@($r3 | Where-Object { $_ -like 'row|Irfan Skiljan|IrfanView 4.70|-|checkable|*|라이선스 필요' }).Count -eq 1)
+        Ok 'gui json: review rows never checked by default' (@($r3 | Where-Object { $_ -like 'aud|*|checked|*' }).Count -eq 0)
+        Ok 'gui json: tip names the source' (@($r3 | Where-Object { $_ -like 'tip|IrfanView 4.70|*근거: https://www.irfanview.com/*' }).Count -eq 1)
+        Ok 'gui json: own recommendations grouped' (@($r3 | Where-Object { $_ -like 'alt|그 밖의 추천 (기관에서도 무료)|Paint.NET|그림 편집|-|checkable|A:PaintNET|*' }).Count -eq 1)
         $exeLogs = Join-Path (Split-Path -Parent $exe) 'logs'
         if (Test-Path $exeLogs) { Remove-Item $exeLogs -Recurse -Force }
     } else {

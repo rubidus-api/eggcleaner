@@ -209,10 +209,65 @@ Eq 'extra potplayer'  (Resolve-EbExtra 'PotPlayer (64-bit)' 'Kakao Corp.') 'PotP
 Eq 'extra daum pot'   (Resolve-EbExtra '다음 팟플레이어' 'Daum Communications') 'PotPlayer'
 Eq 'extra v3 lite'    (Resolve-EbExtra 'AhnLab V3 Lite' 'AhnLab, Inc.') 'V3Lite'
 Eq 'extra avast'      (Resolve-EbExtra 'Avast Free Antivirus' 'Gen Digital Inc.') 'Avast'
-Eq 'extra mcafee'     (Resolve-EbExtra 'McAfee WebAdvisor' 'McAfee, LLC') 'McAfee'
+Eq 'extra mcafee'     (Resolve-EbExtra 'McAfee LiveSafe' 'McAfee, LLC') 'McAfee'
+Eq 'webadvisor'       (Resolve-EbExtra 'McAfee WebAdvisor' 'McAfee, LLC') 'McAfeeWebAdvisor'
+Eq 'autocad prefix'   (Resolve-EbExtra 'Autodesk AutoCAD 2025' 'Autodesk, Inc.') 'AutoCAD'
+Eq 'dated if sourced' (@(Get-EbExtras | Where-Object { ($_.Source -match '^https://') -ne ($_.Checked -match '^\d{4}-\d{2}-\d{2}$') }).Count) '0'
+Eq 'quiet not av'     (@(Get-EbExtras | Where-Object { $_.Quiet -and $_.AV }).Count) '0'
+Eq 'quiet teamviewer' (@(Get-EbExtras | Where-Object { $_.Key -eq 'TeamViewer' })[0].Quiet) '/S'
+Eq 'honeycam check'   (@(Get-EbExtras | Where-Object { $_.Key -eq 'Honeycam' })[0].School) 'Check'
 Eq 'extra v3 is av'   ([bool]@(Get-EbExtras | Where-Object { $_.Key -eq 'V3Lite' -and $_.AV }).Count) 'True'
 Eq 'extra pot not av' ([bool]@(Get-EbExtras | Where-Object { $_.Key -eq 'PotPlayer' -and $_.AV }).Count) 'False'
 Eq 'v3 not alyac'     (Get-EbEntryClass 'AhnLab V3 Lite' 'AhnLab, Inc.') 'Extra'
+Eq 'extra avg'        (Resolve-EbExtra 'AVG AntiVirus FREE' 'Gen Digital Inc.') 'AVG'
+Eq 'extra norton'     (Resolve-EbExtra 'Norton 360' 'Gen Digital Inc.') 'Norton'
+Eq 'extra ccleaner'   (Resolve-EbExtra 'CCleaner' 'Piriform Software Ltd') 'CCleaner'
+Eq 'extra iobit'      (Resolve-EbExtra 'Driver Booster 12' 'IObit') 'IObit'
+Eq 'extra opera'      (Resolve-EbExtra 'Opera Stable 115.0' 'Opera Norway AS') 'Opera'
+Eq 'extra not avgx'   (Resolve-EbExtra 'AVGenius Tool' 'Someone') $null
+Eq 'pot free'         (@(Get-EbExtras | Where-Object { $_.Key -eq 'PotPlayer' })[0].Company) 'Free'
+# A "cannot use without a licence" claim needs an https source and a date (plan T3).
+Eq 'licensed sourced'  (@(Get-EbExtras | Where-Object { ($_.Company -eq 'Licensed' -or $_.Government -eq 'Licensed' -or $_.School -eq 'Licensed') -and ($_.Source -notmatch '^https://' -or $_.Checked -notmatch '^\d{4}-\d{2}-\d{2}$') }).Count) '0'
+Eq 'use values'        (@(Get-EbExtras | ForEach-Object { $_.Company; $_.Government; $_.School } | Where-Object { @('Free','Licensed','Paid','Check') -notcontains $_ }).Count) '0'
+Eq 'keys unique'       (@(Get-EbExtras | Group-Object Key | Where-Object { $_.Count -gt 1 }).Count) '0'
+Eq 'irfan school free' (Get-EbExtraUse (@(Get-EbExtras | Where-Object { $_.Key -eq 'IrfanView' })[0]) 'School') 'Free'
+Eq 'irfan company'     (Get-EbExtraUse (@(Get-EbExtras | Where-Object { $_.Key -eq 'IrfanView' })[0]) 'Company') 'Licensed'
+Eq 'advice school'     ((Get-EbAdvice (@(Get-EbExtras | Where-Object { $_.Key -eq 'IrfanView' })[0]) 'School') -like '학교에서도 무료*') 'True'
+Eq 'advice company'    ((Get-EbAdvice (@(Get-EbExtras | Where-Object { $_.Key -eq 'IrfanView' })[0]) 'Company') -like '삭제를 권장합니다. 회사에서는*') 'True'
+Eq 'advice cond'       ((Get-EbAdvice (@(Get-EbExtras | Where-Object { $_.Key -eq 'TeamViewer' })[0]) 'Company') -like '라이선스 없이 쓰는 무료판이라면*') 'True'
+Eq 'advice paid'       ((Get-EbAdvice (@(Get-EbExtras | Where-Object { $_.Key -eq 'AutoCAD' })[0]) 'School') -like '유료 프로그램입니다.*') 'True'
+Eq 'paid never remove' (@(Get-EbExtras | Where-Object { $_.Company -eq 'Paid' } | Where-Object { (Get-EbAdvice $_ 'Company') -match '삭제를 권장' }).Count) '0'
+Eq 'irfanview'         (Resolve-EbExtra 'IrfanView 4.70 (64-bit)' 'Irfan Skiljan') 'IrfanView'
+Eq 'xnview mp'         (Resolve-EbExtra 'XnView MP 1.8.6' 'Gougelet Pierre-e') 'XnView'
+Eq 'faststone'         (Resolve-EbExtra 'FastStone Image Viewer 8.5' 'FastStone Soft') 'FastStoneViewer'
+Eq 'picpick'           (Resolve-EbExtra 'PicPick' 'NGWIN') 'PicPick'
+Eq 'teamviewer'        (Resolve-EbExtra 'TeamViewer' 'TeamViewer Germany GmbH') 'TeamViewer'
+Eq 'anydesk'           (Resolve-EbExtra 'AnyDesk' 'AnyDesk Software GmbH') 'AnyDesk'
+Eq 'bandicam'          (Resolve-EbExtra 'Bandicam' 'Bandicam Company') 'Bandicam'
+Eq 'bandiview'         (Resolve-EbExtra 'BandiView' 'Bandisoft.com') 'BandiView'
+Eq 'honeycam'          (Resolve-EbExtra '꿀캠' 'Bandisoft.com') 'Honeycam'
+Eq 'not bandizip'      (Resolve-EbExtra 'Bandizip' 'Bandisoft.com') $null
+Eq 'not honeyview'     (Resolve-EbExtra 'Honeyview' 'Bandisoft.com') $null
+Eq 'winrar'            (Resolve-EbExtra 'WinRAR 7.13 (64-bit)' 'win.rar GmbH') 'WinRAR'
+Eq 'editplus'          (Resolve-EbExtra 'EditPlus (64 bit)' 'ES-Computing') 'EditPlus'
+Eq 'kaspersky free'    (Resolve-EbExtra 'Kaspersky Free' 'AO Kaspersky Lab') 'Kaspersky'
+Eq 'kaspersky paid no' (Resolve-EbExtra 'Kaspersky Premium' 'AO Kaspersky Lab') $null
+Eq 'avast paid no'     (Resolve-EbExtra 'Avast Premium Security' 'Gen Digital Inc.') $null
+Eq 'gom biz no'        (Resolve-EbExtra '곰플레이어 플러스' 'GOM & Company') $null
+Eq 'mcafee ent no'     (Resolve-EbExtra 'McAfee Agent' 'McAfee, LLC') $null
+Eq 'adobe photoshop'   (Resolve-EbExtra 'Adobe Photoshop 2025' 'Adobe Inc.') 'Adobe'
+Eq 'adobe reader no'   (Resolve-EbExtra 'Adobe Acrobat (64-bit)' 'Adobe') $null
+Eq 'adobe genuine no'  (Resolve-EbExtra 'Adobe Genuine Service' 'Adobe Inc.') $null
+Eq 'autocad'           (Resolve-EbExtra 'AutoCAD 2025 - 한국어 (Korean)' 'Autodesk, Inc.') 'AutoCAD'
+Eq 'sketchup'          (Resolve-EbExtra 'SketchUp 2024' 'Trimble, Inc.') 'SketchUp'
+Eq 'rhino'             (Resolve-EbExtra 'Rhino 8' 'Robert McNeel & Associates') 'Rhino'
+Eq 'paid not av'       ([bool]@(Get-EbExtras | Where-Object { $_.Key -eq 'AutoCAD' -and $_.AV }).Count) 'False'
+Eq 'ver newer'        (Compare-EbVersion '26.06' '23.01') '1'
+Eq 'ver same'         (Compare-EbVersion 'v5.40.2731' '5.40.2731') '0'
+Eq 'ver older'        (Compare-EbVersion '1.3.9' '1.3.328') '-1'
+Eq 'ver short'        (Compare-EbVersion '7.47' '7.47.0') '0'
+Eq 'ver none'         ($null -eq (Compare-EbVersion 'latest' '1.0')) 'True'
+Eq 'ver from name'    (Get-EbVersionFromName 'PDFCraft_0.1.0_x64-setup.exe') '0.1.0'
 
 # Review 2026-11-28.
 Eq 'update unanchored'  (Resolve-EbProductName 'Digital Tools Update') ''
