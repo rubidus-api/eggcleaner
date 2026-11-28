@@ -6,6 +6,12 @@ This project follows Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-28
+
+### Changed
+
+- The Korean name is 알닦이 (window title, Korean README and guide, web pages). The English name stays ALTools Cleaner.
+
 ## [0.1.0] - 2026-11-28
 
 First release of ALTools Cleaner (알툴즈 정리기).

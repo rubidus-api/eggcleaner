@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("ALTools Cleaner (egg_cleaner)")]
 [assembly: AssemblyDescription("Tidy up ESTsoft ALTools and its leftovers for a clean reinstall or removal")]
 [assembly: AssemblyProduct("egg_cleaner")]
-[assembly: AssemblyVersion("0.1.0.0")]
-[assembly: AssemblyFileVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.1.1.0")]
+[assembly: AssemblyFileVersion("0.1.1.0")]
 
 class Row
 {
@@ -342,7 +342,7 @@ class MainForm : Form
     public MainForm(Backend b)
     {
         backend = b;
-        Text = "알툴즈 정리기 (egg_cleaner)";
+        Text = "알닦이 (egg_cleaner)";
         Font = new Font("Malgun Gothic", 9f);
         AutoScaleMode = AutoScaleMode.Dpi;
         Size = new Size(900, 560);

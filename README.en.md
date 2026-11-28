@@ -1,4 +1,4 @@
-[한국어](README.md) | **English** — **알툴즈 정리기 (egg_cleaner) v0.1.0** — [EXE](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.1.0/EggCleaner.exe) · [Pages](https://rubidus-api.github.io/egg_cleaner/)
+[한국어](README.md) | **English** — **알닦이 (egg_cleaner) v0.1.0** — [EXE](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.1.0/EggCleaner.exe) · [Pages](https://rubidus-api.github.io/egg_cleaner/)
 
 # ALTools Cleaner (egg_cleaner)
 
@@ -43,7 +43,7 @@ The [user guide](docs/guide.en.md) has the details.
 
 ## Status
 
-First release (0.1.0). On a Windows 11 virtual machine, in Windows Sandbox, the official ALTools installers (older and current versions of ALZip, ALSee, ALCapture, ALSong, ALPDF and ALDrive, plus ALKeeper, ALQuickView, ALClip, ALPen and ALTab) and ALYac 3.0 were installed and cleaned up, and no ALTools traces were left afterwards (2026-11-27 to 28). Not tested yet: the administrator prompt from a standard user account, and how antivirus products other than Microsoft Defender treat the executable. The executable is unsigned, so Windows may show a "Windows protected your PC" prompt.
+Early release (0.1.1). On a Windows 11 virtual machine, in Windows Sandbox, the official ALTools installers (older and current versions of ALZip, ALSee, ALCapture, ALSong, ALPDF and ALDrive, plus ALKeeper, ALQuickView, ALClip, ALPen and ALTab) and ALYac 3.0 were installed and cleaned up, and no ALTools traces were left afterwards (2026-11-27 to 28). Not tested yet: the administrator prompt from a standard user account, and how antivirus products other than Microsoft Defender treat the executable. The executable is unsigned, so Windows may show a "Windows protected your PC" prompt.
 
 ## Build
 
