@@ -21,7 +21,10 @@ More detail than the quick start in the [README](../README.en.md). The window an
 | ALYac and other ESTsecurity products | no | Opens the uninstaller only: after everything else is done; the user finishes it |
 | Other ESTsoft products | no | Uninstaller window, as Uninstall in Installed apps |
 | Suspect (programs of other publishers whose names start with AL or 알) | no | Uninstaller window |
-| Clean up together (other programs paid at companies and institutions, such as GOM Player) | no | Uninstaller window |
+| Clean up together (programs paid or needing permission at companies and institutions, such as GOM Player and PotPlayer) | no | Uninstaller window |
+| Clean up together, antivirus (V3 Lite, Avast, McAfee) | no | Opens the uninstaller only (as for ALYac) |
+
+**새 판 확인** (Check for a new version) at the top asks GitHub for the latest release of the tool. If there is a newer one, it shows the link, to open in the browser or copy.
 
 ### Progress and Stop
 
@@ -34,7 +37,7 @@ While it works, the progress bar and the status line at the bottom say what is b
 
 ### Installing alternatives
 
-Check **제거 후 대안 설치** (Install alternatives after removal) at the top and pick programs on the **대안 설치(선택)** tab: they are installed once the cleanup is done. They are grouped by the product they replace and by purpose; one program can be picked per purpose.
+Check **제거 후 대안 설치** (Install alternatives after removal) at the top and pick programs on the **대안 설치(선택)** tab: they are installed once the cleanup is done. To install without removing anything, press **고른 대안만 설치** (Install picked alternatives only) on that tab; ALTools and its files are then left alone. They are grouped by the product they replace and by purpose; one program can be picked per purpose.
 
 | Replaces | Purpose | Program | Source |
 |---|---|---|---|

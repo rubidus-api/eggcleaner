@@ -403,6 +403,7 @@ try {
         Ok 'gui json: removal-target tooltip' (@($r3 | Where-Object { $_ -like 'tip|알마인드|*기관 사용: *다른 알툴즈처럼 지웁니다*' }).Count -eq 1)
         Ok 'gui json: alternatives grouped under 알집 대신' (@($r3 | Where-Object { $_ -like 'alt|알집 대신|반디집|압축|-|checkable|A:Bandizip|*' }).Count -eq 1)
         Ok 'gui json: installed alternative locked' (@($r3 | Where-Object { $_ -like 'alt|알PDF 대신|Microsoft Edge|PDF 보기|-|locked|A:Edge|설치됨|*' }).Count -eq 1)
+        Ok 'gui json: version compare (older, same, newer, not a version)' (@($r3 | Where-Object { $_ -eq 'ver|-1|0|1|-2' }).Count -eq 1)
         Ok 'gui json: one pick per purpose' (@($r3 | Where-Object { $_ -eq 'altpick|A:SevenZip,A:AIMP' }).Count -eq 1)
         Ok 'gui json: confirm lists downloads and hosts' (@($r3 | Where-Object { $_ -like 'confirm-alt|*대안 프로그램 2개*7-Zip (압축): www.7-zip.org*[중단]*' }).Count -eq 1)
         Ok 'gui json: ALMind use reads 삭제 대상' (@($r3 | Where-Object { $_ -like 'row|알툴즈|알마인드|checked|*|삭제 대상' }).Count -eq 1)

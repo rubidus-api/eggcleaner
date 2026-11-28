@@ -142,7 +142,15 @@ function Get-EbEntryClass {
 function Get-EbExtras {
     @(
         [pscustomobject]@{ Key = 'GOMPlayer'; Label = '곰플레이어'; Pattern = '^(곰플레이어|GOM\s*Player)'
-                           Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Use = 'Licensed' }
+                           Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Use = 'Licensed'; AV = $false }
+        [pscustomobject]@{ Key = 'PotPlayer'; Label = '팟플레이어'; Pattern = '^((다음|카카오|Daum|Kakao)\s*)?(팟플레이어|PotPlayer)'
+                           Publisher = 'Kakao|Daum|카카오'; Use = 'Licensed'; AV = $false }
+        [pscustomobject]@{ Key = 'V3Lite'; Label = 'V3 Lite'; Pattern = '^(AhnLab\s+|안랩\s+)?V3\s*Lite'
+                           Publisher = 'AhnLab|안랩'; Use = 'Licensed'; AV = $true }
+        [pscustomobject]@{ Key = 'Avast'; Label = '어베스트 백신'; Pattern = '^(Avast|어베스트)'
+                           Publisher = 'Avast|Gen Digital|AVAST'; Use = 'Licensed'; AV = $true }
+        [pscustomobject]@{ Key = 'McAfee'; Label = '맥아피'; Pattern = '^(McAfee|맥아피)'
+                           Publisher = 'McAfee'; Use = 'Licensed'; AV = $true }
     )
 }
 

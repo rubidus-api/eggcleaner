@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Net;
 using System.Reflection;
 using System.Text;
 using System.Threading;
@@ -22,8 +23,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("ALTools Cleaner (egg_cleaner)")]
 [assembly: AssemblyDescription("Tidy up ESTsoft ALTools and its leftovers for a clean reinstall or removal")]
 [assembly: AssemblyProduct("egg_cleaner")]
-[assembly: AssemblyVersion("0.2.0.0")]
-[assembly: AssemblyFileVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyFileVersion("0.3.0.0")]
 
 class Row
 {
@@ -342,12 +343,44 @@ class Backend
         return 4;
     }
 
-    public int Remove(List<string> tokens, bool hostInfo, Action<string> onLine)
+    public const string Repo = "rubidus-api/egg_cleaner";
+    public static string ReleasesUrl { get { return "https://github.com/" + Repo + "/releases/latest"; } }
+
+    // The newest release tag: GitHub redirects releases/latest to .../tag/<tag> (no API call, no token).
+    public static string LatestTag()
+    {
+        ServicePointManager.SecurityProtocol = ServicePointManager.SecurityProtocol | (SecurityProtocolType)3072;
+        HttpWebRequest r = (HttpWebRequest)WebRequest.Create(ReleasesUrl);
+        r.Method = "HEAD"; r.AllowAutoRedirect = false; r.UserAgent = "egg_cleaner"; r.Timeout = 15000;
+        using (HttpWebResponse resp = (HttpWebResponse)r.GetResponse())
+        {
+            string loc = resp.Headers["Location"] ?? "";
+            int i = loc.LastIndexOf("/tag/");
+            if (i < 0) throw new InvalidOperationException("릴리스 정보를 읽지 못했습니다");
+            return Uri.UnescapeDataString(loc.Substring(i + 5));
+        }
+    }
+
+    // 1: the release is newer, 0: the same, -1: this copy is newer, -2: the tag is not a version.
+    public static int CompareToCurrent(string tag, Version current)
+    {
+        Version v;
+        string t = (tag ?? "").Trim().TrimStart('v', 'V');
+        if (!Version.TryParse(t, out v)) return -2;
+        Version c = new Version(current.Major, current.Minor, Math.Max(0, current.Build));
+        Version n = new Version(v.Major, v.Minor, Math.Max(0, v.Build));
+        return n.CompareTo(c) > 0 ? 1 : n.CompareTo(c) == 0 ? 0 : -1;
+    }
+
+    public int Remove(List<string> tokens, bool hostInfo, Action<string> onLine) { return Remove(tokens, hostInfo, onLine, true); }
+
+    // includeShared = false: install alternatives only; the shared ALTools parts are never touched then.
+    public int Remove(List<string> tokens, bool hostInfo, Action<string> onLine, bool includeShared)
     {
         try { if (File.Exists(CancelFile)) File.Delete(CancelFile); } catch { }
         string sel = Path.Combine(Dir, "select.txt");
         List<string> lines = new List<string>(tokens);
-        lines.Add("P:ALToolsShared");   // shared folders go only when nothing else needs them
+        if (includeShared) lines.Add("P:ALToolsShared");   // shared folders go only when nothing else needs them
         File.WriteAllLines(sel, lines.ToArray(), new UTF8Encoding(false));
         List<string> a = new List<string>();
         a.Add("-Mode"); a.Add("Remove"); a.Add("-Yes"); a.Add("-NoElevate");
@@ -402,6 +435,8 @@ class MainForm : Form
     readonly CheckBox altOn = new CheckBox();
     readonly Button stopButton = new Button();
     readonly Button fontButton = new Button();
+    readonly Button versionButton = new Button();
+    readonly Button altInstallButton = new Button();
     readonly ProgressBar progress = new ProgressBar();
     readonly TextBox logBox = new TextBox();
     readonly Label status = new Label();
@@ -470,7 +505,18 @@ class MainForm : Form
             if (MessageBox.Show(this, m, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                 try { Process.Start("https://copyright.keris.or.kr/"); } catch { }
         };
-        top.Controls.AddRange(new Control[] { selectAll, removeButton, stopButton, rescanButton, altOn, hostInfo, logsButton, fontButton });
+        versionButton.Text = "새 판 확인";
+        tips.SetToolTip(versionButton, "GitHub 릴리스에서 알닦이의 최신 판을 확인합니다");
+        versionButton.Click += delegate { CheckVersion(); };
+        top.Controls.AddRange(new Control[] { selectAll, removeButton, stopButton, rescanButton, altOn, hostInfo, logsButton, fontButton, versionButton });
+        // Buttons as wide as their text (N-P: space): no default 75-pixel minimum, a small padding.
+        foreach (Control c in top.Controls)
+        {
+            Button bt = c as Button;
+            if (bt == null) continue;
+            bt.AutoSize = true; bt.AutoSizeMode = AutoSizeMode.GrowAndShrink; bt.MinimumSize = Size.Empty;
+            bt.Padding = new Padding(4, 0, 4, 0); bt.Margin = new Padding(2);
+        }
 
         list.Dock = DockStyle.Fill; list.View = View.Details; list.CheckBoxes = true; list.FullRowSelect = true;
         list.ShowItemToolTips = true; list.BorderStyle = BorderStyle.None;
@@ -524,7 +570,17 @@ class MainForm : Form
             filling = false;
         };
         TabPage removePage = new TabPage("제거할 항목"); removePage.Controls.Add(list);
-        TabPage altPage = new TabPage("대안 설치(선택)"); altPage.Controls.Add(altList);
+        TabPage altPage = new TabPage("대안 설치(선택)");
+        FlowLayoutPanel altBar = new FlowLayoutPanel();
+        altBar.Dock = DockStyle.Top; altBar.AutoSize = true; altBar.AutoSizeMode = AutoSizeMode.GrowAndShrink; altBar.WrapContents = true;
+        altInstallButton.Text = "고른 대안만 설치"; altInstallButton.AutoSize = true; altInstallButton.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        altInstallButton.MinimumSize = Size.Empty; altInstallButton.Padding = new Padding(4, 0, 4, 0); altInstallButton.Margin = new Padding(2);
+        tips.SetToolTip(altInstallButton, "아무것도 지우지 않고, 아래에서 고른 프로그램만 설치합니다");
+        altInstallButton.Click += delegate { DoInstallAlts(); };
+        Label altHint = new Label(); altHint.AutoSize = true; altHint.Margin = new Padding(6, 7, 2, 2);
+        altHint.Text = "또는 위의 [제거 후 대안 설치]에 체크하고 [제거]를 누르면 지운 뒤 설치합니다.";
+        altBar.Controls.Add(altInstallButton); altBar.Controls.Add(altHint);
+        altPage.Controls.Add(altList); altPage.Controls.Add(altBar);
         tabs.Dock = DockStyle.Fill; tabs.TabPages.Add(removePage); tabs.TabPages.Add(altPage);
 
         progress.Dock = DockStyle.Bottom; progress.Height = 10; progress.Visible = false;
@@ -624,7 +680,7 @@ class MainForm : Form
     void SetBusy(bool on, string text)
     {
         busy = on;
-        removeButton.Enabled = rescanButton.Enabled = selectAll.Enabled = hostInfo.Enabled = altOn.Enabled = !on;
+        removeButton.Enabled = rescanButton.Enabled = selectAll.Enabled = hostInfo.Enabled = altOn.Enabled = altInstallButton.Enabled = !on;
         if (!on) { removing = false; stopAsked = false; }
         stopButton.Enabled = on && removing && !stopAsked;
         progress.Visible = on;
@@ -882,6 +938,85 @@ class MainForm : Form
         return msg.ToString();
     }
 
+    // Install the picked alternatives without removing anything.
+    void DoInstallAlts()
+    {
+        List<Row> alts = new List<Row>();
+        foreach (ListViewItem it in altList.Items) { Row r = it.Tag as Row; if (it.Checked && r != null) alts.Add(r); }
+        if (alts.Count == 0) { MessageBox.Show(this, "설치할 프로그램을 아래 목록에서 고르세요.", Text); return; }
+        if (MessageBox.Show(this, ConfirmText(alts), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        List<string> tokens = new List<string>();
+        foreach (Row r in alts) tokens.Add(r.Token);
+        bool host = hostInfo.Checked;
+        removing = true; stopAsked = false;
+        SetBusy(true, "대안 프로그램을 설치하는 중...");
+        logBox.Clear();
+        Thread t = new Thread(delegate() {
+            string done;
+            try
+            {
+                int rc = backend.Remove(tokens, host, Log, false);
+                done = rc == 0 || rc == 3010 ? "완료: 고른 프로그램을 설치했습니다."
+                     : stopAsked ? "중단했습니다. 아래 기록을 확인하세요."
+                     : "설치하지 못한 것이 있습니다. 아래 기록을 확인하세요.";
+            }
+            catch (Exception e) { done = "설치 실패: " + e.Message; }
+            try { BeginInvoke(new Action(delegate { SetBusy(false, done); StartScanAfter(done); })); }
+            catch (InvalidOperationException) { }
+        });
+        t.IsBackground = true;
+        t.Start();
+    }
+
+    // Ask GitHub for the newest release; say whether this copy is current, else offer the link.
+    void CheckVersion()
+    {
+        versionButton.Enabled = false;
+        Version current = Assembly.GetExecutingAssembly().GetName().Version;
+        Thread t = new Thread(delegate() {
+            string tag = null, err = null;
+            try { tag = Backend.LatestTag(); } catch (Exception e) { err = e.Message; }
+            try
+            {
+                BeginInvoke(new Action(delegate {
+                    versionButton.Enabled = true;
+                    string mine = current.Major + "." + current.Minor + "." + Math.Max(0, current.Build);
+                    if (err != null) { ShowLink("최신 판을 확인하지 못했습니다 (" + err + ").\n지금 판: " + mine + "\n릴리스 페이지에서 직접 확인하세요.", Backend.ReleasesUrl); return; }
+                    int c = Backend.CompareToCurrent(tag, current);
+                    if (c <= 0 && c != -2) MessageBox.Show(this, "최신 판입니다 (지금 판 " + mine + ", 최신 릴리스 " + tag + ").", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    else ShowLink("새 판이 있습니다: " + tag + " (지금 판 " + mine + ").\n아래 링크에서 받으세요.", "https://github.com/" + Backend.Repo + "/releases/tag/" + tag);
+                }));
+            }
+            catch (InvalidOperationException) { }
+        });
+        t.IsBackground = true;
+        t.Start();
+    }
+
+    // A small dialog with a selectable link: open it in the browser, or copy it.
+    void ShowLink(string message, string url)
+    {
+        using (Form d = new Form())
+        {
+            d.Text = Text; d.Font = Font; d.FormBorderStyle = FormBorderStyle.FixedDialog; d.MinimizeBox = d.MaximizeBox = false;
+            d.StartPosition = FormStartPosition.CenterParent; d.AutoSize = true; d.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            d.Padding = new Padding(10);
+            FlowLayoutPanel f = new FlowLayoutPanel(); f.FlowDirection = FlowDirection.TopDown; f.AutoSize = true; f.WrapContents = false;
+            Label m = new Label(); m.Text = message; m.AutoSize = true; m.MaximumSize = new Size(460, 0);
+            TextBox box = new TextBox(); box.Text = url; box.ReadOnly = true; box.Width = 460;
+            FlowLayoutPanel b = new FlowLayoutPanel(); b.AutoSize = true; b.WrapContents = false;
+            Button open = new Button(); open.Text = "웹 브라우저로 열기"; open.AutoSize = true;
+            Button copy = new Button(); copy.Text = "링크 복사"; copy.AutoSize = true;
+            Button close = new Button(); close.Text = "닫기"; close.AutoSize = true; close.DialogResult = DialogResult.Cancel;
+            open.Click += delegate { try { Process.Start(url); } catch { } d.Close(); };
+            copy.Click += delegate { try { Clipboard.SetText(url); copy.Text = "복사했습니다"; } catch { } };
+            b.Controls.AddRange(new Control[] { open, copy, close });
+            f.Controls.AddRange(new Control[] { m, box, b });
+            d.Controls.Add(f); d.CancelButton = close; d.AcceptButton = open;
+            d.ShowDialog(this);
+        }
+    }
+
     void StartScanAfter(string done)
     {
         StartScan();
@@ -999,6 +1134,8 @@ static class Program
             List<string> picked = new List<string>();
             foreach (Row r in f.AltChecked()) picked.Add(r.Token);
             o.Add("altpick|" + string.Join(",", picked.ToArray()));
+            Version cur = new Version(0, 3, 0, 0);
+            o.Add("ver|" + Backend.CompareToCurrent("v0.2.0", cur) + "|" + Backend.CompareToCurrent("v0.3.0", cur) + "|" + Backend.CompareToCurrent("v1.0.0", cur) + "|" + Backend.CompareToCurrent("latest", cur));
             List<Row> withAlts = new List<Row>(all); withAlts.AddRange(f.AltChecked());
             o.Add("confirm-alt|" + f.ConfirmText(withAlts).Replace("\n", " / "));
             string longText = "완료: 재부팅하면 사용 중이던 파일까지 정리됩니다. 알약 등은 열린 제거 창에서 직접 마치세요.";

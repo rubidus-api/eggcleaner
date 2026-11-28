@@ -6,6 +6,19 @@ This project follows Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-28
+
+### Added
+
+- "Clean up together": PotPlayer, and the antivirus V3 Lite, Avast and McAfee (only their own uninstaller is opened).
+- Install picked alternatives without removing anything (button on the alternatives tab).
+- Check for a new version on GitHub, with the link to open or copy.
+
+### Changed
+
+- Buttons at the top are as wide as their text.
+- The Windows capture tool guide shows the Windows + Shift + S toolbar, quick markup, the capture menu, the notification and the editor.
+
 ## [0.2.0] - 2026-11-28
 
 ### Added

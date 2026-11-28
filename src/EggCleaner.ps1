@@ -863,7 +863,10 @@ $before = @(Get-EbAll -WithProcesses)
 # ALYac and other ESTsecurity products: the tool only opens their uninstaller (R3.1).
 function Test-EbOpenOnly {
     param($Item)
-    return ($Item.Class -eq 'Protected' -or (Test-EbAntivirusName ([string]$Item.Name)))
+    if ($Item.Class -eq 'Protected' -or (Test-EbAntivirusName ([string]$Item.Name))) { return $true }
+    # Other antivirus in the "clean up together" group (V3 Lite, Avast, McAfee): only their own window.
+    if ($Item.Class -eq 'Extra') { return [bool]@(Get-EbExtras | Where-Object { $_.Key -eq $Item.Product -and $_.AV }).Count }
+    return $false
 }
 
 # Install date: the registry's InstallDate, else the install folder's creation date.
@@ -910,7 +913,8 @@ if ($Mode -eq 'List') {
             $date = Get-EbInstallDate $i
             $state = Get-EbProgramState $i $running
         }
-        $av = ($i.Kind -eq 'Program' -and (Test-EbAntivirusName ([string]$i.Name)))
+        $av = ($i.Kind -eq 'Program' -and ((Test-EbAntivirusName ([string]$i.Name)) -or
+               ($i.Class -eq 'Extra' -and @(Get-EbExtras | Where-Object { $_.Key -eq $i.Product -and $_.AV }).Count -gt 0)))
         $use = ''
         if ($i.Class -eq 'Target' -or $av) { $use = Get-EbInstitutionUse ([string]$i.Product) $av }
         if ($i.Class -eq 'Extra') { $use = (@(Get-EbExtras | Where-Object { $_.Key -eq $i.Product }) + @([pscustomobject]@{ Use = '' }))[0].Use }
