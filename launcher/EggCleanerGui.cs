@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("ALTools Cleaner (egg_cleaner)")]
 [assembly: AssemblyDescription("Tidy up ESTsoft ALTools and its leftovers for a clean reinstall or removal")]
 [assembly: AssemblyProduct("egg_cleaner")]
-[assembly: AssemblyVersion("0.1.1.0")]
-[assembly: AssemblyFileVersion("0.1.1.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyFileVersion("0.2.0.0")]
 
 class Row
 {
@@ -34,6 +34,10 @@ class Row
     public bool OpenOnly;        // ALYac and other ESTsecurity products: the tool only opens their uninstaller
     public string InstallDate = "", DateFrom = "", State = "", Use = "-";
     public bool Checkable, DefaultChecked;
+    // Alternatives (installed after removal): the product replaced, what for, size, host, a note.
+    public bool IsAlt;
+    public string AltFor = "", Purpose = "", Host = "", Note = "", Guide = "";
+    public int SizeMB;
 }
 
 class Backend
@@ -91,6 +95,20 @@ class Backend
     }
 
     // Runs the script hidden; every output line goes to onLine. Returns the exit code.
+    public string CancelFile { get { return Path.Combine(Dir, "cancel"); } }
+    public void RequestCancel() { try { File.WriteAllText(CancelFile, "stop"); } catch { } }
+
+    // Lines "@@PROGRESS|done|total|text" from the script move the progress bar, not the log.
+    public static bool IsProgress(string line, out int done, out int total, out string text)
+    {
+        done = total = 0; text = "";
+        if (line == null || !line.StartsWith("@@PROGRESS|")) return false;
+        string[] p = line.Split(new char[] { '|' }, 4);
+        if (p.Length < 4) return false;
+        int.TryParse(p[1], out done); int.TryParse(p[2], out total); text = p[3];
+        return true;
+    }
+
     public int Run(List<string> args, Action<string> onLine)
     {
         List<string> all = new List<string>();
@@ -161,6 +179,20 @@ class Backend
         {
             string kind = S(d, "Kind"), cls = S(d, "Class"), prod = S(d, "Product");
             if (kind == "Process") continue;
+            if (kind == "Alternative")
+            {
+                Row a = new Row();
+                a.IsAlt = true; a.Token = "A:" + S(d, "KeyPath"); a.Name = S(d, "Name"); a.AltFor = prod;
+                a.Purpose = S(d, "Purpose"); a.Note = S(d, "Note"); a.Host = S(d, "Host");
+                int mb; int.TryParse(S(d, "SizeMB"), out mb); a.SizeMB = mb;
+                a.Use = S(d, "InstitutionUse") == "Free" ? "무료" : S(d, "InstitutionUse");
+                a.State = S(d, "State") == "Installed" ? "설치됨" : "";
+                a.Checkable = a.State == ""; a.DefaultChecked = false; a.Class = "대안"; a.Method = "자동 설치";
+                if (S(d, "KeyPath") == "SnipGuide") { a.Checkable = false; a.State = "안내"; a.Method = "안내"; a.Guide = S(d, "Location"); }
+                a.Version = ""; a.Publisher = "";
+                rows.Add(a);
+                continue;
+            }
             if (cls == "Target" && prod == "ALToolsShared" && S(d, "SharedFree") == "True") sharedFree++;
             if (cls == "Target" && prod != "" && prod != "ALToolsShared")
             {
@@ -188,6 +220,7 @@ class Backend
             {
                 r.Token = "K:" + S(d, "KeyPath");
                 if (cls == "Protected") r.Class = "알약 등";
+                else if (cls == "Extra") r.Class = "함께 정리";
                 else if (cls == "Unlisted") r.Class = "이스트소프트";
                 else r.Class = "의심";
                 r.Method = !can ? "없음" : r.OpenOnly ? "제거 창 열기" : "제거 창";
@@ -254,6 +287,18 @@ class Backend
     // Full explanation of a row, shown when the pointer rests on it.
     public static string Explain(Row r)
     {
+        if (r.IsAlt)
+        {
+            StringBuilder ab = new StringBuilder(r.Name + " - " + r.Purpose);
+            ab.Append("\n" + ForLabel(r.AltFor) + " 대신 쓸 수 있습니다.");
+            if (r.Host != "") ab.Append("\n공식 출처 " + r.Host + "에서 최신 판을 받아 조용히 설치합니다" + (r.SizeMB > 0 ? " (약 " + r.SizeMB + " MB)." : "."));
+            else ab.Append("\nWindows에 들어 있어 내려받지 않습니다.");
+            if (r.Use == "무료") ab.Append("\n기관 사용: 회사, 공공기관, 학교에서도 무료입니다.");
+            if (r.Note != "") ab.Append("\n" + r.Note);
+            if (r.State == "설치됨") ab.Append("\n이미 설치되어 있습니다.");
+            if (r.Guide != "") ab.Append("\n두 번 누르면 안내(PDF)를 엽니다.");
+            return ab.ToString();
+        }
         StringBuilder sb = new StringBuilder(r.Name);
         if (r.Publisher != "") sb.Append(" (" + r.Publisher + ")");
         sb.Append("\n");
@@ -269,21 +314,37 @@ class Backend
         else if (r.Use == "무료") sb.Append("\n기관 사용: 어디서나 무료입니다 (알툴즈 라이선스 정책).");
         else if (r.Use == "설치 도구") sb.Append("\n기관 사용: 알툴즈를 설치·업데이트하는 도구입니다.");
         else if (r.Use == "삭제 대상") sb.Append("\n기관 사용: 라이선스 정책에 무료로 나오지 않아 다른 알툴즈처럼 지웁니다.");
+        if (r.Class == "함께 정리") sb.Append("\n알툴즈와 함께 정리할 수 있는 프로그램입니다. 회사·기관에서 쓰려면 유료 라이선스가 필요합니다.");
         if (r.Class == "의심") sb.Append("\n이름이 AL·알로 시작하는 다른 회사 프로그램입니다. 게시자를 확인하세요.");
         if (r.Antivirus) sb.Append("\n백신입니다. 지우면 Windows 보안(Defender)이 대신 켜집니다.");
         return sb.ToString();
+    }
+
+    public static string ForLabel(string key)
+    {
+        switch (key)
+        {
+            case "ALZip": return "알집";
+            case "ALSee": return "알씨";
+            case "ALSong": return "알송";
+            case "ALPDF": return "알PDF";
+            case "ALCapture": return "알캡처";
+            default: return key;
+        }
     }
 
     static int Rank(Row r)
     {
         if (r.Token.StartsWith("P:")) return r.Class == "알툴즈" ? 0 : 1;
         if (r.Class == "알약 등") return 2;
+        if (r.Class == "함께 정리") return 3;
         if (r.Class == "이스트소프트") return 3;
         return 4;
     }
 
     public int Remove(List<string> tokens, bool hostInfo, Action<string> onLine)
     {
+        try { if (File.Exists(CancelFile)) File.Delete(CancelFile); } catch { }
         string sel = Path.Combine(Dir, "select.txt");
         List<string> lines = new List<string>(tokens);
         lines.Add("P:ALToolsShared");   // shared folders go only when nothing else needs them
@@ -293,6 +354,7 @@ class Backend
         a.Add("-SelectFile"); a.Add(sel); a.Add("-LogDir"); a.Add(Path.Combine(Dir, "logs"));
         a.Add("-LogFile"); a.Add(LogFile);
         if (hostInfo) a.Add("-HostInfo");
+        a.Add("-CancelFile"); a.Add(CancelFile);
         return Run(a, onLine);
     }
 
@@ -335,9 +397,15 @@ class MainForm : Form
     readonly CheckBox hostInfo = new CheckBox();
     readonly ToolTip tips = new ToolTip();
     readonly ListView list = new ListView();
+    readonly ListView altList = new ListView();
+    readonly TabControl tabs = new TabControl();
+    readonly CheckBox altOn = new CheckBox();
+    readonly Button stopButton = new Button();
+    readonly Button fontButton = new Button();
+    readonly ProgressBar progress = new ProgressBar();
     readonly TextBox logBox = new TextBox();
     readonly Label status = new Label();
-    bool syncing, busy, filling, settingAll, testMode;
+    bool syncing, busy, filling, settingAll, testMode, removing, stopAsked;
 
     public MainForm(Backend b)
     {
@@ -375,7 +443,34 @@ class MainForm : Form
             try { if (File.Exists(backend.LogFile)) Process.Start("notepad.exe", "\"" + backend.LogFile + "\""); else MessageBox.Show(this, "아직 기록이 없습니다.", Text); }
             catch { }
         };
-        top.Controls.AddRange(new Control[] { selectAll, removeButton, rescanButton, hostInfo, logsButton });
+        stopButton.Text = "중단"; stopButton.AutoSize = true; stopButton.Margin = new Padding(2); stopButton.Enabled = false;
+        tips.SetToolTip(stopButton, "지금 하던 항목까지만 마치고 멈춥니다");
+        stopButton.Click += delegate {
+            if (!removing || stopAsked) return;
+            stopAsked = true; stopButton.Enabled = false;
+            backend.RequestCancel();
+            status.Text = "중단 요청: 지금 하던 항목을 마치는 중입니다...";
+        };
+        altOn.Text = "제거 후 대안 설치"; altOn.AutoSize = true; altOn.Margin = new Padding(8, 6, 4, 2);
+        tips.SetToolTip(altOn, "지운 프로그램 대신 쓸 프로그램을 공식 사이트에서 받아 설치합니다 ([대안 설치] 탭에서 고름)");
+        altOn.CheckedChanged += delegate {
+            if (altOn.Checked) { tabs.SelectedIndex = 1; return; }
+            filling = true;
+            foreach (ListViewItem it in altList.Items) it.Checked = false;
+            filling = false;
+        };
+        fontButton.Text = "글꼴 안내"; fontButton.AutoSize = true; fontButton.Margin = new Padding(2);
+        tips.SetToolTip(fontButton, "유료 글꼴 점검과 누구나 무료인 학교 안심글꼴 안내");
+        fontButton.Click += delegate {
+            string m = "글꼴은 이 프로그램이 지우지 않습니다. 한컴오피스나 MS 오피스와 함께 설치된 글꼴까지 지울 위험이 있기 때문입니다.\n\n"
+                     + "교육부와 한국교육학술정보원의 교육저작권지원센터에서 다음을 받을 수 있습니다.\n"
+                     + "- 교육기관 글꼴(폰트) 점검 프로그램: 설치된 글꼴 중 유료·개인용 글꼴을 찾아 줍니다.\n"
+                     + "- 학교 안심글꼴: 개인, 학교, 기관, 기업 누구나 목적 제한 없이 무료로 쓸 수 있습니다(OFL).\n\n"
+                     + "교육저작권지원센터(copyright.keris.or.kr)를 열까요?";
+            if (MessageBox.Show(this, m, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                try { Process.Start("https://copyright.keris.or.kr/"); } catch { }
+        };
+        top.Controls.AddRange(new Control[] { selectAll, removeButton, stopButton, rescanButton, altOn, hostInfo, logsButton, fontButton });
 
         list.Dock = DockStyle.Fill; list.View = View.Details; list.CheckBoxes = true; list.FullRowSelect = true;
         list.ShowItemToolTips = true; list.BorderStyle = BorderStyle.None;
@@ -400,6 +495,41 @@ class MainForm : Form
             }
         };
 
+        // Alternatives: grouped by the product they replace; one pick per purpose in a group.
+        altList.Dock = DockStyle.Fill; altList.View = View.Details; altList.CheckBoxes = true; altList.FullRowSelect = true;
+        altList.ShowItemToolTips = true; altList.BorderStyle = BorderStyle.None; altList.ShowGroups = true;
+        altList.Columns.Add("프로그램", 120); altList.Columns.Add("용도", 110); altList.Columns.Add("기관 사용", 70);
+        altList.Columns.Add("크기", 60); altList.Columns.Add("출처", 120); altList.Columns.Add("상태", 60); altList.Columns.Add("안내", 200);
+        altList.ItemCheck += delegate(object s, ItemCheckEventArgs e) {
+            Row r = altList.Items[e.Index].Tag as Row;
+            if (filling) return;
+            if (busy || r == null || !r.Checkable) { e.NewValue = e.CurrentValue; return; }
+            if (e.NewValue == CheckState.Checked && !altOn.Checked) BeginInvoke(new Action(delegate { altOn.Checked = true; }));
+        };
+        altList.DoubleClick += delegate {
+            if (altList.SelectedItems.Count == 0) return;
+            Row g = altList.SelectedItems[0].Tag as Row;
+            if (g != null && g.Guide != "") try { Process.Start(g.Guide); } catch { }
+        };
+        altList.ItemChecked += delegate(object s, ItemCheckedEventArgs e) {
+            if (filling || !e.Item.Checked) return;
+            Row r = e.Item.Tag as Row;
+            if (r == null) return;
+            filling = true;
+            foreach (ListViewItem it in altList.Items)
+            {
+                Row o = it.Tag as Row;
+                if (it != e.Item && o != null && o.AltFor == r.AltFor && o.Purpose == r.Purpose) it.Checked = false;
+            }
+            filling = false;
+        };
+        TabPage removePage = new TabPage("제거할 항목"); removePage.Controls.Add(list);
+        TabPage altPage = new TabPage("대안 설치(선택)"); altPage.Controls.Add(altList);
+        tabs.Dock = DockStyle.Fill; tabs.TabPages.Add(removePage); tabs.TabPages.Add(altPage);
+
+        progress.Dock = DockStyle.Bottom; progress.Height = 10; progress.Visible = false;
+        progress.Style = ProgressBarStyle.Marquee; progress.MarqueeAnimationSpeed = 30;
+
         logBox.Dock = DockStyle.Fill; logBox.Multiline = true; logBox.ReadOnly = true;
         logBox.ScrollBars = ScrollBars.Both; logBox.WordWrap = false; logBox.Font = new Font("Consolas", 8.5f);
         logBox.BorderStyle = BorderStyle.None;
@@ -415,10 +545,10 @@ class MainForm : Form
         split.Dock = DockStyle.Fill; split.Orientation = Orientation.Horizontal;
         split.FixedPanel = FixedPanel.None; split.Panel1MinSize = 60; split.Panel2MinSize = 0;
         split.SplitterWidth = 5; split.BorderStyle = BorderStyle.FixedSingle;
-        split.Panel1.Controls.Add(list); split.Panel2.Controls.Add(logBox);
+        split.Panel1.Controls.Add(tabs); split.Panel2.Controls.Add(logBox);
 
         root.Controls.Add(split);
-        Controls.Add(root); Controls.Add(status); Controls.Add(top);
+        Controls.Add(root); Controls.Add(progress); Controls.Add(status); Controls.Add(top);
         Load += delegate {
             try { split.SplitterDistance = Math.Max(split.Panel1MinSize, split.Height - 80); } catch { }
         };
@@ -427,7 +557,8 @@ class MainForm : Form
         FormClosing += delegate(object s, FormClosingEventArgs e) {
             if (!busy || testMode) return;
             e.Cancel = true;
-            MessageBox.Show(this, "검색이나 제거가 끝난 뒤에 닫을 수 있습니다.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, removing ? "제거하는 중에는 닫을 수 없습니다. [중단]을 누르면 지금 하던 항목까지만 마치고 멈춥니다. 멈춘 뒤에 닫으세요."
+                                           : "검색이 끝난 뒤에 닫을 수 있습니다.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
         };
     }
 
@@ -435,6 +566,17 @@ class MainForm : Form
     {
         if (IsDisposed || Disposing) return;
         if (InvokeRequired) { try { BeginInvoke(new Action<string>(Log), line); } catch (InvalidOperationException) { } return; }
+        int done, total; string text;
+        if (Backend.IsProgress(line, out done, out total, out text))
+        {
+            if (total > 0)
+            {
+                progress.Style = ProgressBarStyle.Continuous;
+                progress.Maximum = total; progress.Value = Math.Min(done, total);
+            }
+            if (!stopAsked) status.Text = string.Format("제거하는 중 ({0}/{1}): {2}", done, total, text);
+            return;
+        }
         logBox.AppendText(line + Environment.NewLine);
     }
 
@@ -482,8 +624,13 @@ class MainForm : Form
     void SetBusy(bool on, string text)
     {
         busy = on;
-        removeButton.Enabled = rescanButton.Enabled = selectAll.Enabled = hostInfo.Enabled = !on;
-        UseWaitCursor = on;
+        removeButton.Enabled = rescanButton.Enabled = selectAll.Enabled = hostInfo.Enabled = altOn.Enabled = !on;
+        if (!on) { removing = false; stopAsked = false; }
+        stopButton.Enabled = on && removing && !stopAsked;
+        progress.Visible = on;
+        if (on) { progress.Style = ProgressBarStyle.Marquee; progress.Value = 0; }
+        // The window stays usable while it works (lists scroll, tooltips show); only the
+        // buttons that would start something new are off. No wait cursor over the whole window.
         status.Text = text;
     }
 
@@ -531,8 +678,12 @@ class MainForm : Form
         syncing = false;
     }
 
-    public void Fill(List<Row> rows)
+    public void Fill(List<Row> all)
     {
+        List<Row> rows = new List<Row>();
+        List<Row> alts = new List<Row>();
+        foreach (Row r in all) { if (r.IsAlt) alts.Add(r); else rows.Add(r); }
+        FillAlts(alts);
         filling = true;
         list.BeginUpdate();
         list.Items.Clear();
@@ -561,10 +712,61 @@ class MainForm : Form
         SyncSelectAll();
     }
 
-    // Called on the UI thread when a scan finishes (the window is still busy then).
-    public void AfterScan(List<Row> rows)
+    void FillAlts(List<Row> alts)
     {
-        Fill(rows);
+        bool keep = altOn.Checked;
+        List<string> picked = new List<string>();
+        foreach (ListViewItem it in altList.Items) { Row o = it.Tag as Row; if (it.Checked && o != null) picked.Add(o.Token); }
+        filling = true;
+        altList.BeginUpdate();
+        altList.Items.Clear(); altList.Groups.Clear();
+        Dictionary<string, ListViewGroup> groups = new Dictionary<string, ListViewGroup>();
+        foreach (Row r in alts)
+        {
+            ListViewGroup g;
+            if (!groups.TryGetValue(r.AltFor, out g))
+            {
+                g = new ListViewGroup(r.AltFor, Backend.ForLabel(r.AltFor) + " 대신");
+                altList.Groups.Add(g); groups[r.AltFor] = g;
+            }
+            ListViewItem it = new ListViewItem(new string[] { r.Name, r.Purpose, r.Use, r.SizeMB > 0 ? r.SizeMB + " MB" : "-",
+                                                              r.Host == "" ? "Windows" : r.Host, r.State, r.Note }, g);
+            it.ToolTipText = Backend.Explain(r);
+            it.Tag = r;
+            if (!r.Checkable) it.ForeColor = SystemColors.GrayText;
+            altList.Items.Add(it);
+            it.Checked = keep && r.Checkable && picked.Contains(r.Token);
+        }
+        altList.EndUpdate();
+        for (int c = 0; c < altList.Columns.Count; c++)
+        {
+            altList.AutoResizeColumn(c, ColumnHeaderAutoResizeStyle.HeaderSize);
+            int header = altList.Columns[c].Width;
+            if (alts.Count > 0) altList.AutoResizeColumn(c, ColumnHeaderAutoResizeStyle.ColumnContent);
+            altList.Columns[c].Width = Math.Max(header, altList.Columns[c].Width) + 4;
+        }
+        if (altList.Columns.Count > 0) altList.Columns[altList.Columns.Count - 1].Width = -2;
+        filling = false;
+    }
+
+    // Alternatives to install: only while the "제거 후 대안 설치" box is checked.
+    public List<Row> AltChecked()
+    {
+        List<Row> rows = new List<Row>();
+        if (!altOn.Checked) return rows;
+        foreach (ListViewItem it in altList.Items) { Row r = it.Tag as Row; if (it.Checked && r != null) rows.Add(r); }
+        return rows;
+    }
+
+    public ListView.ListViewItemCollection AltItems() { return altList.Items; }
+    public void PickAltForTest(string token) { altOn.Checked = true; foreach (ListViewItem it in altList.Items) { Row r = it.Tag as Row; if (r != null && r.Token == token) it.Checked = true; } }
+
+    // Called on the UI thread when a scan finishes (the window is still busy then).
+    public void AfterScan(List<Row> all)
+    {
+        Fill(all);
+        List<Row> rows = new List<Row>();
+        foreach (Row r in all) if (!r.IsAlt) rows.Add(r);
         int target = 0;
         foreach (Row r in rows) if (r.DefaultChecked) target++;
         SetBusy(false, string.Format("{0}개 찾음, {1}개 선택됨. 고른 뒤 [제거]를 누르세요.", rows.Count, target));
@@ -606,7 +808,8 @@ class MainForm : Form
     void DoRemove()
     {
         List<Row> sel = Checked();
-        if (sel.Count == 0) { MessageBox.Show(this, "제거할 항목을 고르세요.", Text); return; }
+        sel.AddRange(AltChecked());
+        if (sel.Count == 0) { MessageBox.Show(this, "제거하거나 설치할 항목을 고르세요.", Text); return; }
         bool openOnly = false, antivirus = false;
         List<string> tokens = new List<string>();
         foreach (Row r in sel)
@@ -619,6 +822,7 @@ class MainForm : Form
         if (MessageBox.Show(this, ConfirmText(sel), Text, MessageBoxButtons.YesNo, icon) != DialogResult.Yes) return;
 
         bool host = hostInfo.Checked;
+        removing = true; stopAsked = false;
         SetBusy(true, "제거하는 중... 제거 창이 뜨면 안내를 따르세요.");
         logBox.Clear();
         Thread t = new Thread(delegate() {
@@ -626,9 +830,10 @@ class MainForm : Form
             try
             {
                 int rc = backend.Remove(tokens, host, Log);
-                done = rc == 0 ? "완료: 선택한 항목을 모두 지웠습니다."
+                done = rc == 0 ? "완료: 선택한 항목을 모두 처리했습니다."
                      : rc == 3010 ? "완료: 재부팅하면 사용 중이던 파일까지 정리됩니다."
-                     : "일부가 남았습니다. 아래 기록을 확인하고 다시 시도하세요.";
+                     : stopAsked ? "중단했습니다. 지운 것과 남은 것은 아래 기록에 있습니다."
+                     : "일부가 남았거나 실패했습니다. 아래 기록을 확인하고 다시 시도하세요.";
                 if (openOnly && rc != 1) done += " 알약 등은 열린 제거 창에서 직접 마치세요.";
             }
             catch (Exception e)
@@ -652,19 +857,28 @@ class MainForm : Form
     public string ConfirmText(List<Row> sel)
     {
         int auto = 0, ui = 0, open = 0; bool antivirus = false;
+        List<Row> alts = new List<Row>();
         foreach (Row r in sel)
         {
+            if (r.IsAlt) { alts.Add(r); continue; }
             if (r.Antivirus) antivirus = true;
             if (r.OpenOnly) open++;
             else if (r.Token.StartsWith("P:")) auto++; else ui++;
         }
         StringBuilder msg = new StringBuilder();
-        msg.AppendFormat("선택한 {0}개를 제거합니다.\n\n", sel.Count);
+        int removeCount = sel.Count - alts.Count;
+        if (removeCount > 0) msg.AppendFormat("선택한 {0}개를 제거합니다.\n\n", removeCount);
         if (auto > 0) msg.AppendFormat("- 알툴즈 {0}개: 자동으로 조용히 지우고 남은 파일까지 정리합니다.\n", auto);
         if (ui > 0) msg.AppendFormat("- 그 밖의 프로그램 {0}개: 프로그램마다 제거 창이 뜹니다. 창의 안내를 따르세요.\n", ui);
         if (open > 0) msg.AppendFormat("- 알약 등 {0}개: 다른 항목을 다 지운 뒤 제거 창만 열어 드립니다. 그다음은 창의 안내에 따라 직접 마치세요.\n", open);
         if (antivirus) msg.Append("\n알약(백신)을 지우면 Windows 보안(Defender)이 대신 켜집니다.\n");
-        msg.Append("\n계속할까요?");
+        if (alts.Count > 0)
+        {
+            msg.AppendFormat("\n대안 프로그램 {0}개를 공식 사이트에서 받아 설치합니다(지우기 전에 먼저 받아 확인합니다).\n", alts.Count);
+            foreach (Row a in alts)
+                msg.AppendFormat("- {0} ({1}): {2}\n", a.Name, a.Purpose, a.Host == "" ? "Windows에 들어 있음" : a.Host + (a.SizeMB > 0 ? ", 약 " + a.SizeMB + " MB" : ""));
+        }
+        msg.Append("\n진행 중에는 [중단]으로 멈출 수 있습니다(지금 하던 항목까지는 마칩니다).\n계속할까요?");
         return msg.ToString();
     }
 
@@ -729,6 +943,12 @@ static class Program
             if (r == null) continue;
             outLines.Add(string.Format("row|{0}|{1}|{2}|{3}|{4}|{5}|{6}|{7}|{8}", r.Class, r.Name, it.Checked ? "checked" : "-", r.Checkable ? "checkable" : "locked", r.Token, r.Notice, r.InstallDate, r.State, r.Use));
         }
+        foreach (ListViewItem it in f.AltItems())
+        {
+            Row r = it.Tag as Row;
+            if (r == null) continue;
+            outLines.Add(string.Format("alt|{0}|{1}|{2}|{3}|{4}|{5}|{6}|{7}", it.Group != null ? it.Group.Header : "", r.Name, r.Purpose, it.Checked ? "checked" : "-", r.Checkable ? "checkable" : "locked", r.Token, r.State, r.Use));
+        }
     }
 
     static int SelfTest(Backend b, bool remove, string outFile, string jsonFile)
@@ -769,6 +989,18 @@ static class Program
                 if (r.Checkable) all.Add(r);
             }
             o.Add("confirm|" + f.ConfirmText(all).Replace("\n", " / "));
+            foreach (ListViewItem it in f.AltItems())
+            {
+                Row r = it.Tag as Row;
+                if (r != null) o.Add("tip|" + r.Name + "|" + Backend.Explain(r).Replace("\n", " / "));
+            }
+            // One pick per purpose: choosing 7-Zip after Bandizip leaves only 7-Zip.
+            f.PickAltForTest("A:Bandizip"); f.PickAltForTest("A:SevenZip"); f.PickAltForTest("A:AIMP");
+            List<string> picked = new List<string>();
+            foreach (Row r in f.AltChecked()) picked.Add(r.Token);
+            o.Add("altpick|" + string.Join(",", picked.ToArray()));
+            List<Row> withAlts = new List<Row>(all); withAlts.AddRange(f.AltChecked());
+            o.Add("confirm-alt|" + f.ConfirmText(withAlts).Replace("\n", " / "));
             string longText = "완료: 재부팅하면 사용 중이던 파일까지 정리됩니다. 알약 등은 열린 제거 창에서 직접 마치세요.";
             o.Add("status-wide|" + f.StatusCheck(900, "완료: 선택한 항목을 모두 지웠습니다."));
             o.Add("status-narrow|" + f.StatusCheck(320, longText));

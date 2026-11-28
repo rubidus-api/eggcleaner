@@ -6,6 +6,16 @@ This project follows Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-28
+
+### Added
+
+- Install alternatives after removal (optional, in their own tab): Bandizip, 7-Zip, Honeyview, AIMP, Microsoft Edge (PDF viewer), PDFCraft, NAPS2, Greenshot, ShareX, downloaded from the official sites at the latest version; each download is checked by its publisher's signature (7-Zip and PDFCraft, published unsigned: by their official address) before anything is removed.
+- A progress bar and a Stop button: Stop finishes the item in hand; nothing new is started, removed programs still get their leftovers cleaned up.
+- GOM Player and similar programs, paid at companies and institutions, in a group "함께 정리" (removed only when picked, with their own uninstaller).
+- A font guide button pointing to the Korean Education Copyright Center (font checker, school-safe fonts).
+- A guide (PDF, Korean) to the capture tool built into Windows, as an alternative to ALCapture; screenshots of the window on the web pages.
+
 ## [0.1.1] - 2026-11-28
 
 ### Changed

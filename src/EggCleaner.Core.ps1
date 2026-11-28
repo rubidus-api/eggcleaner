@@ -137,9 +137,27 @@ function Get-EbEntryClass {
     return $c
 }
 
+# Other programs the window offers to clean up too (owner, 2026-11-28): listed in their own group
+# "함께 정리하는 프로그램", unchecked, removed with their own uninstaller window. Use: as Get-EbInstitutionUse.
+function Get-EbExtras {
+    @(
+        [pscustomobject]@{ Key = 'GOMPlayer'; Label = '곰플레이어'; Pattern = '^(곰플레이어|GOM\s*Player)'
+                           Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Use = 'Licensed' }
+    )
+}
+
+function Resolve-EbExtra {
+    param([string]$DisplayName, [string]$Publisher)
+    foreach ($x in Get-EbExtras) {
+        if ($DisplayName -match $x.Pattern -and ([string]::IsNullOrWhiteSpace($Publisher) -or $Publisher -match $x.Publisher)) { return $x.Key }
+    }
+    return $null
+}
+
 function Get-EbEntryClassCore {
     param([string]$DisplayName, [string]$Publisher, [string]$PathHint = '')
     if ([string]::IsNullOrWhiteSpace($DisplayName)) { return 'Ignore' }
+    if (Resolve-EbExtra $DisplayName $Publisher) { return 'Extra' }
     if ((Test-EbProtected $DisplayName) -or (Test-EbProtected $Publisher)) {
         if ((Test-EbPublisher $Publisher) -or (Test-EbProtected $Publisher)) { return 'Protected' }
         return 'Ignore'
@@ -308,6 +326,93 @@ function Test-EbSafeLeftoverFolder {
 
 # Inventory row -> did the final scan of that PC still find the product?
 # Results: objects with Label, Product, Phase ('Final'), Status.
+# Alternatives offered after removal (owner's list, 2026-11-28; ops/plans/active/2026-11-28-alternatives.md).
+# For      : the ALTools product it replaces (catalog key); Purpose: what it is for (Korean, shown in the window)
+# Source   : how the latest installer is found:
+#              Url        a fixed https address that always serves the latest (it may redirect)
+#              Page       an https page; Pattern finds the installer path; Base is prefixed
+#              GithubTag  Repo's releases/latest redirect gives the tag; Asset is a format ({0} = version)
+#              GithubApi  the GitHub API's latest release; Pattern picks the asset by name
+#              Builtin    part of Windows; nothing is downloaded
+# Signer   : regex the Authenticode signer's subject must match; the file never runs otherwise.
+#            '' = the vendor publishes it unsigned (7-Zip, PDFCraft): then only https on the catalog's
+#            Hosts is trusted (owner's decision 2026-11-28)
+# Args     : silent install arguments ('msi' = msiexec /i /qn); Installed: uninstall DisplayName regex
+# Use      : use at companies and institutions: Free, or the note to show
+function Get-EbAlternatives {
+    @(
+        [pscustomobject]@{ Key = 'Bandizip';  For = 'ALZip';     Purpose = '압축';           Label = '반디집';   Use = 'Free'
+                           Page = 'https://www.bandisoft.com/bandizip/'; Source = 'Url'; Url = 'https://www.bandisoft.com/bandizip/dl.php?web'
+                           Signer = 'Bandisoft International'; Args = '/S'; Installed = '^Bandizip'; SizeMB = 8; Note = '' }
+        [pscustomobject]@{ Key = 'SevenZip';  For = 'ALZip';     Purpose = '압축';           Label = '7-Zip';    Use = 'Free'
+                           Page = 'https://www.7-zip.org/'; Source = 'GithubTag'; Repo = 'ip7z/7zip'; Asset = '7z{1}-x64.exe'; Hosts = 'github.com'
+                           Signer = ''; Args = '/S'; Installed = '^7-Zip'; SizeMB = 2; Note = '서명이 없어 공식 주소에서만 받습니다.' }
+        [pscustomobject]@{ Key = 'Honeyview'; For = 'ALSee';     Purpose = '사진 보기';      Label = '꿀뷰';     Use = 'Free'
+                           Page = 'https://www.bandisoft.com/honeyview/'; Source = 'Url'; Url = 'https://www.bandisoft.com/honeyview/dl.php?web'
+                           Signer = 'Bandisoft International'; Args = '/S'; Installed = '^(Honeyview|꿀뷰)'; SizeMB = 7
+                           Note = '개발이 끝나 더 이상 업데이트되지 않습니다.' }
+        [pscustomobject]@{ Key = 'AIMP';      For = 'ALSong';    Purpose = '음악 재생';      Label = 'AIMP';     Use = 'Free'
+                           Page = 'https://www.aimp.ru/'; Source = 'Url'; Url = 'https://www.aimp.ru/?do=download.file&id=3'
+                           Signer = 'Izmaylov Artem'; Args = '/AUTO /SILENT'; Installed = '^AIMP'; SizeMB = 21; Note = '' }
+        [pscustomobject]@{ Key = 'Edge';      For = 'ALPDF';     Purpose = 'PDF 보기';       Label = 'Microsoft Edge'; Use = 'Free'
+                           Page = 'https://www.microsoft.com/edge'; Source = 'Builtin'; Url = ''
+                           Signer = ''; Args = ''; Installed = '^Microsoft Edge$'; SizeMB = 0; Note = 'Windows에 들어 있습니다. 내려받지 않습니다.' }
+        [pscustomobject]@{ Key = 'PDFCraft';  For = 'ALPDF';     Purpose = 'PDF 편집';       Label = 'PDFCraft'; Use = 'Free'
+                           Page = 'https://github.com/PDFCraftTool/pdfcraft'; Source = 'GithubApi'; Repo = 'PDFCraftTool/pdfcraft'; Pattern = '_x64-setup\.exe$'; Hosts = 'github.com'
+                           Signer = ''; Args = '/S'; Installed = '^PDFCraft'; SizeMB = 460
+                           Note = '알파판입니다. 설치 파일이 큽니다(약 460 MB). 서명이 없어 공식 주소에서만 받습니다. 현재 사용자에게만 설치됩니다.' }
+        [pscustomobject]@{ Key = 'NAPS2';     For = 'ALPDF';     Purpose = 'PDF 스캔·순서 변경'; Label = 'NAPS2'; Use = 'Free'
+                           Page = 'https://www.naps2.com/'; Source = 'GithubTag'; Repo = 'cyanfish/naps2'; Asset = 'naps2-{0}-win-x64.msi'
+                           Signer = 'NAPS2 Software'; Args = 'msi'; Installed = '^NAPS2'; SizeMB = 54; Note = '' }
+        [pscustomobject]@{ Key = 'Greenshot'; For = 'ALCapture'; Purpose = '화면 캡처';      Label = 'Greenshot'; Use = 'Free'
+                           Page = 'https://getgreenshot.org/'; Source = 'GithubTag'; Repo = 'greenshot/greenshot'; Asset = 'Greenshot-INSTALLER-{0}-RELEASE.exe'
+                           Signer = 'Thomas Braun'; Args = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /ALLUSERS'; Installed = '^Greenshot'; SizeMB = 4
+                           Note = '설치가 끝나면 Greenshot과 후원 안내 웹 페이지가 열릴 수 있습니다.' }
+        [pscustomobject]@{ Key = 'SnipGuide'; For = 'ALCapture'; Purpose = '화면 캡처(Windows 기본)'; Label = 'Windows 캡처 도구'; Use = 'Free'
+                           Page = 'https://github.com/rubidus-api/egg_cleaner/releases/latest/download/windows-capture-guide-ko.pdf'; Source = 'Guide'; Url = ''
+                           Signer = ''; Args = ''; Installed = '^$'; SizeMB = 0
+                           Note = 'Windows에 들어 있습니다. 두 번 누르면 쓰는 법(PDF)을 엽니다.' }
+        [pscustomobject]@{ Key = 'ShareX';    For = 'ALCapture'; Purpose = '화면 캡처';      Label = 'ShareX';   Use = 'Free'
+                           Page = 'https://getsharex.com/'; Source = 'GithubTag'; Repo = 'ShareX/ShareX'; Asset = 'ShareX-{0}-setup-x64.exe'
+                           Signer = 'Ember Swan'; Args = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NORUN /SP-'; Installed = '^ShareX'; SizeMB = 170; Note = '' }
+    )
+}
+
+# The version in a GitHub release tag ('v1.3.328' -> '1.3.328'); '' when it holds none.
+function Get-EbTagVersion {
+    param([string]$Tag)
+    $m = [regex]::Match([string]$Tag, '(\d+(\.\d+)+)')
+    if ($m.Success) { return $m.Groups[1].Value }
+    return ''
+}
+
+# Is a signature acceptable? Status Valid and a signer subject matching the catalog's pattern.
+function Test-EbSignerMatch {
+    param([string]$Status, [string]$Subject, [string]$Pattern)
+    if ([string]::IsNullOrWhiteSpace($Pattern)) { return $false }
+    return ($Status -eq 'Valid' -and [string]$Subject -match $Pattern)
+}
+
+# For a vendor that publishes unsigned installers: the address must be https on one of its hosts.
+function Test-EbOfficialUrl {
+    param([string]$Url, [string]$Hosts)
+    if (-not (Test-EbHttpsUrl $Url) -or [string]::IsNullOrWhiteSpace($Hosts)) { return $false }
+    $h = ([Uri]$Url).Host.ToLowerInvariant()
+    return [bool](@($Hosts.Split(',') | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ -and $h -eq $_ }).Count)
+}
+
+# A GitHub release asset name: {0} = version (26.06), {1} = the same without dots (2606).
+function Format-EbAssetName {
+    param([string]$Format, [string]$Version)
+    return ($Format -f $Version, ($Version -replace '\.', ''))
+}
+
+# An https URL only (downloads never follow plain http or file paths).
+function Test-EbHttpsUrl {
+    param([string]$Url)
+    return ([string]$Url -match '^https://[A-Za-z0-9.-]+(/|$)')
+}
+
 function Get-EbInventoryDone {
     param([string]$SoftwareName, [string]$Location, $Results)
     $key = Resolve-EbProductName $SoftwareName

@@ -26,7 +26,7 @@ $run = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
 $lnk = Join-Path $sb 'pub\Desktop\EggTest 알집.lnk'
 
 function Cleanup {
-    foreach ($k in @("$un64\EggTest_ALFake", "$un64\EggTest_ALHidden", "$un64\EggTest_ALFake3", "$un64\EggTest_ALKeeper", "$un64\EggTest_ALZip", "$un32\EggTest_ALSee", "$un64\EggTest_ALYac", "$un64\EggTest_ALFTP")) {
+    foreach ($k in @("$un64\EggTest_GOM", "$un64\EggTest_ALFake", "$un64\EggTest_ALHidden", "$un64\EggTest_ALFake3", "$un64\EggTest_ALKeeper", "$un64\EggTest_ALZip", "$un32\EggTest_ALSee", "$un64\EggTest_ALYac", "$un64\EggTest_ALFTP")) {
         if (Test-Path $k) { Remove-Item $k -Recurse -Force }
     }
     Remove-ItemProperty -Path $run -Name 'EggTestALSong' -ErrorAction SilentlyContinue
@@ -133,6 +133,14 @@ try {
     Set-ItemProperty "$un64\EggTest_ALYac" -Name DisplayName -Value '알약'
     Set-ItemProperty "$un64\EggTest_ALYac" -Name Publisher -Value 'ESTsecurity Corp.'
     Set-ItemProperty "$un64\EggTest_ALYac" -Name UninstallString -Value ('"{0}"' -f (Join-Path $est 'ALYac\never.exe'))
+    # 6. GOM Player: cleaned up together only when picked, with its own uninstaller.
+    $gomDir = Join-Path $sb 'pf\Other\GOM'
+    New-Item -ItemType Directory -Force -Path $gomDir | Out-Null
+    [IO.File]::WriteAllText((Join-Path $gomDir 'u.cmd'), "@echo off`r`nreg delete `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\EggTest_GOM`" /f >nul`r`n", [Text.Encoding]::ASCII)
+    New-Item -Path "$un64\EggTest_GOM" -Force | Out-Null
+    Set-ItemProperty "$un64\EggTest_GOM" -Name DisplayName -Value '곰플레이어'
+    Set-ItemProperty "$un64\EggTest_GOM" -Name Publisher -Value 'GOM & Company'
+    Set-ItemProperty "$un64\EggTest_GOM" -Name UninstallString -Value ('"{0}"' -f (Join-Path $gomDir 'u.cmd'))
     # 5. An ALTools entry with no uninstall command at all: stale, its entry goes (R2.6).
     New-Item -Path "$un64\EggTest_ALFTP" -Force | Out-Null
     Set-ItemProperty "$un64\EggTest_ALFTP" -Name DisplayName -Value '알FTP'
@@ -148,7 +156,7 @@ try {
     Ok 'scan kept entry' (Test-Path "$un64\EggTest_ALZip")
     $scan = @(Import-Csv (Get-ChildItem $logs -Filter *.csv | Select-Object -First 1).FullName -Encoding UTF8)
     $found = @($scan | Where-Object { $_.Phase -eq 'Scan' -and $_.Class -eq 'Target' } | ForEach-Object { "$($_.Kind):$($_.Product)" })
-    Ok 'scan saw nothing outside the sandbox' (@($scan | Where-Object { $_.Phase -eq 'Scan' -and $_.Kind -eq 'Program' -and $_.Name -notin @('알집', '알씨', '알약', '알키퍼', '알FTP', 'ALFake Tool') }).Count -eq 0)
+    Ok 'scan saw nothing outside the sandbox' (@($scan | Where-Object { $_.Phase -eq 'Scan' -and $_.Kind -eq 'Program' -and $_.Name -notin @('알집', '알씨', '알약', '알키퍼', '알FTP', '곰플레이어', 'ALFake Tool') }).Count -eq 0)
     Ok 'scan listed no folder outside the sandbox' (@($scan | Where-Object { $_.Phase -eq 'Scan' -and $_.Kind -eq 'Folder' -and -not $_.Location.StartsWith($sb) }).Count -eq 0)
     foreach ($w in @('Registry:ALCapture', 'Registry:ALToolsShared', 'Association:ALZip', 'Association:ALPDF', 'Program:ALZip', 'Program:ALSee', 'Folder:ALCapture', 'Folder:ALSong', 'Folder:ALZip', 'Folder:ALSee', 'Startup:ALSong',
                      'Task:ALToolsUpdate', 'Service:ALManager', 'Shortcut:ALZip')) {
@@ -171,7 +179,7 @@ try {
     Ok 'list hides system component' (@($list | Where-Object { $_.Name -eq 'ALHidden Runtime' }).Count -eq 0)
     Ok 'list has ALYac as protected' (@($list | Where-Object { $_.Name -eq '알약' -and $_.Class -eq 'Protected' }).Count -eq 1)
     Ok 'list: ALCapture free for business' (@($list | Where-Object { $_.Product -eq 'ALCapture' -and $_.FreeForBusiness }).Count -ge 1)
-    Ok 'list: ALZip not free' (@($list | Where-Object { $_.Product -eq 'ALZip' -and $_.FreeForBusiness }).Count -eq 0)
+    Ok 'list: ALZip not free' (@($list | Where-Object { $_.Kind -ne 'Alternative' -and $_.Product -eq 'ALZip' -and $_.FreeForBusiness }).Count -eq 0)
     Ok 'list: 알약 open-only' (@($list | Where-Object { $_.Name -eq '알약' -and $_.OpenOnly }).Count -eq 1)
     Ok 'list: ALZip not open-only' (@($list | Where-Object { $_.Name -eq '알집' -and $_.OpenOnly }).Count -eq 0)
     Ok 'list: shared parts not free while ALYac remains' (@($list | Where-Object { $_.Product -eq 'ALToolsShared' -and $_.SharedFree }).Count -eq 0)
@@ -181,13 +189,28 @@ try {
     Ok 'list: stale ALSee is Missing' (@($list | Where-Object { $_.Kind -eq 'Program' -and $_.Name -eq '알씨' -and $_.State -eq 'Missing' -and $_.InstitutionUse -eq 'Licensed' }).Count -eq 1)
     Ok 'list: ALCapture free' (@($list | Where-Object { $_.Product -eq 'ALCapture' -and $_.InstitutionUse -eq 'Free' }).Count -ge 1)
     Ok 'list: 알약 licence needed' (@($list | Where-Object { $_.Name -eq '알약' -and $_.InstitutionUse -eq 'Licensed' }).Count -eq 1)
+    Ok 'list: GOM Player listed to clean up together, licence needed' (@($list | Where-Object { $_.Name -eq '곰플레이어' -and $_.Class -eq 'Extra' -and $_.InstitutionUse -eq 'Licensed' -and $_.CanUninstall }).Count -eq 1)
+    Ok 'list: alternatives offered' (@($list | Where-Object { $_.Kind -eq 'Alternative' -and $_.KeyPath -eq 'Bandizip' -and $_.Purpose -eq '압축' -and $_.Host -eq 'www.bandisoft.com' }).Count -eq 1)
     Ok 'list: suspect has no institution use' (@($list | Where-Object { $_.Name -eq 'ALFake Tool' -and $_.InstitutionUse -eq '' -and $_.State -eq 'Installed' }).Count -eq 1)
     Ok 'list wrote no log' (-not (Test-Path $logs) -or @(Get-ChildItem $logs).Count -eq 0)
+
+    # A stop request before anything starts: nothing is removed, exit 1.
+    $stopFile = Join-Path $work 'cancel'
+    Set-Content -Path $stopFile -Value 'stop'
+    $sl = Join-Path $work 'stop.log'
+    & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -LogDir $logs -LogFile $sl -CancelFile $stopFile -TimeoutSec 30 | Out-Null
+    Ok 'stop: exit 1' ($LASTEXITCODE -eq 1)
+    Ok 'stop: ALZip entry untouched' (Test-Path "$un64\EggTest_ALZip")
+    Ok 'stop: ALZip folder untouched' (Test-Path $zip)
+    $st = Get-Content $sl -Raw -Encoding UTF8
+    Ok 'stop: log says it stopped' ($st -match '중단')
+    Remove-Item $stopFile -Force
 
     # Remove.
     & powershell -NoProfile -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -Label '시험' -LogDir $logs -TimeoutSec 30 | Out-Null
     Ok 'remove exit 1 (ALKeeper ignored /S)' ($LASTEXITCODE -eq 1)
     Ok 'suspect not removed automatically' (Test-Path "$un64\EggTest_ALFake")
+    Ok 'GOM Player not removed unless picked' (Test-Path "$un64\EggTest_GOM")
     Ok 'failed product keeps its entry' (Test-Path "$un64\EggTest_ALKeeper")
     Ok 'failed product keeps its uninstaller' (Test-Path (Join-Path $keeper 'Uninstall.cmd'))
     & powershell -NoProfile -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -Interactive -Label '시험' -LogDir $logs -TimeoutSec 30 | Out-Null
@@ -265,6 +288,9 @@ try {
     Ok 'log file mode writes no CSV' (@(Get-ChildItem $logs -Filter *.csv).Count -eq $csvBefore)
     Ok 'picked suspect exit 0' ($LASTEXITCODE -eq 0)
     Ok 'picked suspect removed' (-not (Test-Path "$un64\EggTest_ALFake"))
+    [IO.File]::WriteAllLines($selF, @('K:Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\EggTest_GOM'), (New-Object Text.UTF8Encoding $false))
+    & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -SelectFile $selF -LogDir $logs -LogFile $lf | Out-Null
+    Ok 'picked GOM Player removed with its own uninstaller' (($LASTEXITCODE -eq 0) -and -not (Test-Path "$un64\EggTest_GOM"))
     Ok 'its uninstaller got only its own args' ((Test-Path $fakeMarker) -and ((Get-Content $fakeMarker -Raw).Trim() -ceq '/u'))
     # A K: line that names no found entry does nothing.
     [IO.File]::WriteAllLines($selF, @('K:Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Nope'), (New-Object Text.UTF8Encoding $false))
@@ -302,6 +328,13 @@ try {
     $lt = Get-Content $lf -Raw -Encoding UTF8
     Ok 'ALYac: failed start is logged' ($lt -match '제거 창을 열지 못했습니다')
     Ok 'ALYac: entry still untouched' (Test-Path "$un64\EggTest_ALYac")
+    # Alternatives by catalog key only; Edge (part of Windows) needs no download.
+    [IO.File]::WriteAllLines($selF, @('A:Evil', 'A:Edge'), (New-Object Text.UTF8Encoding $false))
+    & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -SelectFile $selF -LogDir $logs -LogFile $lf | Out-Null
+    Ok 'alt: Edge only exits 0' ($LASTEXITCODE -eq 0)
+    $lt = Get-Content $lf -Raw -Encoding UTF8
+    Ok 'alt: unknown key ignored' ($lt -match '알 수 없는 대안 프로그램 이름: Evil')
+    Ok 'alt: Edge step ran' ($lt -match 'PDF 보기')
     Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Where-Object { $_.CommandLine -like '*avun*' } |
         ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     Remove-Item "$un64\EggTest_ALYac" -Recurse -Force
@@ -352,6 +385,10 @@ try {
         $items = @(
             [pscustomobject]@{ Id = 1; Kind = 'Folder'; Product = 'ALToolsShared'; ProductLabel = ''; Class = 'Target'; Name = 'Common'; Version = ''; Publisher = ''; Location = 'C:\x'; KeyPath = ''; CanUninstall = $false; FreeForBusiness = $false; Antivirus = $false; OpenOnly = $false; SharedFree = $true; InstitutionUse = 'Tool'; InstallDate = ''; InstallDateFrom = ''; State = '' }
             [pscustomobject]@{ Id = 2; Kind = 'Program'; Product = ''; ProductLabel = ''; Class = 'Protected'; Name = '이스트시큐리티 도구'; Version = '1'; Publisher = 'ESTsecurity Corp.'; Location = ''; KeyPath = 'HKLM:\x'; CanUninstall = $true; FreeForBusiness = $false; Antivirus = $false; OpenOnly = $true; SharedFree = $false; InstitutionUse = ''; InstallDate = ''; InstallDateFrom = ''; State = 'Installed' }
+            [pscustomobject]@{ Id = 4; Kind = 'Alternative'; Product = 'ALZip'; ProductLabel = ''; Class = 'Alternative'; Name = '반디집'; Version = ''; Publisher = ''; Location = 'https://www.bandisoft.com/bandizip/'; KeyPath = 'Bandizip'; CanUninstall = $false; FreeForBusiness = $true; Antivirus = $false; OpenOnly = $false; SharedFree = $false; InstitutionUse = 'Free'; InstallDate = ''; InstallDateFrom = ''; State = ''; Purpose = '압축'; Note = ''; SizeMB = 8; Host = 'www.bandisoft.com' }
+            [pscustomobject]@{ Id = 5; Kind = 'Alternative'; Product = 'ALZip'; ProductLabel = ''; Class = 'Alternative'; Name = '7-Zip'; Version = ''; Publisher = ''; Location = 'https://www.7-zip.org/'; KeyPath = 'SevenZip'; CanUninstall = $false; FreeForBusiness = $true; Antivirus = $false; OpenOnly = $false; SharedFree = $false; InstitutionUse = 'Free'; InstallDate = ''; InstallDateFrom = ''; State = ''; Purpose = '압축'; Note = ''; SizeMB = 2; Host = 'www.7-zip.org' }
+            [pscustomobject]@{ Id = 6; Kind = 'Alternative'; Product = 'ALSong'; ProductLabel = ''; Class = 'Alternative'; Name = 'AIMP'; Version = ''; Publisher = ''; Location = 'https://www.aimp.ru/'; KeyPath = 'AIMP'; CanUninstall = $false; FreeForBusiness = $true; Antivirus = $false; OpenOnly = $false; SharedFree = $false; InstitutionUse = 'Free'; InstallDate = ''; InstallDateFrom = ''; State = ''; Purpose = '음악 재생'; Note = ''; SizeMB = 21; Host = 'www.aimp.ru' }
+            [pscustomobject]@{ Id = 7; Kind = 'Alternative'; Product = 'ALPDF'; ProductLabel = ''; Class = 'Alternative'; Name = 'Microsoft Edge'; Version = ''; Publisher = ''; Location = 'https://www.microsoft.com/edge'; KeyPath = 'Edge'; CanUninstall = $false; FreeForBusiness = $true; Antivirus = $false; OpenOnly = $false; SharedFree = $false; InstitutionUse = 'Free'; InstallDate = ''; InstallDateFrom = ''; State = 'Installed'; Purpose = 'PDF 보기'; Note = ''; SizeMB = 0; Host = '' }
             [pscustomobject]@{ Id = 3; Kind = 'Program'; Product = 'ALMind'; ProductLabel = '알마인드'; Class = 'Target'; Name = '알마인드'; Version = '1'; Publisher = 'ESTsoft Corp.'; Location = ''; KeyPath = 'HKLM:\y'; CanUninstall = $true; FreeForBusiness = $false; Antivirus = $false; OpenOnly = $false; SharedFree = $true; InstitutionUse = 'Remove'; InstallDate = ''; InstallDateFrom = ''; State = 'Installed' }
         )
         [IO.File]::WriteAllText($jx, (ConvertTo-Json -InputObject $items -Depth 3), (New-Object Text.UTF8Encoding $false))
@@ -364,6 +401,10 @@ try {
         Ok 'gui: status line fits on one line when wide' (@($r3 | Where-Object { $_ -like 'status-wide|fits|*' }).Count -eq 1)
         Ok 'gui: status line wraps, not cut, when narrow' (@($r3 | Where-Object { $_ -like 'status-narrow|fits|*' }).Count -eq 1)
         Ok 'gui json: removal-target tooltip' (@($r3 | Where-Object { $_ -like 'tip|알마인드|*기관 사용: *다른 알툴즈처럼 지웁니다*' }).Count -eq 1)
+        Ok 'gui json: alternatives grouped under 알집 대신' (@($r3 | Where-Object { $_ -like 'alt|알집 대신|반디집|압축|-|checkable|A:Bandizip|*' }).Count -eq 1)
+        Ok 'gui json: installed alternative locked' (@($r3 | Where-Object { $_ -like 'alt|알PDF 대신|Microsoft Edge|PDF 보기|-|locked|A:Edge|설치됨|*' }).Count -eq 1)
+        Ok 'gui json: one pick per purpose' (@($r3 | Where-Object { $_ -eq 'altpick|A:SevenZip,A:AIMP' }).Count -eq 1)
+        Ok 'gui json: confirm lists downloads and hosts' (@($r3 | Where-Object { $_ -like 'confirm-alt|*대안 프로그램 2개*7-Zip (압축): www.7-zip.org*[중단]*' }).Count -eq 1)
         Ok 'gui json: ALMind use reads 삭제 대상' (@($r3 | Where-Object { $_ -like 'row|알툴즈|알마인드|checked|*|삭제 대상' }).Count -eq 1)
         $exeLogs = Join-Path (Split-Path -Parent $exe) 'logs'
         if (Test-Path $exeLogs) { Remove-Item $exeLogs -Recurse -Force }

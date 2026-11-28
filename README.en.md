@@ -31,6 +31,9 @@ ALYac starts unchecked. If you check it, the tool cleans up everything else firs
 - Leaves file types associated with other programs untouched.
 - Shows each program's install date, state, and its terms of use at companies and institutions (ALTools licence policy).
 - Appends a log to `egg_cleaner.log` next to the executable on every run.
+- On request, installs programs to use instead, downloaded from their official sites at the latest version: Bandizip and 7-Zip (for ALZip), Honeyview (ALSee), AIMP (ALSong), Microsoft Edge, PDFCraft and NAPS2 (ALPDF), Greenshot and ShareX (ALCapture). All are free at companies and institutions too.
+- A progress bar shows how far it got; **중단** (Stop) finishes the item in hand and stops.
+- Other programs that are paid at companies and institutions, such as GOM Player, are listed as "clean up together" (removed only when picked).
 - `scan.bat` (search only) and `remove.bat` (clean up) work without the window.
 
 The [user guide](docs/guide.en.md) has the details.
@@ -40,10 +43,11 @@ The [user guide](docs/guide.en.md) has the details.
 - It never removes ALYac or other ESTsecurity products by itself. Only when you pick one does it open that product's own uninstaller.
 - It does not modify ALTools program files or bypass any licence check.
 - Programs from other publishers with similar names are only listed as "suspect" and are left alone unless you pick them.
+- It does not remove fonts. For paid fonts it points to the official checker of the Korean Education Copyright Center (**글꼴 안내** button).
 
 ## Status
 
-Early release (0.1.1). On a Windows 11 virtual machine, in Windows Sandbox, the official ALTools installers (older and current versions of ALZip, ALSee, ALCapture, ALSong, ALPDF and ALDrive, plus ALKeeper, ALQuickView, ALClip, ALPen and ALTab) and ALYac 3.0 were installed and cleaned up, and no ALTools traces were left afterwards (2026-11-27 to 28). Not tested yet: the administrator prompt from a standard user account, and how antivirus products other than Microsoft Defender treat the executable. The executable is unsigned, so Windows may show a "Windows protected your PC" prompt.
+Early release (0.2.0). On a Windows 11 virtual machine, in Windows Sandbox, the official ALTools installers (older and current versions of ALZip, ALSee, ALCapture, ALSong, ALPDF and ALDrive, plus ALKeeper, ALQuickView, ALClip, ALPen and ALTab) and ALYac 3.0 were installed and cleaned up, and no ALTools traces were left afterwards (2026-11-27 to 28). Not tested yet: the administrator prompt from a standard user account, and how antivirus products other than Microsoft Defender treat the executable. The executable is unsigned, so Windows may show a "Windows protected your PC" prompt.
 
 ## Build
 

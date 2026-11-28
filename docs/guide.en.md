@@ -21,6 +21,42 @@ More detail than the quick start in the [README](../README.en.md). The window an
 | ALYac and other ESTsecurity products | no | Opens the uninstaller only: after everything else is done; the user finishes it |
 | Other ESTsoft products | no | Uninstaller window, as Uninstall in Installed apps |
 | Suspect (programs of other publishers whose names start with AL or 알) | no | Uninstaller window |
+| Clean up together (other programs paid at companies and institutions, such as GOM Player) | no | Uninstaller window |
+
+### Progress and Stop
+
+While it works, the progress bar and the status line at the bottom say what is being done. The window stays usable meanwhile: the lists scroll and the log can be read. **중단** (Stop) finishes the item in hand and stops.
+
+- Programs not yet started are left as they are.
+- Programs already removed get their leftovers cleaned up.
+- Stopping while alternatives are downloaded removes nothing.
+- Each item has a time limit: an uninstall, install or download that does not answer is cut off and the next one starts.
+
+### Installing alternatives
+
+Check **제거 후 대안 설치** (Install alternatives after removal) at the top and pick programs on the **대안 설치(선택)** tab: they are installed once the cleanup is done. They are grouped by the product they replace and by purpose; one program can be picked per purpose.
+
+| Replaces | Purpose | Program | Source |
+|---|---|---|---|
+| ALZip | Archives | Bandizip, 7-Zip | bandisoft.com, 7-zip.org (GitHub) |
+| ALSee | Image viewer | Honeyview | bandisoft.com |
+| ALSong | Music player | AIMP | aimp.ru |
+| ALPDF | PDF viewer | Microsoft Edge | part of Windows |
+| ALPDF | PDF editor | PDFCraft | GitHub |
+| ALPDF | Scan and reorder PDF pages | NAPS2 | naps2.com (GitHub) |
+| ALCapture | Screen capture | Greenshot, ShareX | getgreenshot.org, getsharex.com (GitHub) |
+
+- All are free at companies, public institutions and schools too (each program's licence).
+- The latest version is downloaded from the official site. A downloaded file is installed only after its publisher's digital signature is checked. 7-Zip and PDFCraft are published unsigned, so only files from their official address (GitHub) are installed.
+- Everything is downloaded and checked before anything is removed. If one download fails, nothing is removed and the window says so.
+- The programs follow the Windows display language (Korean on Korean Windows).
+- Honeyview is discontinued and gets no more updates. PDFCraft is an alpha with a large installer (about 460 MB). After Greenshot is installed, Greenshot and a donation web page may open.
+- How to use the capture tool built into Windows instead of ALCapture: [Windows capture tool guide (PDF, Korean)](https://github.com/rubidus-api/egg_cleaner/releases/latest/download/windows-capture-guide-ko.pdf). Double-clicking "Windows 캡처 도구" on the alternatives tab opens it too.
+- After ALPDF is removed, PDF files open in Microsoft Edge. Another PDF program the user chose is left as it is.
+
+### Fonts
+
+Fonts are not removed: fonts installed with Hancom Office or Microsoft Office could go too. **글꼴 안내** (Font guide) opens the [Korean Education Copyright Center](https://copyright.keris.or.kr/). Its font checker for educational institutions finds paid or personal-use-only fonts, and its school-safe fonts are free for anyone and any purpose.
 
 ### List columns
 
@@ -103,7 +139,7 @@ It writes `inventory_결과.csv`: `TRUE` when the last run on that PC no longer 
 | Code | Meaning |
 |---|---|
 | 0 | nothing to clean up, or everything cleaned up |
-| 1 | something is left (scan mode: there is something to clean up), or the uninstaller of ALYac or a similar product could not be opened |
+| 1 | something is left (scan mode: there is something to clean up), or the uninstaller of ALYac or a similar product could not be opened, an alternative could not be downloaded or installed, or the run was stopped |
 | 2 | no administrator rights |
 | 3010 | everything cleaned up, but a restart is needed |
 

@@ -45,7 +45,9 @@ param(
     [switch]$NoLeftovers,
     [int]$TimeoutSec = 300,
     [switch]$NoElevate,
-    [switch]$PauseAtEnd
+    [switch]$PauseAtEnd,
+    [string[]]$Install = @(),
+    [string]$CancelFile = ''
 )
 
 $ErrorActionPreference = 'Continue'
@@ -119,6 +121,176 @@ function Get-EbUninstallRoots {
     $roots
 }
 
+# ---------- alternatives (installed after removal; owner's list in Get-EbAlternatives) ----------
+
+# Display names of every installed program (all uninstall roots, not limited to the test scope).
+function Get-EbInstalledNames {
+    foreach ($root in Get-EbUninstallRoots) {
+        if (-not (Test-Path -LiteralPath $root)) { continue }
+        foreach ($k in Get-ChildItem -LiteralPath $root -ErrorAction SilentlyContinue) {
+            $p = Get-ItemProperty -LiteralPath $k.PSPath -ErrorAction SilentlyContinue
+            if ($p -and $p.PSObject.Properties['DisplayName']) { [string]$p.DisplayName }
+        }
+    }
+}
+
+function Test-EbAltInstalled {
+    param($Alt, $Names)
+    if ($Alt.Key -eq 'Edge') {
+        return [bool](@("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") |
+                      Where-Object { $_ -and (Test-Path -LiteralPath $_) })
+    }
+    return [bool](@($Names | Where-Object { $_ -match $Alt.Installed }).Count)
+}
+
+function New-EbWebClient {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $w = New-Object Net.WebClient
+    $w.Headers['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) egg_cleaner'
+    return $w
+}
+
+# The https address of the latest installer, by the catalog's Source.
+function Resolve-EbAltUrl {
+    param($Alt)
+    switch ($Alt.Source) {
+        'Url' { return $Alt.Url }
+        'Page' {
+            $html = (New-EbWebClient).DownloadString($Alt.Url)
+            $m = [regex]::Match($html, $Alt.Pattern)
+            if (-not $m.Success) { throw "설치 파일 주소를 찾지 못함: $($Alt.Url)" }
+            return $Alt.Base + $m.Value
+        }
+        'GithubTag' {
+            $r = [Net.HttpWebRequest]::Create("https://github.com/$($Alt.Repo)/releases/latest")
+            $r.Method = 'HEAD'; $r.AllowAutoRedirect = $false; $r.UserAgent = 'egg_cleaner'; $r.Timeout = 30000
+            $resp = $r.GetResponse(); $loc = [string]$resp.Headers['Location']; $resp.Close()
+            $tag = ($loc -split '/tag/')[-1]
+            $ver = Get-EbTagVersion $tag
+            if (-not $ver) { throw "최신 판을 찾지 못함: $($Alt.Repo)" }
+            return "https://github.com/$($Alt.Repo)/releases/download/$tag/" + (Format-EbAssetName $Alt.Asset $ver)
+        }
+        'GithubApi' {
+            $json = (New-EbWebClient).DownloadString("https://api.github.com/repos/$($Alt.Repo)/releases/latest") | ConvertFrom-Json
+            $a = @($json.assets | Where-Object { $_.name -match $Alt.Pattern } | Select-Object -First 1)
+            if ($a.Count -eq 0) { throw "설치 파일을 찾지 못함: $($Alt.Repo)" }
+            return [string]$a[0].browser_download_url
+        }
+        default { return '' }
+    }
+}
+
+# Download and check one alternative. Returns the file path; throws with a Korean reason.
+function Get-EbAltInstaller {
+    param($Alt, [string]$Dir)
+    $url = Resolve-EbAltUrl $Alt
+    if (-not (Test-EbHttpsUrl $url)) { throw "https 주소가 아님: $url" }
+    $unsigned = [string]::IsNullOrWhiteSpace($Alt.Signer)
+    if ($unsigned -and -not (Test-EbOfficialUrl $url $Alt.Hosts)) { throw "공식 주소가 아님: $url" }
+    $file = Join-Path $Dir ($Alt.Key + $(if ($Alt.Args -eq 'msi') { '.msi' } else { '.exe' }))
+    Write-EbLog ("  내려받는 중: {0} (약 {1} MB) {2}" -f $Alt.Label, $Alt.SizeMB, ([Uri]$url).Host)
+    try { Save-EbUrl $url $file $Alt.Label }
+    catch { Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue; throw }
+    if ($unsigned) {
+        Write-EbLog ("  서명 없이 배포되는 프로그램: {0} (공식 주소 {1}에서만 받음)" -f $Alt.Label, ([Uri]$url).Host) 'Yellow'
+        return $file
+    }
+    $sig = Get-AuthenticodeSignature -LiteralPath $file
+    $subject = if ($sig.SignerCertificate) { $sig.SignerCertificate.Subject } else { '' }
+    if (-not (Test-EbSignerMatch ([string]$sig.Status) $subject $Alt.Signer)) {
+        Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+        throw ("서명을 확인하지 못함 (상태 {0}, 서명자 '{1}')" -f $sig.Status, $subject)
+    }
+    $cn = [regex]::Match($subject, 'CN=([^,]+)'); $who = if ($cn.Success) { $cn.Groups[1].Value } else { $subject }
+    Write-EbLog ("  서명 확인: {0} - {1}" -f $Alt.Label, $who) 'Green'
+    return $file
+}
+
+# Run one checked installer silently and confirm its uninstall entry appeared.
+# Microsoft Edge as the PDF viewer once ALPDF is gone (sandbox r8: after the ALPDF association
+# was cleared, a .pdf opened in Edge). The machine-wide default of .pdf is set to Edge's ProgID
+# only when it is empty; a user's own choice (UserChoice) is never written: Windows protects it.
+function Set-EbPdfToEdge {
+    $root = @(Get-EbClassRoots)[0]
+    $progs = $root.Base.OpenSubKey($root.Path)
+    $edge = $progs -and ($progs.GetSubKeyNames() -contains 'MSEdgePDF')
+    if (-not $edge) { Write-EbLog '  PDF 보기: Microsoft Edge의 PDF 연결을 찾지 못했습니다. PDF를 처음 열 때 Edge를 고르세요.' 'Yellow'; return }
+    $k = $root.Base.CreateSubKey($root.Path + '\.pdf')
+    $cur = [string]$k.GetValue('')
+    if ([string]::IsNullOrEmpty($cur)) { $k.SetValue('', 'MSEdgePDF'); Write-EbLog '  PDF 보기: Microsoft Edge로 열리게 했습니다.' 'Green' }
+    elseif ($cur -eq 'MSEdgePDF') { Write-EbLog '  PDF 보기: 이미 Microsoft Edge로 열립니다.' 'Green' }
+    else { Write-EbLog ("  PDF 보기: 다른 프로그램({0})으로 연결되어 있어 그대로 둡니다." -f $cur) 'DarkGray' }
+    $k.Close()
+}
+
+function Install-EbAlternative {
+    param($Alt, [string]$File)
+    if ($Alt.Args -eq 'msi') {
+        $p = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\msiexec.exe') -ArgumentList ('/i "{0}" /qn /norestart' -f $File) -PassThru
+    } else {
+        $p = Start-Process -FilePath $File -ArgumentList $Alt.Args -PassThru
+    }
+    $limit = [Math]::Max(600, $TimeoutSec) * 1000
+    if (-not $p.WaitForExit($limit)) { return "시간 초과" }
+    $code = $p.ExitCode
+    if ($code -eq 3010 -or $code -eq 1641) { $script:RebootNeeded = $true; $code = 0 }
+    if ($code -ne 0) { return "종료 코드 $code" }
+    for ($i = 0; $i -lt 15; $i++) {
+        if (Test-EbAltInstalled $Alt @(Get-EbInstalledNames)) { return '' }
+        Start-Sleep -Seconds 2
+    }
+    return '설치 정보가 생기지 않음'
+}
+
+# ---------- progress and cancel (the window shows a bar and a Stop button) ----------
+
+$script:StepDone = 0
+$script:StepTotal = 0
+$script:Cancelled = $false
+
+# One line the window reads to move its progress bar; other callers just see it in the log.
+function Step-EbProgress {
+    param([string]$Text, [switch]$NoCount)
+    if (-not $NoCount) { $script:StepDone++ }
+    if ($script:StepDone -gt $script:StepTotal) { $script:StepTotal = $script:StepDone }
+    # Only the window (which passes -CancelFile) reads these; a console run is not cluttered.
+    if ($CancelFile) { Write-Host ("@@PROGRESS|{0}|{1}|{2}" -f $script:StepDone, $script:StepTotal, $Text) }
+}
+
+# True once the window asked to stop: the item in hand is finished, nothing new is started.
+function Test-EbCancel {
+    if (-not $script:Cancelled -and $CancelFile -and (Test-Path -LiteralPath $CancelFile)) {
+        $script:Cancelled = $true
+        Write-EbLog '중단 요청을 받았습니다. 지금 하던 항목까지만 마칩니다.' 'Yellow'
+    }
+    return $script:Cancelled
+}
+
+# Download in pieces: a stalled connection times out, and a stop request ends it between pieces.
+function Save-EbUrl {
+    param([string]$Url, [string]$File, [string]$Label)
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $req = [Net.HttpWebRequest]::Create($Url)
+    $req.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) egg_cleaner'
+    $req.Timeout = 30000; $req.ReadWriteTimeout = 60000; $req.AllowAutoRedirect = $true
+    $resp = $req.GetResponse()
+    try {
+        $total = $resp.ContentLength
+        $in = $resp.GetResponseStream(); $out = [IO.File]::Create($File)
+        try {
+            $buf = New-Object byte[] 1048576; $got = [long]0; $next = 0
+            while (($n = $in.Read($buf, 0, $buf.Length)) -gt 0) {
+                $out.Write($buf, 0, $n); $got += $n
+                if (Test-EbCancel) { throw '중단됨' }
+                if ($total -gt 0) {
+                    $pct = [int](100 * $got / $total)
+                    if ($pct -ge $next) { Step-EbProgress ("내려받는 중: {0} {1}%" -f $Label, $pct) -NoCount; $next = $pct + 10 }
+                }
+            }
+        } finally { $out.Close(); $in.Close() }
+    } finally { $resp.Close() }
+}
+
 function Get-EbUninstallItems {
     foreach ($root in Get-EbUninstallRoots) {
         if (-not (Test-Path -LiteralPath $root)) { continue }
@@ -147,7 +319,8 @@ function Get-EbUninstallItems {
             }
             $ver = ''
             if ($p.PSObject.Properties['DisplayVersion']) { $ver = [string]$p.DisplayVersion }
-            New-EbItem 'Program' (Resolve-EbProductName $dn) $class $dn $ver $entry.UninstallString $entry
+            $prodKey = if ($class -eq 'Extra') { Resolve-EbExtra $dn $pub } else { Resolve-EbProductName $dn }
+            New-EbItem 'Program' $prodKey $class $dn $ver $entry.UninstallString $entry
         }
     }
 }
@@ -603,7 +776,7 @@ $script:KindKo = @{ Program = '프로그램'; Folder = '폴더'; Service = '서�
                     Startup = '시작 프로그램'; Shortcut = '바로 가기'; Process = '실행 중'
                     Registry = '레지스트리'; Association = '파일 연결' }
 $script:ClassKo = @{ Target = '삭제 대상'; Unlisted = '목록 밖(그대로 둠)'; Protected = '알약 등(그대로 둠)'
-                     Suspect = '의심(AL·알로 시작, 그대로 둠)' }
+                     Suspect = '의심(AL·알로 시작, 그대로 둠)'; Extra = '함께 정리(고르면 제거 창)' }
 
 function Show-EbItems {
     param($Items, [string]$Title)
@@ -652,6 +825,7 @@ if ($Mode -eq 'Remove' -and -not (Test-EbAdmin)) {
     if ($SelectFile) { $a += @('-SelectFile', (ConvertTo-EbQuotedArg $SelectFile)) }
     if ($Interactive) { $a += '-Interactive' }
     if ($NoLeftovers) { $a += '-NoLeftovers' }
+    if ($Install.Count -gt 0) { $a += @('-Install', (ConvertTo-EbQuotedArg ($Install -join ','))) }
     try {
         $p = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList ($a -join ' ') -Verb RunAs -PassThru -ErrorAction Stop
         $p.WaitForExit()
@@ -739,8 +913,10 @@ if ($Mode -eq 'List') {
         $av = ($i.Kind -eq 'Program' -and (Test-EbAntivirusName ([string]$i.Name)))
         $use = ''
         if ($i.Class -eq 'Target' -or $av) { $use = Get-EbInstitutionUse ([string]$i.Product) $av }
+        if ($i.Class -eq 'Extra') { $use = (@(Get-EbExtras | Where-Object { $_.Key -eq $i.Product }) + @([pscustomobject]@{ Use = '' }))[0].Use }
         $label = ''
-        if ($i.Product) { $label = (Get-EbCatalog | Where-Object { $_.Key -eq $i.Product } | Select-Object -First 1).Label }
+        if ($i.Product -and $i.Class -eq 'Extra') { $label = (@(Get-EbExtras | Where-Object { $_.Key -eq $i.Product }) + @([pscustomobject]@{ Label = '' }))[0].Label }
+        elseif ($i.Product) { $label = (@(Get-EbCatalog | Where-Object { $_.Key -eq $i.Product }) + @([pscustomobject]@{ Label = '' }))[0].Label }
         $objs += [pscustomobject]@{ Id = $n; Kind = $i.Kind; Product = [string]$i.Product; ProductLabel = [string]$label
                                     Class = $i.Class; Name = [string]$i.Name; Version = [string]$i.Version
                                     Publisher = $pub; Location = [string]$i.Location; KeyPath = $kp; CanUninstall = $can
@@ -748,6 +924,20 @@ if ($Mode -eq 'List') {
                                     Antivirus = $av; OpenOnly = ($i.Kind -eq 'Program' -and (Test-EbOpenOnly $i))
                                     SharedFree = ($i.Product -eq 'ALToolsShared' -and $sharedFree); InstitutionUse = $use
                                     InstallDate = [string]$date[0]; InstallDateFrom = [string]$date[1]; State = $state }
+    }
+    # The alternatives the window offers, with whether each is already installed.
+    $names = @(Get-EbInstalledNames)
+    foreach ($a in @(Get-EbAlternatives)) {
+        $n++
+        $altHost = ''
+        if ($a.Source -ne 'Builtin' -and $a.Source -ne 'Guide') { $altHost = ([Uri]$a.Page).Host }
+        $objs += [pscustomobject]@{ Id = $n; Kind = 'Alternative'; Product = [string]$a.For; ProductLabel = ''
+                                    Class = 'Alternative'; Name = [string]$a.Label; Version = ''; Publisher = ''
+                                    Location = [string]$a.Page; KeyPath = [string]$a.Key; CanUninstall = $false
+                                    FreeForBusiness = ($a.Use -eq 'Free'); Antivirus = $false; OpenOnly = $false; SharedFree = $false
+                                    InstitutionUse = [string]$a.Use; InstallDate = ''; InstallDateFrom = ''
+                                    State = $(if (Test-EbAltInstalled $a $names) { 'Installed' } else { '' })
+                                    Purpose = [string]$a.Purpose; Note = [string]$a.Note; SizeMB = [int]$a.SizeMB; Host = $altHost }
     }
     $json = ConvertTo-Json -InputObject @($objs) -Depth 3
     if ($JsonOut) { [IO.File]::WriteAllText($JsonOut, $json, (New-Object Text.UTF8Encoding $false)) } else { $json }
@@ -764,6 +954,7 @@ if ($SelectFile) {
         $t = $line.Trim()
         if ($t.StartsWith('P:')) { $selProducts += $t.Substring(2) }
         elseif ($t.StartsWith('K:')) { $selKeys += $t.Substring(2) }
+        elseif ($t.StartsWith('A:')) { $Install += $t.Substring(2) }
     }
 } else {
     $selProducts = @($before | Where-Object { $_.Class -eq 'Target' -and $_.Product -and $_.Product -ne 'ALToolsShared' } |
@@ -777,6 +968,15 @@ $uiItems = @($before | Where-Object { $_.Kind -eq 'Program' -and ($selKeys -cont
 $avItems = @($uiItems | Where-Object { Test-EbOpenOnly $_ })
 $avFailed = 0
 $uiItems = @($uiItems | Where-Object { $avItems -notcontains $_ })
+# Alternatives to install afterwards: catalog keys only, never an address from outside.
+$altCatalog = @(Get-EbAlternatives)
+$alts = @()
+foreach ($k in @($Install | ForEach-Object { ([string]$_).Split(',') } | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Select-Object -Unique)) {
+    $a = @($altCatalog | Where-Object { $_.Key -eq $k })
+    if ($a.Count -eq 0) { Write-EbLog ("  알 수 없는 대안 프로그램 이름: {0}" -f $k) 'Yellow'; continue }
+    $alts += $a[0]
+}
+$altFailed = @()
 
 if ($Mode -eq 'Scan') {
     foreach ($i in @($before | Where-Object { $_.Class -eq 'Target' -and $_.Kind -ne 'Process' -and $_.Product -ne 'ALToolsShared' })) {
@@ -805,7 +1005,7 @@ if (-not $SelectFile -and $targets.Count -eq 0 -and $uiItems.Count -eq 0 -and @(
     if ($targets.Count -gt 0) { $selProducts += 'ALToolsShared' }
 }
 if ($SelectFile -and $selProducts -contains 'ALToolsShared') { $targets += $sharedAll }
-if ($targets.Count -eq 0 -and $uiItems.Count -eq 0 -and $avItems.Count -eq 0) {
+if ($targets.Count -eq 0 -and $uiItems.Count -eq 0 -and $avItems.Count -eq 0 -and $alts.Count -eq 0) {
     Write-EbLog '삭제할 알툴즈 프로그램이 없습니다.' 'Green'
     Add-EbRow 'Summary' (New-EbItem '' '' '' '' '' '' $null) 'Remove' 'clean'
     Save-EbCsv
@@ -816,6 +1016,41 @@ if (-not $Yes) {
     if ($ans -notmatch '^(y|yes|ㅛ|예|네)$') { Write-EbLog '취소했습니다.' 'Yellow'; Save-EbCsv; Exit-Eb 1 }
 }
 
+# Alternatives are fetched and checked before anything is removed: a dead network or a bad
+# signature stops the run while the PC is still as it was.
+$altFiles = @{}
+$altSkip = @()
+$altDir = ''
+$script:StepTotal = 2 * @($alts | Where-Object { $_.Source -ne 'Builtin' -and $_.Source -ne 'Guide' }).Count + @($alts | Where-Object { $_.Source -eq 'Builtin' -or $_.Source -eq 'Guide' }).Count +
+                    @($targets | Where-Object { $_.Kind -eq 'Program' }).Count + $uiItems.Count + $avItems.Count + 1
+Step-EbProgress '준비' -NoCount
+if ($alts.Count -gt 0) {
+    Write-EbLog '0) 대안 프로그램 내려받기와 서명 확인' 'Cyan'
+    $names = @(Get-EbInstalledNames)
+    $altDir = Join-Path $env:TEMP ('egg_cleaner_alt_' + [Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Force -Path $altDir | Out-Null
+    foreach ($a in $alts) {
+        if (Test-EbCancel) { break }
+        if ($a.Source -eq 'Builtin' -or $a.Source -eq 'Guide') { continue }
+        Step-EbProgress ("내려받기: {0}" -f $a.Label)
+        if (Test-EbAltInstalled $a $names) { Write-EbLog ("  이미 설치됨: {0}" -f $a.Label) 'DarkGray'; $altSkip += $a.Key; continue }
+        if (-not [Environment]::Is64BitOperatingSystem) { Write-EbLog ("  64비트 Windows가 아니라 건너뜀: {0}" -f $a.Label) 'Yellow'; $altFailed += $a.Label; continue }
+        try { $altFiles[$a.Key] = Get-EbAltInstaller $a $altDir }
+        catch {
+            Write-EbLog ("  {0}: {1}. 공식 페이지에서 직접 받으세요: {2}" -f $a.Label, $_.Exception.Message, $a.Page) 'Red'
+            Add-EbRow 'Remove' (New-EbItem 'Alternative' $a.For 'Alternative' $a.Label '' $a.Page $null) 'Download' 'Failed' $_.Exception.Message
+            $altFailed += $a.Label
+        }
+    }
+    if ($altFailed.Count -gt 0 -or $script:Cancelled) {
+        Remove-Item -LiteralPath $altDir -Recurse -Force -ErrorAction SilentlyContinue
+        if ($script:Cancelled) { Write-EbLog '중단했습니다. 아무것도 지우지 않았습니다.' 'Yellow'; Save-EbCsv; Exit-Eb 1 }
+        Write-EbLog ("대안 프로그램을 준비하지 못해 아무것도 지우지 않았습니다: {0}. 그 항목을 빼고 다시 실행하세요." -f ($altFailed -join ', ')) 'Red'
+        Save-EbCsv
+        Exit-Eb 1
+    }
+}
+
 Write-EbLog '1) 실행 중인 알툴즈 끝내기' 'Cyan'
 # Shared helper processes are stopped only when the shared parts go too.
 $othersBefore = @(Get-EbOthers $before | Where-Object { -not ($_.Class -eq 'Target' -and ($selProducts -contains $_.Product)) })
@@ -824,8 +1059,17 @@ if ($othersBefore.Count -gt 0) { $stopFirst = @($selProducts | Where-Object { $_
 Stop-EbProcesses -Only $stopFirst
 
 Write-EbLog '2) 프로그램 삭제' 'Cyan'
-foreach ($i in @($targets | Where-Object { $_.Kind -eq 'Program' })) { Remove-EbProgram $i }
-foreach ($i in $uiItems) { Invoke-EbUiUninstall $i }
+foreach ($i in @($targets | Where-Object { $_.Kind -eq 'Program' })) {
+    if (Test-EbCancel) { break }
+    Step-EbProgress ("삭제: {0}" -f $i.Name)
+    Remove-EbProgram $i
+}
+foreach ($i in $uiItems) {
+    if (Test-EbCancel) { break }
+    Step-EbProgress ("제거 창: {0}" -f $i.Name)
+    Invoke-EbUiUninstall $i
+}
+if ($script:Cancelled) { Write-EbLog '  아직 시작하지 않은 프로그램은 그대로 둡니다. 이미 지운 것의 남은 파일만 정리합니다.' 'Yellow' }
 
 # A product whose uninstaller failed keeps all its files, so that a retry
 # (for example with -Interactive) still finds its uninstaller.
@@ -834,13 +1078,14 @@ $failed = @(Get-EbUninstallItems | Where-Object { $_.Class -eq 'Target' -and $_.
 
 if (-not $NoLeftovers) {
     Write-EbLog '3) 남은 서비스, 예약 작업, 시작 프로그램, 바로 가기, 폴더 지우기' 'Cyan'
+    Step-EbProgress '남은 파일 정리'
     $order = @{ Service = 1; Task = 2; Startup = 3; Shortcut = 4; Folder = 5; Registry = 6; Association = 7 }
     $now = @(Get-EbAll)
     # When every ALTools product found is being removed, products whose traces only
     # appear during the uninstalls (an updater's settings key, say) go with them.
     $beforeProducts = @($before | Where-Object { $_.Class -eq 'Target' -and $_.Product -and $_.Product -ne 'ALToolsShared' } |
                         ForEach-Object { $_.Product } | Select-Object -Unique)
-    $allPicked = @($beforeProducts | Where-Object { -not ($selProducts -contains $_) }).Count -eq 0
+    $allPicked = (-not $script:Cancelled) -and @($beforeProducts | Where-Object { -not ($selProducts -contains $_) }).Count -eq 0
     if ($allPicked) {
         $selProducts += @($now | Where-Object { $_.Class -eq 'Target' -and $_.Product -and $_.Product -ne 'ALToolsShared' -and
                                                 -not ($selProducts -contains $_.Product) } | ForEach-Object { $_.Product } | Select-Object -Unique)
@@ -869,8 +1114,29 @@ if (-not $NoLeftovers) {
     Remove-EbEmptyRoots (@(Get-EbOthers @(Get-EbAll)).Count -eq 0)
 }
 
-if ($avItems.Count -gt 0) {
-    Write-EbLog '4) 알약 등 제거 창 열기 (마무리는 사용자가 합니다)' 'Cyan'
+if ($alts.Count -gt 0 -and -not $script:Cancelled) {
+    Write-EbLog '4) 대안 프로그램 설치' 'Cyan'
+    foreach ($a in $alts) {
+        if (Test-EbCancel) { break }
+        Step-EbProgress ("설치: {0}" -f $a.Label)
+        if ($altSkip -contains $a.Key) { continue }
+        if ($a.Source -eq 'Guide') { Write-EbLog ("  {0}: 설치할 것이 없습니다. 안내: {1}" -f $a.Label, $a.Page); continue }
+        if ($a.Key -eq 'Edge') {
+            if (Test-EbAltInstalled $a @()) { Set-EbPdfToEdge } else { Write-EbLog '  Microsoft Edge가 없습니다. PDF 보기 프로그램을 따로 설치하세요.' 'Yellow' }
+            continue
+        }
+        $why = Install-EbAlternative $a $altFiles[$a.Key]
+        $item = New-EbItem 'Alternative' $a.For 'Alternative' $a.Label '' $a.Page $null
+        if ($why) { Write-EbLog ("  설치 실패: {0} ({1})" -f $a.Label, $why) 'Red'; Add-EbRow 'Remove' $item 'Install' 'Failed' $why; $altFailed += $a.Label }
+        else { Write-EbLog ("  설치 완료: {0}" -f $a.Label) 'Green'; Add-EbRow 'Remove' $item 'Install' 'OK' }
+    }
+    Remove-Item -LiteralPath $altDir -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+if ($alts.Count -gt 0 -and $script:Cancelled -and $altDir) { Remove-Item -LiteralPath $altDir -Recurse -Force -ErrorAction SilentlyContinue }
+if ($avItems.Count -gt 0 -and -not (Test-EbCancel)) {
+    Write-EbLog '5) 알약 등 제거 창 열기 (마무리는 사용자가 합니다)' 'Cyan'
+    Step-EbProgress '알약 등 제거 창'
     foreach ($i in $avItems) { if (-not (Open-EbUiUninstall $i)) { $avFailed++ } }
 }
 
@@ -885,13 +1151,18 @@ $uiLeft = @($final | Where-Object { $_.Kind -eq 'Program' -and ($selKeys -contai
 $after += $uiLeft
 Show-EbItems $after '삭제 후 남은 선택 항목:'
 $status = 'clean'
-if ($after.Count -gt 0 -or $avFailed -gt 0) { $status = 'remaining' } elseif ($script:RebootNeeded) { $status = 'reboot' }
+if ($after.Count -gt 0 -or $avFailed -gt 0 -or $altFailed.Count -gt 0) { $status = 'remaining' }
+if ($script:Cancelled) { $status = 'cancelled' } elseif ($script:RebootNeeded) { $status = 'reboot' }
 Add-EbRow 'Summary' (New-EbItem '' '' '' '' '' '' $null) 'Remove' $status ("remaining={0}" -f $after.Count)
 Save-EbCsv
 
+Step-EbProgress '끝' -NoCount
+if ($script:Cancelled) { Write-EbLog '중단했습니다. 지운 것과 남은 것은 위의 목록과 같습니다.' 'Yellow'; Exit-Eb 1 }
 if ($after.Count -gt 0) { Write-EbLog '일부가 남았습니다. 재부팅 후 다시 실행하거나 -Interactive 로 시도하세요.' 'Red'; Exit-Eb 1 }
 if ($avFailed -gt 0) { Write-EbLog '알약 등의 제거 창을 열지 못했습니다. 설정 > 앱 > 설치된 앱에서 직접 제거하세요.' 'Red'; Exit-Eb 1 }
+if ($altFailed.Count -gt 0) { Write-EbLog ("대안 프로그램 설치에 실패했습니다: {0}. 공식 페이지에서 직접 설치하세요." -f ($altFailed -join ', ')) 'Red'; Exit-Eb 1 }
 if ($script:RebootNeeded) { Write-EbLog '완료. 사용 중이던 파일 정리를 위해 재부팅하세요.' 'Yellow'; Exit-Eb 3010 }
 if ($avItems.Count -gt 0) { Write-EbLog '완료. 알약 등은 열린 제거 창에서 직접 마치세요.' 'Green'; Exit-Eb 0 }
+if ($alts.Count -gt 0) { Write-EbLog '완료. 고른 항목을 지우고 대안 프로그램을 설치했습니다.' 'Green'; Exit-Eb 0 }
 Write-EbLog '완료. 선택한 항목을 모두 지웠습니다.' 'Green'
 Exit-Eb 0

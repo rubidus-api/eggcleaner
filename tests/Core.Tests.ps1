@@ -168,6 +168,44 @@ $res += [pscustomobject]@{ RunId = 'r3'; Time = '2026-11-27T12:00:00'; Label = '
 Eq 'merge blank location' (Get-EbInventoryDone '알집' '' $res) ''
 Eq 'merge space location' (Get-EbInventoryDone '알집' '  ' $res) ''
 
+# Alternatives (owner's list 2026-11-28).
+$alts = @(Get-EbAlternatives)
+Eq 'alt keys unique' (@($alts | ForEach-Object { $_.Key } | Select-Object -Unique).Count -eq $alts.Count) 'True'
+Eq 'alt no KingTools' (@($alts | Where-Object { $_.Label -match '킹|King' }).Count) '0'
+Eq 'alt every product' (@('ALZip','ALSee','ALSong','ALPDF','ALCapture' | Where-Object { $p = $_; @($alts | Where-Object { $_.For -eq $p }).Count -eq 0 }).Count) '0'
+Eq 'alt https pages' (@($alts | Where-Object { -not (Test-EbHttpsUrl $_.Page) }).Count) '0'
+Eq 'alt unsigned have hosts' (@($alts | Where-Object { $_.Source -ne 'Builtin' -and $_.Source -ne 'Guide' -and -not $_.Signer -and -not ($_.PSObject.Properties['Hosts'] -and $_.Hosts) }).Count) '0'
+Eq 'alt free for institutions' (@($alts | Where-Object { $_.Use -ne 'Free' }).Count) '0'
+Eq 'tag version'      (Get-EbTagVersion 'v1.3.328') '1.3.328'
+Eq 'tag plain'        (Get-EbTagVersion '26.06') '26.06'
+Eq 'tag none'         (Get-EbTagVersion 'latest') ''
+Eq 'asset 7z'         (Format-EbAssetName '7z{1}-x64.exe' '26.06') '7z2606-x64.exe'
+Eq 'asset naps2'      (Format-EbAssetName 'naps2-{0}-win-x64.msi' '8.6.1') 'naps2-8.6.1-win-x64.msi'
+Eq 'https ok'         (Test-EbHttpsUrl 'https://www.7-zip.org/a/x.exe') 'True'
+Eq 'http refused'     (Test-EbHttpsUrl 'http://www.7-zip.org/a/x.exe') 'False'
+Eq 'file refused'     (Test-EbHttpsUrl 'file:///C:/x.exe') 'False'
+Eq 'official host'    (Test-EbOfficialUrl 'https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.exe' 'github.com') 'True'
+Eq 'other host'       (Test-EbOfficialUrl 'https://evil.example/7z.exe' 'github.com') 'False'
+Eq 'lookalike host'   (Test-EbOfficialUrl 'https://github.com.evil.example/x.exe' 'github.com') 'False'
+Eq 'no hosts'         (Test-EbOfficialUrl 'https://github.com/x.exe' '') 'False'
+# The signer check against real signatures: a Microsoft-signed file, then an unsigned one.
+$ms = Get-AuthenticodeSignature (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe')
+$msSubject = if ($ms.SignerCertificate) { $ms.SignerCertificate.Subject } else { '' }
+Eq 'signer microsoft'  (Test-EbSignerMatch ([string]$ms.Status) $msSubject 'Microsoft') 'True'
+Eq 'signer wrong name' (Test-EbSignerMatch ([string]$ms.Status) $msSubject 'Bandisoft International') 'False'
+Eq 'signer empty pat'  (Test-EbSignerMatch ([string]$ms.Status) $msSubject '') 'False'
+$unsignedFile = Join-Path $env:TEMP ('egg_unsigned_' + [Guid]::NewGuid().ToString('N') + '.cmd')
+[IO.File]::WriteAllText($unsignedFile, "@echo off`r`n", [Text.Encoding]::ASCII)
+$us = Get-AuthenticodeSignature $unsignedFile
+Eq 'signer unsigned'   (Test-EbSignerMatch ([string]$us.Status) '' 'Microsoft') 'False'
+Remove-Item $unsignedFile -Force
+
+# Programs cleaned up together (GOM Player).
+Eq 'extra gom'        (Get-EbEntryClass 'GOM Player' 'GOM & Company') 'Extra'
+Eq 'extra gom ko'     (Get-EbEntryClass '곰플레이어' '') 'Extra'
+Eq 'extra gom key'    (Resolve-EbExtra '곰플레이어' 'Gretech Corp.') 'GOMPlayer'
+Eq 'extra foreign'    (Get-EbEntryClass 'GOM Player' 'Other Corp') 'Ignore'
+
 # Review 2026-11-28.
 Eq 'update unanchored'  (Resolve-EbProductName 'Digital Tools Update') ''
 Eq 'update anchored'    (Resolve-EbProductName '알툴즈 업데이트') 'ALToolsUpdate'
