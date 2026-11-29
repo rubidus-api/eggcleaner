@@ -1,4 +1,4 @@
-**한국어** | [English](README.en.md) — **알닦이 (egg_cleaner) v0.5.2** — [EXE](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.2/EggCleaner.exe) · [캡처 도구 안내(PDF)](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.2/windows-capture-guide-ko.pdf) · [Pages](https://rubidus-api.github.io/egg_cleaner/)
+**한국어** | [English](README.en.md) — **알닦이 (egg_cleaner) v0.5.2** — [Pages](https://rubidus-api.github.io/egg_cleaner/) — [EXE](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.2/EggCleaner.exe) · [캡처 도구 안내(PDF)](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.2/windows-capture-guide-ko.pdf)
 
 # 알닦이 (egg_cleaner)
 
@@ -59,8 +59,6 @@
 - 창, 안내, 진행 기록을 영어로도 볼 수 있습니다(**KO** / **EN**). 고른 언어는 다음에도 그대로 열립니다(이 값 하나만 `HKCU\Software\egg_cleaner`의 `Lang`에 저장합니다).
 - 창 없이 쓰는 `scan.bat`(찾기만 함), `remove.bat`(정리)도 있습니다.
 
-자세한 설명은 [사용 안내](docs/guide.ko.md)에 있습니다.
-
 ## 하지 않는 것
 
 - 라이선스가 있는지 확인하지 못하므로, 이스트소프트 제품 말고는 저절로 체크하지 않습니다.
@@ -71,7 +69,7 @@
 
 ## 상태
 
-초기 판(0.5.2)입니다. Windows 11 가상 머신의 Windows 샌드박스에서 시험했습니다(2026-11-27~28).
+초기 판(0.5.3)입니다. Windows 11 가상 머신의 Windows 샌드박스에서 시험했습니다(2026-11-27~28).
 
 - 알툴즈 공식 설치 파일(옛 판과 최신 판)과 알약 3.0: 설치하고 정리한 뒤 흔적이 남지 않음을 확인했습니다.
 - 추천 프로그램: 모두 설치해 보았고, NAPS2 옛 판(7.4.3)이 새 판으로 업데이트되고 최신 반디집은 건너뜀을 확인했습니다.
@@ -81,9 +79,15 @@
 
 표준 사용자 계정에서 뜨는 관리자 권한 창과, 다른 백신 프로그램이 이 실행 파일을 어떻게 다루는지는 아직 시험하지 못했습니다. 서명하지 않은 실행 파일이라 "Windows의 PC 보호" 창이 뜰 수 있습니다.
 
+## 문서
+
+- [홈페이지](https://rubidus-api.github.io/egg_cleaner/)
+- [사용 설명서(웹판)](https://rubidus-api.github.io/egg_cleaner/ko/)
+- 사용 설명서 PDF와 웹판 묶음(ZIP)은 [릴리스](https://github.com/rubidus-api/egg_cleaner/releases/latest)에 있습니다.
+
 ## 빌드
 
-Windows에서 `build.bat`을 실행하면 `dist\EggCleaner.exe`가 생깁니다. Windows에 들어 있는 .NET Framework 컴파일러를 쓰므로 따로 설치할 것은 없습니다. 시험 방법은 [사용 안내](docs/guide.ko.md#시험)에 있습니다.
+Windows에서 `build.bat`을 실행하면 `dist\EggCleaner.exe`가 생깁니다. Windows에 들어 있는 .NET Framework 컴파일러를 쓰므로 따로 설치할 것은 없습니다. 시험 방법은 [사용 설명서](https://rubidus-api.github.io/egg_cleaner/ko/reference-tests.html)에 있습니다.
 
 ## 라이선스
 

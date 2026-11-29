@@ -23,8 +23,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("egg_cleaner (알닦이)")]
 [assembly: AssemblyDescription("Finds and removes programs that companies, public institutions and schools must not use without a licence, and installs free ones")]
 [assembly: AssemblyProduct("egg_cleaner")]
-[assembly: AssemblyVersion("0.5.2.0")]
-[assembly: AssemblyFileVersion("0.5.2.0")]
+[assembly: AssemblyVersion("0.5.3.0")]
+[assembly: AssemblyFileVersion("0.5.3.0")]
 
 // The window's language: Korean (default) or English (the KO / EN switch at the top right).
 static class L

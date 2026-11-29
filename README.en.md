@@ -1,4 +1,4 @@
-[한국어](README.md) | **English** — **알닦이 (egg_cleaner) v0.5.2** — [EXE](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.2/EggCleaner.exe) · [캡처 도구 안내(PDF)](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.2/windows-capture-guide-ko.pdf) · [Pages](https://rubidus-api.github.io/egg_cleaner/)
+[한국어](README.md) | **English** — **알닦이 (egg_cleaner) v0.5.2** — [Pages](https://rubidus-api.github.io/egg_cleaner/) — [EXE](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.2/EggCleaner.exe) · [캡처 도구 안내(PDF)](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.2/windows-capture-guide-ko.pdf)
 
 # egg_cleaner (알닦이)
 
@@ -58,8 +58,6 @@ All are free for companies and institutions too. The latest version is downloade
 - The window, its advice and its progress log come in Korean and English (**KO** / **EN**); the choice is kept for the next start (this one value, `Lang` under `HKCU\Software\egg_cleaner`, is all it stores).
 - `scan.bat` (find only) and `remove.bat` (clean up) work without the window.
 
-The full manual is in [docs/guide.en.md](docs/guide.en.md).
-
 ## What it does not do
 
 - It cannot see licences, so nothing but ESTsoft products is checked by default.
@@ -70,7 +68,7 @@ The full manual is in [docs/guide.en.md](docs/guide.en.md).
 
 ## Status
 
-Early version (0.5.2). Tested in Windows Sandbox on a Windows 11 virtual machine (2026-11-27 to 28).
+Early version (0.5.3). Tested in Windows Sandbox on a Windows 11 virtual machine (2026-11-27 to 28).
 
 - Official ALTools installers (old and current versions) and ALYac 3.0: installed, cleaned up, no trace left.
 - Recommended programs: each installed; an old NAPS2 (7.4.3) updated, a current Bandizip skipped.
@@ -80,9 +78,15 @@ Early version (0.5.2). Tested in Windows Sandbox on a Windows 11 virtual machine
 
 The administrator prompt under a standard user account and how other antivirus programs treat the exe have not been tested. The exe is not signed, so "Windows protected your PC" may appear.
 
+## Documents
+
+- [Home page](https://rubidus-api.github.io/egg_cleaner/en.html)
+- [User manual (web edition)](https://rubidus-api.github.io/egg_cleaner/en/)
+- The user manual as PDF and the web edition as a ZIP are on the [release page](https://github.com/rubidus-api/egg_cleaner/releases/latest).
+
 ## Build
 
-Run `build.bat` on Windows to get `dist\EggCleaner.exe`. It uses the .NET Framework compiler that comes with Windows, so nothing needs installing. Testing is described in the [manual](docs/guide.en.md#testing).
+Run `build.bat` on Windows to get `dist\EggCleaner.exe`. It uses the .NET Framework compiler that comes with Windows, so nothing needs installing. Testing is described in the [user manual](https://rubidus-api.github.io/egg_cleaner/en/reference-tests.html).
 
 ## Licence
 

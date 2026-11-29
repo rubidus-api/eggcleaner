@@ -6,6 +6,18 @@ This project follows Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-11-29
+
+### Added
+
+- User manual in Korean and English: a web edition with Back, Prev, TOC and Next, a detailed table of contents, heading search and reading settings on every page, and a PDF and a ZIP per language as release files.
+- Home page: a screenshot of a real removal.
+
+### Changed
+
+- The user guide (`docs/`) moved into the manual; its published address leads there. The README pages are gone from the site; the README is in the repository.
+- README: a Documents section; the Pages link comes right after the version.
+
 ## [0.5.2] - 2026-11-29
 
 ### Fixed
