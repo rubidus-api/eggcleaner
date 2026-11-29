@@ -1,4 +1,4 @@
-**한국어** | [English](README.en.md) — **알닦이 (egg_cleaner) v0.5.2** — [Pages](https://rubidus-api.github.io/egg_cleaner/) — [EXE](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.2/EggCleaner.exe) · [캡처 도구 안내(PDF)](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.2/windows-capture-guide-ko.pdf)
+**한국어** | [English](README.en.md) — **알닦이 (egg_cleaner) v0.5.3** — [Pages](https://rubidus-api.github.io/egg_cleaner/) — [EXE](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.3/EggCleaner.exe) · [캡처 도구 안내(PDF)](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.3/windows-capture-guide-ko.pdf) · [ZIP(en)](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.3/egg_cleaner-manual-0.5.3-en-html.zip) · [ZIP(ko)](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.3/egg_cleaner-manual-0.5.3-ko-html.zip) · [PDF(en)](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.3/egg_cleaner-manual-0.5.3-en.pdf) · [PDF(ko)](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.3/egg_cleaner-manual-0.5.3-ko.pdf)
 
 # 알닦이 (egg_cleaner)
 
