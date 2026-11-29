@@ -6,6 +6,10 @@ This project follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Fixed
+
+- Pages home page: the settings of the menu (text width, layout, theme) work; the PDF button that led nowhere is gone; the version is shown; the page carries its own web fonts; "Fit the window" widens the page.
+
 ## [0.5.1] - 2026-11-29
 
 ### Added
