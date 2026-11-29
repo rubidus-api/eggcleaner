@@ -6,6 +6,22 @@ This project follows Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-11-29
+
+### Added
+
+- Microsoft Office (Microsoft 365 included) as paid software: the note asks to check the licence; Select all leaves it out.
+- Polaris Office: its licence says nothing on use at organisations, so it needs checking.
+
+### Changed
+
+- VirtualBox Extension Pack: a licence is needed at schools too (owner).
+- Pages: the home page follows the workspace order for project home pages (what it is, links, background, features with screenshots, notes, licence and contact) in Korean and English; it replaces the language-choice page.
+
+### Fixed
+
+- README and home page: no longer say every installer's signature is checked; 7-Zip, PDFCraft and ImageGlass are unsigned.
+
 ## [0.5.0] - 2026-11-29
 
 ### Added

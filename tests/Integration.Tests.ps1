@@ -196,7 +196,7 @@ try {
     Ok 'list: GOM Player listed to clean up together, licence needed' (@($list | Where-Object { $_.Name -eq '곰플레이어' -and $_.Class -eq 'Extra' -and $_.InstitutionUse -eq 'Licensed' -and $_.CanUninstall }).Count -eq 1)
     Ok 'list: alternatives offered' (@($list | Where-Object { $_.Kind -eq 'Alternative' -and $_.KeyPath -eq 'Bandizip' -and $_.Purpose -eq '압축' -and $_.Host -eq 'www.bandisoft.com' }).Count -eq 1)
     Ok 'list: suspect has no institution use' (@($list | Where-Object { $_.Name -eq 'ALFake Tool' -and $_.InstitutionUse -eq '' -and $_.State -eq 'Installed' }).Count -eq 1)
-    Ok 'list: VirtualBox Extension Pack found, licence needed at companies, not removable' (@($list | Where-Object { $_.Product -eq 'VBoxExtPack' -and $_.Class -eq 'Extra' -and $_.Name -eq 'Oracle VirtualBox Extension Pack' -and $_.Version -eq '7.0.10' -and -not $_.CanUninstall -and $_.UseCompany -eq 'Licensed' -and $_.UseSchool -eq 'Check' -and $_.InstallDateFrom -eq 'folder' }).Count -eq 1)
+    Ok 'list: VirtualBox Extension Pack found, licence needed at companies, not removable' (@($list | Where-Object { $_.Product -eq 'VBoxExtPack' -and $_.Class -eq 'Extra' -and $_.Name -eq 'Oracle VirtualBox Extension Pack' -and $_.Version -eq '7.0.10' -and -not $_.CanUninstall -and $_.UseCompany -eq 'Licensed' -and $_.UseSchool -eq 'Licensed' -and $_.InstallDateFrom -eq 'folder' }).Count -eq 1)
     Ok 'list wrote no log' (-not (Test-Path $logs) -or @(Get-ChildItem $logs).Count -eq 0)
 
     # A stop request before anything starts: nothing is removed, exit 1.

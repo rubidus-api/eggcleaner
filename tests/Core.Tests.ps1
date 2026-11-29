@@ -326,7 +326,22 @@ Eq 'vbox ext pack'      (Resolve-EbExtra 'Oracle VirtualBox Extension Pack' 'Ora
 $vb = @(Get-EbExtras | Where-Object { $_.Key -eq 'VBoxExtPack' })[0]
 Eq 'vbox company'       (Get-EbExtraUse $vb 'Company') 'Licensed'
 Eq 'vbox government'    (Get-EbExtraUse $vb 'Government') 'Licensed'
-Eq 'vbox school check'  (Get-EbExtraUse $vb 'School') 'Check'
+Eq 'vbox school'        (Get-EbExtraUse $vb 'School') 'Licensed'
+Eq 'office pro plus'    (Resolve-EbExtra 'Microsoft Office Professional Plus 2019 - ko-kr' 'Microsoft Corporation') 'MSOffice'
+Eq 'office ltsc'        (Resolve-EbExtra 'Microsoft Office LTSC Professional Plus 2021 - ko-kr' 'Microsoft Corporation') 'MSOffice'
+Eq 'office home'        (Resolve-EbExtra 'Microsoft Office Home and Business 2021 - ko-kr' 'Microsoft Corporation') 'MSOffice'
+Eq 'm365 apps'          (Resolve-EbExtra 'Microsoft 365 Apps for enterprise - ko-kr' 'Microsoft Corporation') 'MSOffice'
+Eq 'm365 consumer'      (Resolve-EbExtra 'Microsoft 365 - ko-kr' 'Microsoft Corporation') 'MSOffice'
+Eq 'office proofing'    (Resolve-EbExtra 'Microsoft Office Proofing Tools 2016 - Korean' 'Microsoft Corporation') $null
+Eq 'office c2r'         (Resolve-EbExtra 'Office 16 Click-to-Run Extensibility Component' 'Microsoft Corporation') $null
+Eq 'office ade'         (Resolve-EbExtra 'Microsoft Access database engine 2016 (Korean)' 'Microsoft Corporation') $null
+Eq 'onenote free'       (Resolve-EbExtra 'Microsoft OneNote - ko-kr' 'Microsoft Corporation') $null
+Eq 'office not others'  (Resolve-EbExtra 'Microsoft Office Professional Plus 2019' 'Somebody Else') $null
+Eq 'polaris office'     (Resolve-EbExtra 'Polaris Office' 'Polaris Office Corp.') 'PolarisOffice'
+Eq 'polaris korean'     (Resolve-EbExtra '폴라리스 오피스' 'Polaris Office Corp.') 'PolarisOffice'
+Eq 'polaris business'   (Resolve-EbExtra 'Polaris Office Business' 'Polaris Office Corp.') $null
+Eq 'polaris check'      (Get-EbExtraUse (@(Get-EbExtras | Where-Object { $_.Key -eq 'PolarisOffice' })[0]) 'Company') 'Check'
+Eq 'office paid'        (Get-EbExtraUse (@(Get-EbExtras | Where-Object { $_.Key -eq 'MSOffice' })[0]) 'School') 'Paid'
 Eq 'bandizip untouched' (Resolve-EbExtra 'Bandizip' 'Bandisoft.com') $null
 Eq 'docker gov licence' (Get-EbExtraUse (@(Get-EbExtras | Where-Object { $_.Key -eq 'DockerDesktop' })[0]) 'Government') 'Licensed'
 Eq 'docker company chk' (Get-EbExtraUse (@(Get-EbExtras | Where-Object { $_.Key -eq 'DockerDesktop' })[0]) 'Company') 'Check'

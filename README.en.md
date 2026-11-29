@@ -31,17 +31,17 @@ Get `EggCleaner.exe` from the [releases page](https://github.com/rubidus-api/egg
 | ESTsoft | ALZip, ALSee, ALPDF, ALCapture, ALSong, ALDrive, ALMind and other ALTools | automatic, leftovers cleaned |
 | ESTsecurity | ALYac | its uninstaller is only opened |
 | Free editions for personal use | IrfanView, XnView, FastStone Image Viewer, PicPick, oCam, TeamViewer, AnyDesk, Bandicam, BandiView, WinRAR, EditPlus, CCleaner, GOM Player, Xshell, Xftp, Oracle Java 8 (April 2019 and later updates) and JDK 11 | TeamViewer, Bandicam, WinRAR and XnView automatic; the others through their uninstaller window |
-| VirtualBox Extension Pack | Oracle VirtualBox Extension Pack (VirtualBox itself is GPL, free for anyone, and not reviewed) | not removed by the tool; the note says how (Extension Pack Manager or `VBoxManage extpack uninstall`) |
-| Depends on the organisation's size or use | Docker Desktop, Visual Studio Community, GOM Cam, GOM Mix, DAEMON Tools Lite | uninstaller window; the note gives the terms and says to check |
+| VirtualBox Extension Pack | Oracle VirtualBox Extension Pack (VirtualBox itself is GPL, free for anyone, and not reviewed); a licence is needed at companies, public institutions and schools | not removed by the tool; the note says how (Extension Pack Manager or `VBoxManage extpack uninstall`) |
+| Depends on the organisation's size or use | Docker Desktop, Visual Studio Community, GOM Cam, GOM Mix, DAEMON Tools Lite, Polaris Office | uninstaller window; the note gives the terms and says to check |
 | Free antivirus | V3 Lite, Avast, AVG, Kaspersky, Malwarebytes, McAfee and Norton trials | their uninstaller is only opened |
-| Paid professional software | Hancom Office, Adobe, AutoCAD, Inventor, Revit, Maya, Civil 3D, 3ds Max, SOLIDWORKS, CATIA, SketchUp, Rhino, Mastercam, MATLAB, Ansys, Siemens NX and Solid Edge, CorelDRAW, MIDAS, Xmanager | uninstaller window; the note only says to check the institution's licence, and Select all leaves them out |
+| Paid professional software | Hancom Office, Microsoft Office (Microsoft 365 included), Adobe, AutoCAD, Inventor, Revit, Maya, Civil 3D, 3ds Max, SOLIDWORKS, CATIA, SketchUp, Rhino, Mastercam, MATLAB, Ansys, Siemens NX and Solid Edge, CorelDRAW, MIDAS, Xmanager | uninstaller window; the note only says to check the institution's licence, and Select all leaves them out |
 | Bundled with other installers | IObit programs, Opera, McAfee WebAdvisor | uninstaller window |
 
 Each entry's terms and source (the maker's licence address and the date it was read) show when the pointer rests on it. Where no source was found the note only says it needs checking. Programs that are free for institutions, such as PotPlayer, are shown as free and not suggested for removal. Paid professional software is what licence audits most often find, but the tool cannot see whether a copy is licensed, so it only asks to check the licence.
 
 ## Recommended programs
 
-All are free for companies and institutions too. The latest version is downloaded from the official address, its signature checked, and it is installed silently. An installed one is compared by version and updated only when a newer one exists.
+All are free for companies and institutions too. The latest version is downloaded from the official address and installed silently. Signed installers run only after their signature is checked; 7-Zip, PDFCraft and ImageGlass are published unsigned, so only files from their official address are installed. An installed one is compared by version and updated only when a newer one exists.
 
 - Archives: Bandizip, 7-Zip
 - Image viewing: Honeyview, ImageGlass
@@ -70,7 +70,7 @@ The full manual is in [docs/guide.en.md](docs/guide.en.md).
 
 ## Status
 
-Early version (0.5.0). Tested in Windows Sandbox on a Windows 11 virtual machine (2026-11-27 to 28).
+Early version (0.5.1). Tested in Windows Sandbox on a Windows 11 virtual machine (2026-11-27 to 28).
 
 - Official ALTools installers (old and current versions) and ALYac 3.0: installed, cleaned up, no trace left.
 - Recommended programs: each installed; an old NAPS2 (7.4.3) updated, a current Bandizip skipped.
