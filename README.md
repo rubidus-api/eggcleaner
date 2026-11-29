@@ -1,4 +1,4 @@
-**한국어** | [English](README.en.md) — **알닦이 (egg_cleaner) v0.5.0** — [EXE](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.0/EggCleaner.exe) · [캡처 도구 안내(PDF)](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.0/windows-capture-guide-ko.pdf) · [Pages](https://rubidus-api.github.io/egg_cleaner/)
+**한국어** | [English](README.en.md) — **알닦이 (egg_cleaner) v0.5.1** — [EXE](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.1/EggCleaner.exe) · [캡처 도구 안내(PDF)](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.1/windows-capture-guide-ko.pdf) · [Pages](https://rubidus-api.github.io/egg_cleaner/)
 
 # 알닦이 (egg_cleaner)
 
