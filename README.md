@@ -1,6 +1,6 @@
-**한국어** | [English](README.en.md) — **알닦이 (egg_cleaner) v0.5.3** — [Pages](https://rubidus-api.github.io/egg_cleaner/) — [EXE](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.3/EggCleaner.exe) · [캡처 도구 안내(PDF)](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.3/windows-capture-guide-ko.pdf) · [ZIP(en)](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.3/egg_cleaner-manual-0.5.3-en-html.zip) · [ZIP(ko)](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.3/egg_cleaner-manual-0.5.3-ko-html.zip) · [PDF(en)](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.3/egg_cleaner-manual-0.5.3-en.pdf) · [PDF(ko)](https://github.com/rubidus-api/egg_cleaner/releases/download/v0.5.3/egg_cleaner-manual-0.5.3-ko.pdf)
+**한국어** | [English](README.en.md) — **알닦이 (eggcleaner) v0.5.3** — [Pages](https://rubidus-api.github.io/eggcleaner/) — [EXE](https://github.com/rubidus-api/eggcleaner/releases/download/v0.5.3/EggCleaner.exe) · [캡처 도구 안내(PDF)](https://github.com/rubidus-api/eggcleaner/releases/download/v0.5.3/windows-capture-guide-ko.pdf) · [ZIP(en)](https://github.com/rubidus-api/eggcleaner/releases/download/v0.5.3/eggcleaner-manual-0.5.3-en-html.zip) · [ZIP(ko)](https://github.com/rubidus-api/eggcleaner/releases/download/v0.5.3/eggcleaner-manual-0.5.3-ko-html.zip) · [PDF(en)](https://github.com/rubidus-api/eggcleaner/releases/download/v0.5.3/eggcleaner-manual-0.5.3-en.pdf) · [PDF(ko)](https://github.com/rubidus-api/eggcleaner/releases/download/v0.5.3/eggcleaner-manual-0.5.3-ko.pdf)
 
-# 알닦이 (egg_cleaner)
+# 알닦이 (eggcleaner)
 
 회사 · 공공기관 · 학교의 PC에서 라이선스 없이 쓰면 안 되는 프로그램을 찾아 정리하고, 기관에서도 무료로 쓸 수 있는 프로그램을 쉽게 설치하도록 돕는 Windows 도구입니다.
 
@@ -14,7 +14,7 @@
 
 ## 받기와 설치
 
-[릴리스 페이지](https://github.com/rubidus-api/egg_cleaner/releases/latest)에서 `EggCleaner.exe`를 받습니다. 설치할 것은 없고, 이 한 파일만 있으면 됩니다. `scan.bat` · `remove.bat`을 쓰시려면 저장소의 소스를 받으세요. 소스에서 실행 파일을 만드는 법은 아래 [빌드](#빌드)에 있습니다. Windows 10/11에 들어 있는 PowerShell 5.1과 .NET Framework 4만 씁니다.
+[릴리스 페이지](https://github.com/rubidus-api/eggcleaner/releases/latest)에서 `EggCleaner.exe`를 받습니다. 설치할 것은 없고, 이 한 파일만 있으면 됩니다. `scan.bat` · `remove.bat`을 쓰시려면 저장소의 소스를 받으세요. 소스에서 실행 파일을 만드는 법은 아래 [빌드](#빌드)에 있습니다. Windows 10/11에 들어 있는 PowerShell 5.1과 .NET Framework 4만 씁니다.
 
 ## 빠른 사용
 
@@ -54,9 +54,9 @@
 ## 그 밖의 기능
 
 - 진행 막대로 어디까지 했는지 보여 주고, **중단**을 누르면 하던 항목까지만 마치고 멈춥니다.
-- 실행할 때마다 exe 옆 `egg_cleaner.log`에 기록을 남깁니다.
+- 실행할 때마다 exe 옆 `eggcleaner.log`에 기록을 남깁니다.
 - **새 판 확인**으로 GitHub 릴리스의 최신 판을 확인합니다.
-- 창, 안내, 진행 기록을 영어로도 볼 수 있습니다(**KO** / **EN**). 고른 언어는 다음에도 그대로 열립니다(이 값 하나만 `HKCU\Software\egg_cleaner`의 `Lang`에 저장합니다).
+- 창, 안내, 진행 기록을 영어로도 볼 수 있습니다(**KO** / **EN**). 고른 언어는 다음에도 그대로 열립니다(이 값 하나만 `HKCU\Software\eggcleaner`의 `Lang`에 저장합니다).
 - 창 없이 쓰는 `scan.bat`(찾기만 함), `remove.bat`(정리)도 있습니다.
 
 ## 하지 않는 것
@@ -69,7 +69,7 @@
 
 ## 상태
 
-초기 판(0.5.3)입니다. Windows 11 가상 머신의 Windows 샌드박스에서 시험했습니다(2026-11-27~28).
+초기 판(0.6.0)입니다. Windows 11 가상 머신의 Windows 샌드박스에서 시험했습니다(2026-11-27~28).
 
 - 알툴즈 공식 설치 파일(옛 판과 최신 판)과 알약 3.0: 설치하고 정리한 뒤 흔적이 남지 않음을 확인했습니다.
 - 추천 프로그램: 모두 설치해 보았고, NAPS2 옛 판(7.4.3)이 새 판으로 업데이트되고 최신 반디집은 건너뜀을 확인했습니다.
@@ -81,13 +81,13 @@
 
 ## 문서
 
-- [홈페이지](https://rubidus-api.github.io/egg_cleaner/)
-- [사용 설명서(웹판)](https://rubidus-api.github.io/egg_cleaner/ko/)
-- 사용 설명서 PDF와 웹판 묶음(ZIP)은 [릴리스](https://github.com/rubidus-api/egg_cleaner/releases/latest)에 있습니다.
+- [홈페이지](https://rubidus-api.github.io/eggcleaner/)
+- [사용 설명서(웹판)](https://rubidus-api.github.io/eggcleaner/ko/)
+- 사용 설명서 PDF와 웹판 묶음(ZIP)은 [릴리스](https://github.com/rubidus-api/eggcleaner/releases/latest)에 있습니다.
 
 ## 빌드
 
-Windows에서 `build.bat`을 실행하면 `dist\EggCleaner.exe`가 생깁니다. Windows에 들어 있는 .NET Framework 컴파일러를 쓰므로 따로 설치할 것은 없습니다. 시험 방법은 [사용 설명서](https://rubidus-api.github.io/egg_cleaner/ko/reference-tests.html)에 있습니다.
+Windows에서 `build.bat`을 실행하면 `dist\EggCleaner.exe`가 생깁니다. Windows에 들어 있는 .NET Framework 컴파일러를 쓰므로 따로 설치할 것은 없습니다. 시험 방법은 [사용 설명서](https://rubidus-api.github.io/eggcleaner/ko/reference-tests.html)에 있습니다.
 
 ## 라이선스
 

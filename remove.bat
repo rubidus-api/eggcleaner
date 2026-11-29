@@ -1,5 +1,5 @@
 @echo off
-rem egg_cleaner: remove ALTools programs on this PC.
+rem eggcleaner: remove ALTools programs on this PC.
 rem The script asks for administrator rights (UAC) by itself.
 setlocal
 set "PS=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"

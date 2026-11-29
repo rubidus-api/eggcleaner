@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  egg_cleaner (ALTools Cleaner) - tidy up ESTsoft ALTools and its leftovers on one
+  eggcleaner (ALTools Cleaner) - tidy up ESTsoft ALTools and its leftovers on one
   Windows PC, for a clean reinstall or removal.
 
 .DESCRIPTION
@@ -165,7 +165,7 @@ function Test-EbAltInstalled {
 function New-EbWebClient {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     $w = New-Object Net.WebClient
-    $w.Headers['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) egg_cleaner'
+    $w.Headers['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) eggcleaner'
     return $w
 }
 
@@ -183,7 +183,7 @@ function Resolve-EbAltUrl {
         }
         'GithubTag' {
             $r = [Net.HttpWebRequest]::Create("https://github.com/$($Alt.Repo)/releases/latest")
-            $r.Method = 'HEAD'; $r.AllowAutoRedirect = $false; $r.UserAgent = 'egg_cleaner'; $r.Timeout = 30000
+            $r.Method = 'HEAD'; $r.AllowAutoRedirect = $false; $r.UserAgent = 'eggcleaner'; $r.Timeout = 30000
             $resp = $r.GetResponse(); $loc = [string]$resp.Headers['Location']; $resp.Close()
             $tag = ($loc -split '/tag/')[-1]
             $ver = Get-EbTagVersion $tag
@@ -305,7 +305,7 @@ function Save-EbUrl {
     param([string]$Url, [string]$File, [string]$Label)
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     $req = [Net.HttpWebRequest]::Create($Url)
-    $req.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) egg_cleaner'
+    $req.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) eggcleaner'
     $req.Timeout = 30000; $req.ReadWriteTimeout = 60000; $req.AllowAutoRedirect = $true
     $resp = $req.GetResponse()
     try {
@@ -957,7 +957,7 @@ if ($LogFile) {
         if ($HostInfo) { Write-EbLog ((T "PC 이름: {0} / IP: {1}" "PC name: {0} / IP: {1}") -f $env:COMPUTERNAME, (Get-EbIPv4)) 'Cyan' }
     }
 } else {
-    Write-EbLog ((T "egg_cleaner {0} / PC {1} / 위치 '{2}'" "egg_cleaner {0} / PC {1} / location '{2}'") -f $Mode, $env:COMPUTERNAME, $Label) 'Cyan'
+    Write-EbLog ((T "eggcleaner {0} / PC {1} / 위치 '{2}'" "eggcleaner {0} / PC {1} / location '{2}'") -f $Mode, $env:COMPUTERNAME, $Label) 'Cyan'
 }
 
 $before = @(Get-EbAll -WithProcesses)
@@ -1158,7 +1158,7 @@ Step-EbProgress (T '준비' 'Preparing') -NoCount
 if ($alts.Count -gt 0) {
     Write-EbLog (T '0) 추천 프로그램 내려받기와 서명 확인' '0) Download the recommended programs and check their signatures') 'Cyan'
     $names = @(Get-EbInstalledNames)
-    $altDir = Join-Path $env:TEMP ('egg_cleaner_alt_' + [Guid]::NewGuid().ToString('N'))
+    $altDir = Join-Path $env:TEMP ('eggcleaner_alt_' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Force -Path $altDir | Out-Null
     foreach ($a in $alts) {
         if (Test-EbCancel) { break }

@@ -1,11 +1,11 @@
 ﻿<#
 .SYNOPSIS
-  Fill the "삭제 완료" column of the inventory from egg_cleaner logs.
+  Fill the "삭제 완료" column of the inventory from eggcleaner logs.
 
 .DESCRIPTION
   Inventory: CSV or tab-separated text with the columns
   연번, 소프트웨어명, 버전, 설치 위치(PC), 삭제 완료 (Excel: "CSV UTF-8").
-  A row becomes TRUE when the newest egg_cleaner run on that PC (its -Label)
+  A row becomes TRUE when the newest eggcleaner run on that PC (its -Label)
   no longer finds the product; FALSE when it still does. Rows of PCs without
   a run keep their value. The result is written beside the input.
 #>

@@ -1,4 +1,4 @@
-// EggCleaner.exe - Windows GUI for egg_cleaner.
+// EggCleaner.exe - Windows GUI for eggcleaner.
 // It carries src\EggCleaner.ps1 and src\EggCleaner.Core.ps1 as embedded
 // resources and only calls them: "List" mode to fill the window, "Remove" mode
 // with a selection file for the checked rows. No detection or removal logic
@@ -20,11 +20,11 @@ using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("egg_cleaner (알닦이)")]
+[assembly: AssemblyTitle("eggcleaner (알닦이)")]
 [assembly: AssemblyDescription("Finds and removes programs that companies, public institutions and schools must not use without a licence, and installs free ones")]
-[assembly: AssemblyProduct("egg_cleaner")]
-[assembly: AssemblyVersion("0.5.3.0")]
-[assembly: AssemblyFileVersion("0.5.3.0")]
+[assembly: AssemblyProduct("eggcleaner")]
+[assembly: AssemblyVersion("0.6.0.0")]
+[assembly: AssemblyFileVersion("0.6.0.0")]
 
 // The window's language: Korean (default) or English (the KO / EN switch at the top right).
 static class L
@@ -73,7 +73,9 @@ class Backend
         // its "lock" file open, so its folder cannot be taken from under it.
         try
         {
-            foreach (string old in Directory.GetDirectories(Path.GetTempPath(), "egg_cleaner_*"))
+            List<string> left = new List<string>(Directory.GetDirectories(Path.GetTempPath(), "eggcleaner_*"));
+            left.AddRange(Directory.GetDirectories(Path.GetTempPath(), "egg_cleaner_*")); // named so until 0.5.3
+            foreach (string old in left)
             {
                 if (Directory.GetLastWriteTimeUtc(old) >= DateTime.UtcNow.AddHours(-1)) continue;
                 string lk = Path.Combine(old, "lock");
@@ -82,7 +84,7 @@ class Backend
             }
         }
         catch { }
-        Dir = Path.Combine(Path.GetTempPath(), "egg_cleaner_" + Guid.NewGuid().ToString("N"));
+        Dir = Path.Combine(Path.GetTempPath(), "eggcleaner_" + Guid.NewGuid().ToString("N"));
         string src = Path.Combine(Dir, "src");
         Directory.CreateDirectory(src);
         lockFile = new FileStream(Path.Combine(Dir, "lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
@@ -97,9 +99,9 @@ class Backend
         }
         Script = Path.Combine(src, "EggCleaner.ps1");
         // One log file right beside the exe; Documents when that folder is read-only.
-        LogFile = Path.Combine(Path.GetDirectoryName(asm.Location), "egg_cleaner.log");
+        LogFile = Path.Combine(Path.GetDirectoryName(asm.Location), "eggcleaner.log");
         try { using (FileStream f = new FileStream(LogFile, FileMode.Append, FileAccess.Write)) { } }
-        catch { LogFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "egg_cleaner.log"); }
+        catch { LogFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "eggcleaner.log"); }
     }
 
     public void Cleanup()
@@ -438,7 +440,7 @@ class Backend
         return 7;
     }
 
-    public const string Repo = "rubidus-api/egg_cleaner";
+    public const string Repo = "rubidus-api/eggcleaner";
     public static string ReleasesUrl { get { return "https://github.com/" + Repo + "/releases/latest"; } }
 
     // The newest release tag: GitHub redirects releases/latest to .../tag/<tag> (no API call, no token).
@@ -446,7 +448,7 @@ class Backend
     {
         ServicePointManager.SecurityProtocol = ServicePointManager.SecurityProtocol | (SecurityProtocolType)3072;
         HttpWebRequest r = (HttpWebRequest)WebRequest.Create(ReleasesUrl);
-        r.Method = "HEAD"; r.AllowAutoRedirect = false; r.UserAgent = "egg_cleaner"; r.Timeout = 15000;
+        r.Method = "HEAD"; r.AllowAutoRedirect = false; r.UserAgent = "eggcleaner"; r.Timeout = 15000;
         using (HttpWebResponse resp = (HttpWebResponse)r.GetResponse())
         {
             string loc = resp.Headers["Location"] ?? "";
@@ -749,7 +751,7 @@ class MainForm : Form
         settingTexts = true;
         try
         {
-            Text = L.T("알닦이 (egg_cleaner)", "egg_cleaner");
+            Text = L.T("알닦이 (eggcleaner)", "eggcleaner");
             selectAll.Text = L.T("전체 선택", "Select all");
             removeButton.Text = L.T("제거", "Remove");
             tips.SetToolTip(removeButton, L.T("체크한 항목을 한꺼번에 지웁니다", "Removes every checked item"));
@@ -757,7 +759,7 @@ class MainForm : Form
             hostInfo.Text = L.T("PC 이름·IP 기록", "Log PC name and IP");
             tips.SetToolTip(hostInfo, L.T("삭제 확인 및 제출용입니다", "To confirm and report the removal"));
             logsButton.Text = L.T("기록 열기", "Open log");
-            tips.SetToolTip(logsButton, L.T("실행 파일 옆의 egg_cleaner.log 를 엽니다", "Opens egg_cleaner.log beside the program"));
+            tips.SetToolTip(logsButton, L.T("실행 파일 옆의 eggcleaner.log 를 엽니다", "Opens eggcleaner.log beside the program"));
             stopButton.Text = L.T("중단", "Stop");
             tips.SetToolTip(stopButton, L.T("지금 하던 항목까지만 마치고 멈춥니다", "Finishes the current item, then stops"));
             altOn.Text = L.T("제거 후 추천 프로그램 설치", "Install recommended programs after removal");
@@ -774,7 +776,7 @@ class MainForm : Form
             fontButton.Text = L.T("글꼴 안내", "Fonts");
             tips.SetToolTip(fontButton, L.T("유료 글꼴 점검과 누구나 무료인 학교 안심글꼴 안내", "How to check for paid fonts, and fonts free for anyone"));
             versionButton.Text = L.T("새 판 확인", "Check for updates");
-            tips.SetToolTip(versionButton, L.T("GitHub 릴리스에서 알닦이의 최신 판을 확인합니다", "Checks GitHub releases for the latest egg_cleaner"));
+            tips.SetToolTip(versionButton, L.T("GitHub 릴리스에서 알닦이의 최신 판을 확인합니다", "Checks GitHub releases for the latest eggcleaner"));
             tips.SetToolTip(koButton, "한국어"); tips.SetToolTip(enButton, "English");
             koButton.Font = new Font(Font, L.En ? FontStyle.Regular : FontStyle.Bold);
             enButton.Font = new Font(Font, L.En ? FontStyle.Bold : FontStyle.Regular);
@@ -1308,7 +1310,7 @@ static class Program
                 else if (b != null) File.AppendAllText(b.LogFile, DateTime.Now.ToString("HH:mm:ss") + " " + text + Environment.NewLine, new UTF8Encoding(false));
             }
             catch { }
-            if (excFile == null) MessageBox.Show(L.T("오류가 났습니다. 자세한 내용은 기록 파일에 남겼습니다.\n\n", "An error occurred. The details are in the log file.\n\n") + e.Exception.Message, "egg_cleaner");
+            if (excFile == null) MessageBox.Show(L.T("오류가 났습니다. 자세한 내용은 기록 파일에 남겼습니다.\n\n", "An error occurred. The details are in the log file.\n\n") + e.Exception.Message, "eggcleaner");
         };
         try
         {
@@ -1326,7 +1328,7 @@ static class Program
         }
         catch (Exception e)
         {
-            if (args.Length == 0) MessageBox.Show("egg_cleaner: " + e.Message, "egg_cleaner");
+            if (args.Length == 0) MessageBox.Show("eggcleaner: " + e.Message, "eggcleaner");
             return 2;
         }
         finally
@@ -1335,19 +1337,21 @@ static class Program
         }
     }
 
-    const string LangKey = @"Software\egg_cleaner";
+    const string LangKey = @"Software\eggcleaner";
+    const string OldLangKey = @"Software\egg_cleaner"; // until 0.5.3: still read, removed at the next save
 
     // The language last picked on this PC; else English unless Windows itself is in Korean.
     static bool LoadLanguage()
     {
         try
         {
-            using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(LangKey))
-            {
-                string v = k != null ? Convert.ToString(k.GetValue("Lang", "")) : "";
-                if (v == "en") return true;
-                if (v == "ko") return false;
-            }
+            foreach (string key in new string[] { LangKey, OldLangKey })
+                using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(key))
+                {
+                    string v = k != null ? Convert.ToString(k.GetValue("Lang", "")) : "";
+                    if (v == "en") return true;
+                    if (v == "ko") return false;
+                }
         }
         catch { }
         return System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "ko";
@@ -1357,6 +1361,7 @@ static class Program
     {
         try { using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(LangKey)) { k.SetValue("Lang", en ? "en" : "ko"); } }
         catch { }
+        try { Microsoft.Win32.Registry.CurrentUser.DeleteSubKey(OldLangKey, false); } catch { }
     }
 
     static void Dump(List<string> outLines, string title, MainForm f)

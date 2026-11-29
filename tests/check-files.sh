@@ -2,7 +2,7 @@
 # Checks that run without Windows: every .ps1 starts with a UTF-8 BOM (Windows PowerShell 5.1
 # reads Korean text wrongly without it), every .bat is ASCII, and the files a build needs exist.
 # The real tests (tests/*.Tests.ps1) need Windows; see
-# https://rubidus-api.github.io/egg_cleaner/en/reference-tests.html
+# https://rubidus-api.github.io/eggcleaner/en/reference-tests.html
 set -eu
 cd "$(dirname "$0")/.."
 rc=0

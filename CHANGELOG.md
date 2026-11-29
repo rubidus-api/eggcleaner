@@ -6,6 +6,15 @@ This project follows Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-29
+
+### Changed
+
+- The English name is now eggcleaner (it was egg_cleaner); the Korean name 알닦이 and the program file `EggCleaner.exe` stay. The repository is https://github.com/rubidus-api/eggcleaner and the site https://rubidus-api.github.io/eggcleaner/.
+- The log file is `eggcleaner.log`; an older `egg_cleaner.log` is left as it is.
+- The chosen language is kept under `HKCU\Software\eggcleaner`. The choice made in an older version is still read, and its key is removed at the next change of language.
+- Copies up to 0.5.3 look for new versions at the old repository. Download 0.6.0 once from the new one.
+
 ## [0.5.3] - 2026-11-29
 
 ### Added

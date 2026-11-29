@@ -365,7 +365,7 @@ try {
         Set-ItemProperty "$un64\EggTest_ALFake3" -Name DisplayName -Value '알리미 도우미'
         Set-ItemProperty "$un64\EggTest_ALFake3" -Name Publisher -Value 'Other Corp'
         Set-ItemProperty "$un64\EggTest_ALFake3" -Name UninstallString -Value ('"{0}"' -f (Join-Path $f3 'u.cmd'))
-        $tmpBefore = @(Get-ChildItem $env:TEMP -Filter 'egg_cleaner_*' -Directory -EA SilentlyContinue).Count
+        $tmpBefore = @(Get-ChildItem $env:TEMP -Filter 'eggcleaner_*' -Directory -EA SilentlyContinue).Count
         $o1 = Join-Path $work 'gui1.txt'
         $p = Start-Process -FilePath $exe -ArgumentList @('--selftest', ('"{0}"' -f $o1)) -Wait -PassThru
         $r1 = @(Get-Content $o1 -Encoding UTF8)
@@ -377,8 +377,8 @@ try {
         Ok 'gui: leftover-only ALSong row, checked, free note' (@($r1 | Where-Object { $_ -like 'row|이스트소프트 남은 파일|알송 (남은 파일 *개)|checked|checkable|P:ALSong|학교·기관 무료||남은 파일|무료' }).Count -eq 1)
         Ok 'gui: select-all notice names ALSong' (@($r1 | Where-Object { $_ -like 'notice-all-on|전체 선택했습니다*알송*' }).Count -eq 1)
         Ok 'gui: clear-all notice too' (@($r1 | Where-Object { $_ -like 'notice-all-off|전체 해제했습니다*알송*' }).Count -eq 1)
-        $guiLog = Join-Path (Split-Path -Parent $exe) 'egg_cleaner.log'
-        Ok 'gui: log file is egg_cleaner.log beside the exe' (@($r1 | Where-Object { $_ -eq ('logfile|' + $guiLog) }).Count -eq 1)
+        $guiLog = Join-Path (Split-Path -Parent $exe) 'eggcleaner.log'
+        Ok 'gui: log file is eggcleaner.log beside the exe' (@($r1 | Where-Object { $_ -eq ('logfile|' + $guiLog) }).Count -eq 1)
         Ok 'gui: VirtualBox Extension Pack row, locked, by hand' (@($r1 | Where-Object { $_ -like 'row|Oracle|Oracle VirtualBox Extension Pack|-|locked|K:ExtPack:*|라이선스 필요' }).Count -eq 1)
         Ok 'gui: VirtualBox Extension Pack tip says how to remove' (@($r1 | Where-Object { $_ -like 'tip|Oracle VirtualBox Extension Pack|*직접: 이 도구로는 지우지 않습니다*VBoxManage extpack uninstall*' }).Count -eq 1)
         Ok 'gui: Korean suspect row, unchecked' (@($r1 | Where-Object { $_ -like 'row|의심*|알리미 도우미|-|checkable|K:*EggTest_ALFake3||2*|설치됨|-' }).Count -eq 1)
@@ -395,7 +395,7 @@ try {
         Ok 'gui log has PC name and IP (default on)' ($gl -match ('PC 이름: ' + [regex]::Escape($env:COMPUTERNAME) + ' / IP: '))
         Ok 'gui writes no logs folder' (-not (Test-Path (Join-Path (Split-Path -Parent $exe) 'logs')))
         Remove-Item $guiLog -Force
-        Ok 'gui cleaned its temp folder' (@(Get-ChildItem $env:TEMP -Filter 'egg_cleaner_*' -Directory -EA SilentlyContinue).Count -eq $tmpBefore)
+        Ok 'gui cleaned its temp folder' (@(Get-ChildItem $env:TEMP -Filter 'eggcleaner_*' -Directory -EA SilentlyContinue).Count -eq $tmpBefore)
         # Rows from a given list: shared parts alone get a row; an ESTsecurity program is open-only.
         $jx = Join-Path $work 'gui3.json'
         $o3 = Join-Path $work 'gui3.txt'
@@ -460,9 +460,9 @@ try {
             $ko = @($enLines | Where-Object { $_ -match $hangul })
             if ($ko.Count -gt 0) { $ko | Select-Object -First 5 | ForEach-Object { Write-Host "  korean in English mode: $_" } }
             Ok ('gui ' + $pair[0] + ': English mode has no Korean') ($ko.Count -eq 0)
-            Ok ('gui ' + $pair[0] + ': Korean again after KO') (@($pair[1] | Where-Object { $_ -like 'ko-back|알닦이 (egg_cleaner)|전체 선택|제거|*' }).Count -eq 1)
+            Ok ('gui ' + $pair[0] + ': Korean again after KO') (@($pair[1] | Where-Object { $_ -like 'ko-back|알닦이 (eggcleaner)|전체 선택|제거|*' }).Count -eq 1)
         }
-        Ok 'gui json en: title and buttons' (@($r3 | Where-Object { $_ -like 'en-ui|egg_cleaner|Select all|Remove|Stop|Scan again|Used at|*' }).Count -eq 1)
+        Ok 'gui json en: title and buttons' (@($r3 | Where-Object { $_ -like 'en-ui|eggcleaner|Select all|Remove|Stop|Scan again|Used at|*' }).Count -eq 1)
         Ok 'gui json en: status line' (@($r3 | Where-Object { $_ -like 'en-ui|*|* found, * selected. Pick, then press `[Remove`].|*' }).Count -eq 1)
         Ok 'gui json en: IrfanView company advice' (@($r3 | Where-Object { $_ -like 'en-row|<name>|<name>|*|Licence needed|Uninstaller|Removal is recommended. A company may not use it without a licence.*' }).Count -eq 1)
         Ok 'gui json en: IrfanView school free' (@($r3 | Where-Object { $_ -like 'en-aud|2|<name>|Free|Free to use at a school as well.*|<name>' }).Count -eq 1)

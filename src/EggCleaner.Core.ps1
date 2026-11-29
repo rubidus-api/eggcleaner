@@ -1,4 +1,4 @@
-﻿# EggCleaner.Core.ps1 - pure logic for egg_cleaner (no side effects).
+﻿# EggCleaner.Core.ps1 - pure logic for eggcleaner (no side effects).
 # Windows PowerShell 5.1 compatible. Saved as UTF-8 with BOM (Korean literals).
 
 Set-StrictMode -Version 2.0
@@ -674,7 +674,7 @@ function Get-EbAlternatives {
                            Signer = 'Thomas Braun'; Args = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /ALLUSERS'; Installed = '^Greenshot'; SizeMB = 4
                            Note = '설치가 끝나면 Greenshot과 후원 안내 웹 페이지가 열릴 수 있습니다.' }
         [pscustomobject]@{ Key = 'SnipGuide'; For = 'ALCapture'; Purpose = '화면 캡처(Windows 기본)'; Label = 'Windows 캡처 도구'; Use = 'Free'
-                           Page = 'https://github.com/rubidus-api/egg_cleaner/releases/latest/download/windows-capture-guide-ko.pdf'; Source = 'Guide'; Url = ''
+                           Page = 'https://github.com/rubidus-api/eggcleaner/releases/latest/download/windows-capture-guide-ko.pdf'; Source = 'Guide'; Url = ''
                            Signer = ''; Args = ''; Installed = '^$'; SizeMB = 0
                            Note = 'Windows에 들어 있습니다. 두 번 누르면 쓰는 법(PDF)을 엽니다.' }
         [pscustomobject]@{ Key = 'ShareX';    For = 'ALCapture'; Purpose = '화면 캡처';      Label = 'ShareX';   Use = 'Free'
