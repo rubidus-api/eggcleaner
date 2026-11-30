@@ -4,7 +4,25 @@ All notable changes to this project will be documented in this file.
 
 This project follows Keep a Changelog.
 
-## [Unreleased]
+## [0.7.0] - 2026-11-30
+
+### Added
+
+- **Save log** button: saves one log file with PC information (CPU, RAM, disks, graphics cards and VRAM, computer name, IP, network devices with MAC and IP), the programs found, the results, the recommended programs and their results, every program installed at that moment, and the detailed steps. It is for checking what was done, or for handing in when the person in charge asks for it; its tooltip lists the contents.
+- Its own icon: an egg being polished.
+- `-SaveLog` for `scan.bat` and `remove.bat`.
+
+### Changed
+
+- Nothing is saved unless **Save log** is pressed (or `-SaveLog` is given): no log, CSV or error file is written by itself. An older `eggcleaner.log` is left as it is.
+- The log is named `eggcleaner-yyMMdd-HHmmss-NNN.log` (NNN: the last part of the IP, three digits), always a new file.
+- The computer name, IP and MAC addresses are always in a saved log; the check box "Log PC name and IP" is gone.
+- `scan.bat` and `remove.bat` ask for the location name only with `-SaveLog`.
+- The English README and pages use the name EggCleaner only.
+
+### Fixed
+
+- `remove.bat -Lang en` keeps English after asking for administrator rights.
 
 ## [0.6.0] - 2026-11-29
 

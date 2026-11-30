@@ -23,8 +23,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("eggcleaner (알닦이)")]
 [assembly: AssemblyDescription("Finds and removes programs that companies, public institutions and schools must not use without a licence, and installs free ones")]
 [assembly: AssemblyProduct("eggcleaner")]
-[assembly: AssemblyVersion("0.6.0.0")]
-[assembly: AssemblyFileVersion("0.6.0.0")]
+[assembly: AssemblyVersion("0.7.0.0")]
+[assembly: AssemblyFileVersion("0.7.0.0")]
 
 // The window's language: Korean (default) or English (the KO / EN switch at the top right).
 static class L
@@ -65,6 +65,9 @@ class Row
 class Backend
 {
     public string Dir, Script, LogFile;
+    // What this window's runs did, in memory only; it reaches a file only through SaveLog.
+    readonly List<string> history = new List<string>();
+    public void Record(string line) { lock (history) history.Add(line); }
     FileStream lockFile;
 
     public Backend()
@@ -98,10 +101,57 @@ class Backend
             }
         }
         Script = Path.Combine(src, "EggCleaner.ps1");
-        // One log file right beside the exe; Documents when that folder is read-only.
-        LogFile = Path.Combine(Path.GetDirectoryName(asm.Location), "eggcleaner.log");
-        try { using (FileStream f = new FileStream(LogFile, FileMode.Append, FileAccess.Write)) { } }
-        catch { LogFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "eggcleaner.log"); }
+        LogFile = "";
+    }
+
+    static string ExeDir { get { return Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location); } }
+    static string Documents { get { return Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments); } }
+
+    // Logs go right beside the exe; Documents when that folder is read-only. The script names them.
+    public static string FindLogDir()
+    {
+        try { using (new FileStream(Path.Combine(ExeDir, "eggcleaner_" + Guid.NewGuid().ToString("N") + ".tmp"), FileMode.CreateNew, FileAccess.Write, FileShare.None, 16, FileOptions.DeleteOnClose)) { } return ExeDir; }
+        catch { return Documents; }
+    }
+
+    // The Save log button: one new file with everything, put together now. Returns its path.
+    public string SaveLog()
+    {
+        string hist = Path.Combine(Dir, "history.txt");
+        string saved = "", last = "";
+        try
+        {
+            lock (history) File.WriteAllLines(hist, history.ToArray(), new UTF8Encoding(false));
+            Version v = Assembly.GetExecutingAssembly().GetName().Version;
+            List<string> a = new List<string>();
+            a.Add("-Mode"); a.Add("Report"); a.Add("-HistoryFile"); a.Add(hist); a.Add("-LogDir"); a.Add(FindLogDir());
+            a.Add("-AppVersion"); a.Add(v.Major + "." + v.Minor + "." + Math.Max(0, v.Build));
+            a.Add("-Lang"); a.Add(L.En ? "en" : "ko");
+            int rc = Run(a, delegate(string line) { lock (hist) { if (line.StartsWith("@@LOGFILE|")) saved = line.Substring(10); else if (line.Trim() != "") last = line.Trim(); } });
+            if (rc != 0 || saved == "") throw new InvalidOperationException(last != "" ? last : string.Format(L.T("코드 {0}", "code {0}"), rc));
+        }
+        finally { try { File.Delete(hist); } catch { } }
+        LogFile = saved;
+        return saved;
+    }
+
+    // The log this window saved last, else the newest one in the folder; "" when there is none.
+    public string NewestLog()
+    {
+        if (LogFile != "" && File.Exists(LogFile)) return LogFile;
+        string best = "";
+        try
+        {
+            foreach (string dir in new string[] { ExeDir, Documents })
+            foreach (string f in Directory.GetFiles(dir, "eggcleaner-*.log"))
+            {
+                string n = Path.GetFileName(f);
+                if (!System.Text.RegularExpressions.Regex.IsMatch(n, @"^eggcleaner-\d{6}-\d{6}-\d{3}\.log$")) continue;
+                if (best == "" || string.CompareOrdinal(n.Substring(0, 24), Path.GetFileName(best).Substring(0, 24)) > 0) best = f;
+            }
+        }
+        catch { }
+        return best;
     }
 
     public void Cleanup()
@@ -166,7 +216,7 @@ class Backend
         string json = Path.Combine(Dir, "list.json");
         if (File.Exists(json)) File.Delete(json);
         List<string> a = new List<string>();
-        a.Add("-Mode"); a.Add("List"); a.Add("-JsonOut"); a.Add(json); a.Add("-LogDir"); a.Add(Path.Combine(Dir, "logs"));
+        a.Add("-Mode"); a.Add("List"); a.Add("-JsonOut"); a.Add(json);
         int rc = Run(a, null);
         if (rc != 0 || !File.Exists(json)) throw new InvalidOperationException(string.Format(L.T("검색에 실패했습니다 (코드 {0})", "The scan failed (code {0})"), rc));
         return ParseRows(File.ReadAllText(json, Encoding.UTF8));
@@ -469,10 +519,10 @@ class Backend
         return n.CompareTo(c) > 0 ? 1 : n.CompareTo(c) == 0 ? 0 : -1;
     }
 
-    public int Remove(List<string> tokens, bool hostInfo, Action<string> onLine) { return Remove(tokens, hostInfo, onLine, true); }
+    public int Remove(List<string> tokens, Action<string> onLine) { return Remove(tokens, onLine, true); }
 
     // includeShared = false: install alternatives only; the shared ALTools parts are never touched then.
-    public int Remove(List<string> tokens, bool hostInfo, Action<string> onLine, bool includeShared)
+    public int Remove(List<string> tokens, Action<string> onLine, bool includeShared)
     {
         try { if (File.Exists(CancelFile)) File.Delete(CancelFile); } catch { }
         string sel = Path.Combine(Dir, "select.txt");
@@ -481,12 +531,15 @@ class Backend
         File.WriteAllLines(sel, lines.ToArray(), new UTF8Encoding(false));
         List<string> a = new List<string>();
         a.Add("-Mode"); a.Add("Remove"); a.Add("-Yes"); a.Add("-NoElevate");
-        a.Add("-SelectFile"); a.Add(sel); a.Add("-LogDir"); a.Add(Path.Combine(Dir, "logs"));
-        a.Add("-LogFile"); a.Add(LogFile);
-        if (hostInfo) a.Add("-HostInfo");
+        a.Add("-SelectFile"); a.Add(sel);
         a.Add("-CancelFile"); a.Add(CancelFile);
         a.Add("-Lang"); a.Add(L.En ? "en" : "ko");
-        return Run(a, onLine);
+        // "@@REC|part|text" is for the log the user may save later; it is not shown.
+        return Run(a, delegate(string line) {
+            if (line.StartsWith("@@REC|")) { Record(line.Substring(6)); return; }
+            if (!line.StartsWith("@@")) Record("S|" + line);
+            onLine(line);
+        });
     }
 
     // Quote for CommandLineToArgvW rules.
@@ -524,8 +577,8 @@ class MainForm : Form
     readonly CheckBox selectAll = new CheckBox();
     readonly Button removeButton = new Button();
     readonly Button rescanButton = new Button();
+    readonly Button saveButton = new Button();
     readonly Button logsButton = new Button();
-    readonly CheckBox hostInfo = new CheckBox();
     readonly ToolTip tips = new ToolTip();
     readonly ListView list = new ListView();
     readonly ListView altList = new ListView();
@@ -551,6 +604,8 @@ class MainForm : Form
     public MainForm(Backend b)
     {
         backend = b;
+        using (Stream ico = Assembly.GetExecutingAssembly().GetManifestResourceStream("eggcleaner.ico"))
+            if (ico != null) Icon = new Icon(ico);
         Font = new Font("Malgun Gothic", 9f);
         AutoScaleMode = AutoScaleMode.Dpi;
         Size = new Size(900, 560);
@@ -594,11 +649,10 @@ class MainForm : Form
         removeButton.Click += delegate { DoRemove(); };
         rescanButton.AutoSize = true; rescanButton.Margin = new Padding(2);
         rescanButton.Click += delegate { StartScan(); };
-        hostInfo.AutoSize = true; hostInfo.Checked = true;
-        hostInfo.Margin = new Padding(8, 6, 4, 2);
+        saveButton.Click += delegate { DoSaveLog(); };
         logsButton.AutoSize = true; logsButton.Margin = new Padding(2);
         logsButton.Click += delegate {
-            try { if (File.Exists(backend.LogFile)) Process.Start("notepad.exe", "\"" + backend.LogFile + "\""); else MessageBox.Show(this, L.T("아직 기록이 없습니다.", "There is no log yet."), Text); }
+            try { string nl = backend.NewestLog(); if (nl != "") Process.Start("notepad.exe", "\"" + nl + "\""); else MessageBox.Show(this, L.T("저장한 로그가 없습니다. [로그 저장]을 누르면 저장합니다.", "There is no saved log. [Save log] saves one."), Text); }
             catch { }
         };
         stopButton.AutoSize = true; stopButton.Margin = new Padding(2); stopButton.Enabled = false;
@@ -633,7 +687,7 @@ class MainForm : Form
                 try { Process.Start("https://copyright.keris.or.kr/"); } catch { }
         };
         versionButton.Click += delegate { CheckVersion(); };
-        top.Controls.AddRange(new Control[] { selectAll, removeButton, stopButton, rescanButton, audienceLabel, audienceBox, altOn, hostInfo, logsButton, fontButton, versionButton });
+        top.Controls.AddRange(new Control[] { selectAll, removeButton, stopButton, rescanButton, audienceLabel, audienceBox, altOn, saveButton, logsButton, fontButton, versionButton });
         // Buttons as wide as their text (N-P: space): no default 75-pixel minimum, a small padding.
         foreach (Control c in top.Controls)
         {
@@ -735,7 +789,7 @@ class MainForm : Form
             e.Cancel = true;
             MessageBox.Show(this, removing ? L.T("제거하는 중에는 닫을 수 없습니다. [중단]을 누르면 지금 하던 항목까지만 마치고 멈춥니다. 멈춘 뒤에 닫으세요.",
                                                  "The window cannot close while removing. [Stop] finishes the current item and stops; close it after that.")
-                                           : L.T("검색이 끝난 뒤에 닫을 수 있습니다.", "It can close when the scan is over."), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                                           : L.T("지금 하는 일이 끝난 뒤에 닫을 수 있습니다.", "It can close when the current work is over."), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
         };
     }
 
@@ -756,10 +810,31 @@ class MainForm : Form
             removeButton.Text = L.T("제거", "Remove");
             tips.SetToolTip(removeButton, L.T("체크한 항목을 한꺼번에 지웁니다", "Removes every checked item"));
             rescanButton.Text = L.T("다시 검색", "Scan again");
-            hostInfo.Text = L.T("PC 이름·IP 기록", "Log PC name and IP");
-            tips.SetToolTip(hostInfo, L.T("삭제 확인 및 제출용입니다", "To confirm and report the removal"));
-            logsButton.Text = L.T("기록 열기", "Open log");
-            tips.SetToolTip(logsButton, L.T("실행 파일 옆의 eggcleaner.log 를 엽니다", "Opens eggcleaner.log beside the program"));
+            saveButton.Text = L.T("로그 저장", "Save log");
+            tips.AutoPopDelay = 30000;   // long enough to read the list below
+            tips.SetToolTip(saveButton, L.T(
+                "지금까지의 처리 기록과 이 PC의 정보를 로그 파일 하나로 저장합니다.\n\n"
+              + "담기는 정보:\n"
+              + "- 컴퓨터 이름, IP, Windows, CPU, 램, 디스크, 그래픽카드와 VRAM\n"
+              + "- 네트워크 장치의 이름, MAC 주소, IP\n"
+              + "- 발견한 점검 대상 프로그램\n"
+              + "- 처리 결과와 자세한 처리 과정\n"
+              + "- 새로 설치한 추천 프로그램과 그 결과\n"
+              + "- 저장할 때 PC에 설치되어 있는 프로그램 전체\n\n"
+              + "본인이 처리 기록을 확인하거나, 담당자의 요청이 있을 때 제출하기 위한 파일입니다.\n"
+              + "이 단추를 누르지 않으면 저장하지 않으며, 어디로도 보내지 않습니다.",
+                "Saves what was done so far and this PC's information in one log file.\n\n"
+              + "It holds:\n"
+              + "- computer name, IP, Windows, CPU, RAM, disks, graphics cards and VRAM\n"
+              + "- network devices with their names, MAC addresses and IPs\n"
+              + "- the programs found\n"
+              + "- the results and the detailed steps\n"
+              + "- the recommended programs installed and their results\n"
+              + "- every program installed on the PC when saved\n\n"
+              + "It is for checking what was done yourself, or for handing in when the person in charge asks for it.\n"
+              + "Nothing is saved without this button, and nothing is sent anywhere."));
+            logsButton.Text = L.T("로그 열기", "Open log");
+            tips.SetToolTip(logsButton, L.T("저장해 둔 로그 가운데 가장 최근 것을 엽니다", "Opens the newest saved log"));
             stopButton.Text = L.T("중단", "Stop");
             tips.SetToolTip(stopButton, L.T("지금 하던 항목까지만 마치고 멈춥니다", "Finishes the current item, then stops"));
             altOn.Text = L.T("제거 후 추천 프로그램 설치", "Install recommended programs after removal");
@@ -910,7 +985,7 @@ class MainForm : Form
     void SetBusy(bool on, string text)
     {
         busy = on;
-        removeButton.Enabled = rescanButton.Enabled = selectAll.Enabled = hostInfo.Enabled = altOn.Enabled = altInstallButton.Enabled = !on;
+        removeButton.Enabled = rescanButton.Enabled = saveButton.Enabled = selectAll.Enabled = altOn.Enabled = altInstallButton.Enabled = !on;
         if (!on) { removing = false; stopAsked = false; }
         stopButton.Enabled = on && removing && !stopAsked;
         progress.Visible = on;
@@ -1063,12 +1138,12 @@ class MainForm : Form
     {
         List<string> t = new List<string>();
         t.Add(Text);
-        foreach (Control c in new Control[] { selectAll, removeButton, stopButton, rescanButton, audienceLabel, altOn, hostInfo, logsButton, fontButton, versionButton, altInstallButton, altHint, status }) t.Add(c.Text);
+        foreach (Control c in new Control[] { selectAll, removeButton, stopButton, rescanButton, audienceLabel, altOn, saveButton, logsButton, fontButton, versionButton, altInstallButton, altHint, status }) t.Add(c.Text);
         foreach (object o in audienceBox.Items) t.Add(Convert.ToString(o));
         foreach (ColumnHeader h in list.Columns) t.Add(h.Text);
         foreach (ColumnHeader h in altList.Columns) t.Add(h.Text);
         foreach (TabPage p in tabs.TabPages) t.Add(p.Text);
-        foreach (Control c in new Control[] { removeButton, rescanButton, hostInfo, logsButton, stopButton, altOn, audienceBox, fontButton, versionButton, altInstallButton }) t.Add(tips.GetToolTip(c));
+        foreach (Control c in new Control[] { removeButton, rescanButton, saveButton, logsButton, stopButton, altOn, audienceBox, fontButton, versionButton, altInstallButton }) t.Add(tips.GetToolTip(c));
         return string.Join("|", t.ToArray()).Replace("\n", " / ");
     }
     public void PickAltForTest(string token) { altOn.Checked = true; foreach (ListViewItem it in altList.Items) { Row r = it.Tag as Row; if (r != null && r.Token == token) it.Checked = true; } }
@@ -1138,7 +1213,6 @@ class MainForm : Form
         MessageBoxIcon icon = antivirus ? MessageBoxIcon.Warning : MessageBoxIcon.Question;
         if (MessageBox.Show(this, ConfirmText(sel), Text, MessageBoxButtons.YesNo, icon) != DialogResult.Yes) return;
 
-        bool host = hostInfo.Checked;
         removing = true; stopAsked = false;
         SetBusy(true, L.T("제거하는 중... 제거 창이 뜨면 안내를 따르세요.", "Removing... If an uninstall window appears, follow it."));
         logBox.Clear();
@@ -1146,7 +1220,7 @@ class MainForm : Form
             string done;
             try
             {
-                int rc = backend.Remove(tokens, host, Log);
+                int rc = backend.Remove(tokens, Log);
                 done = rc == 0 ? L.T("완료: 선택한 항목을 모두 처리했습니다.", "Done: every selected item was handled.")
                      : rc == 3010 ? L.T("완료: 재부팅하면 사용 중이던 파일까지 정리됩니다.", "Done: restart to clean up the files that were in use.")
                      : stopAsked ? L.T("중단했습니다. 지운 것과 남은 것은 아래 기록에 있습니다.", "Stopped. What was removed and what is left is in the log below.")
@@ -1205,6 +1279,20 @@ class MainForm : Form
         return msg.ToString();
     }
 
+    void DoSaveLog()
+    {
+        SetBusy(true, L.T("로그를 저장하는 중... PC 정보와 설치된 프로그램을 모읍니다.", "Saving the log... Collecting the PC information and the installed programs."));
+        Thread t = new Thread(delegate() {
+            string done;
+            try { done = L.T("로그를 저장했습니다: ", "Log saved: ") + backend.SaveLog(); }
+            catch (Exception e) { done = L.T("로그를 저장하지 못했습니다: ", "The log could not be saved: ") + e.Message; }
+            try { BeginInvoke(new Action(delegate { SetBusy(false, done); Log(done); })); }
+            catch (InvalidOperationException) { }
+        });
+        t.IsBackground = true;
+        t.Start();
+    }
+
     // Install the picked alternatives without removing anything.
     void DoInstallAlts()
     {
@@ -1214,7 +1302,6 @@ class MainForm : Form
         if (MessageBox.Show(this, ConfirmText(alts), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
         List<string> tokens = new List<string>();
         foreach (Row r in alts) tokens.Add(r.Token);
-        bool host = hostInfo.Checked;
         removing = true; stopAsked = false;
         SetBusy(true, L.T("추천 프로그램을 설치하는 중...", "Installing the recommended programs..."));
         logBox.Clear();
@@ -1222,7 +1309,7 @@ class MainForm : Form
             string done;
             try
             {
-                int rc = backend.Remove(tokens, host, Log, false);
+                int rc = backend.Remove(tokens, Log, false);
                 done = rc == 0 || rc == 3010 ? L.T("완료: 고른 프로그램을 설치했습니다.", "Done: the picked programs are installed.")
                      : stopAsked ? L.T("중단했습니다. 아래 기록을 확인하세요.", "Stopped. Check the log below.")
                      : L.T("설치하지 못한 것이 있습니다. 아래 기록을 확인하세요.", "Some programs were not installed. Check the log below.");
@@ -1307,10 +1394,10 @@ static class Program
             try
             {
                 if (excFile != null) File.AppendAllText(excFile, text + Environment.NewLine, new UTF8Encoding(false));
-                else if (b != null) File.AppendAllText(b.LogFile, DateTime.Now.ToString("HH:mm:ss") + " " + text + Environment.NewLine, new UTF8Encoding(false));
+                else if (b != null) b.Record("S|" + DateTime.Now.ToString("HH:mm:ss") + " " + text.Replace("\n", " / "));
             }
             catch { }
-            if (excFile == null) MessageBox.Show(L.T("오류가 났습니다. 자세한 내용은 기록 파일에 남겼습니다.\n\n", "An error occurred. The details are in the log file.\n\n") + e.Exception.Message, "eggcleaner");
+            if (excFile == null) MessageBox.Show(L.T("오류가 났습니다. 자세한 내용은 [로그 저장]으로 저장할 수 있습니다.\n\n", "An error occurred. [Save log] saves the details.\n\n") + e.Exception.Message, "eggcleaner");
         };
         try
         {
@@ -1409,7 +1496,8 @@ static class Program
             Dump(o, "scan", f);
             o.Add("notice-all-on|" + f.AllNotice(true).Replace("\n", " / "));
             o.Add("notice-all-off|" + f.AllNotice(false).Replace("\n", " / "));
-            o.Add("logfile|" + b.LogFile);
+            o.Add("icon|" + new Icon(f.Icon, 16, 16).Width + "|" + f.Icon.Equals(new Form().Icon));
+            o.Add("logdir|" + Backend.FindLogDir());
             List<Row> all = new List<Row>();
             foreach (ListViewItem it in f.Items())
             {
@@ -1498,8 +1586,11 @@ static class Program
             {
                 List<string> tokens = new List<string>();
                 foreach (Row r in f.Checked()) if (!tokens.Contains(r.Token)) tokens.Add(r.Token);
-                int rc = b.Remove(tokens, true, delegate(string line) { o.Add("log|" + line); });
+                int rc = b.Remove(tokens, delegate(string line) { o.Add("log|" + line); });
                 o.Add("remove-exit|" + rc);
+                o.Add("unsaved|" + b.NewestLog());
+                o.Add("saved|" + b.SaveLog());
+                o.Add("logfile|" + b.NewestLog());
                 f.BeginBusyForTest();
                 f.AfterScan(b.Scan(null));
                 Dump(o, "after", f);

@@ -9,18 +9,22 @@
   Remove: stops ALTools processes, runs each uninstaller silently, removes the
   leftovers, then scans again and reports what is still there.
   List: like Scan, but writes every item as JSON (-JsonOut) for the GUI.
+  Report: changes nothing; writes one log file (the window's Save log button).
+  Nothing is logged to a file unless it is asked for (-SaveLog, Report).
   ALYac (antivirus), other ESTsecurity products and suspect programs (names
   starting with AL/알) are never removed automatically. They are removed only
   when picked one by one in -SelectFile, with their own uninstall window (the
   same as Settings > Installed apps > Uninstall).
 
-.PARAMETER Mode       Scan | Remove | List
+.PARAMETER Mode       Scan | Remove | List | Report
 .PARAMETER SelectFile Remove only what this UTF-8 file lists, one per line:
                       P:<product key>  remove that ALTools product silently, with leftovers
                       K:<registry key path>  run that program's own uninstaller (with its UI)
 .PARAMETER JsonOut    List mode: where to write the JSON.
-.PARAMETER LogFile    Append the text log to this one file and write no CSV (used by the window).
-.PARAMETER HostInfo   With -LogFile: write this PC's name and IPv4 addresses in the log.
+.PARAMETER SaveLog    Write a log and a CSV into -LogDir at the end. Without it nothing is saved.
+.PARAMETER LogFile    Append the log to this file instead, and write no CSV (used by tests).
+.PARAMETER HistoryFile  Report mode: what this window did (the @@REC lines of its runs).
+.PARAMETER AppVersion Report mode: the version to write in the log.
 .PARAMETER Label      Name of this PC as written in the inventory (e.g. PC-01).
 .PARAMETER LogDir     Where to write the CSV/text logs (default: logs\ beside the tool).
 .PARAMETER Yes        Do not ask before removing.
@@ -33,11 +37,13 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Scan', 'Remove', 'List')] [string]$Mode = 'Scan',
+    [ValidateSet('Scan', 'Remove', 'List', 'Report')] [string]$Mode = 'Scan',
     [string]$SelectFile = '',
     [string]$JsonOut = '',
     [string]$LogFile = '',
-    [switch]$HostInfo,
+    [switch]$SaveLog,
+    [string]$HistoryFile = '',
+    [string]$AppVersion = '',
     [string]$Label = '',
     [string]$LogDir = '',
     [switch]$Yes,
@@ -62,20 +68,33 @@ $script:Rows = New-Object System.Collections.ArrayList
 $script:RebootNeeded = $false
 
 if ([string]::IsNullOrWhiteSpace($LogDir)) { $LogDir = Join-Path (Split-Path -Parent $PSScriptRoot) 'logs' }
-if (-not (Test-Path -LiteralPath $LogDir)) { New-Item -ItemType Directory -Path $LogDir -Force | Out-Null }
-$script:TextLog = Join-Path $LogDir ("{0}.log" -f $script:RunId)
-if ($Mode -eq 'List') { $script:TextLog = $null }
-if ($LogFile -and $Mode -ne 'List') { $script:TextLog = $LogFile }
+$script:Saving = [bool]($SaveLog -or $LogFile)
+$script:ReportDone = $false
+# What this run did, in memory only: B begin, F found, R results, A recommended programs, S steps.
+# The window reads it as @@REC lines and gives it back when the user saves the log.
+$script:Rec = New-Object System.Collections.ArrayList
+
+function Add-EbRec {
+    param([string]$Part, [string[]]$Lines)
+    foreach ($x in $Lines) {
+        [void]$script:Rec.Add($Part + '|' + $x)
+        # Steps reach the window as the lines it shows.
+        if ($CancelFile -and $Part -ne 'S') { Write-Host ('@@REC|{0}|{1}' -f $Part, $x) }
+    }
+}
+$script:ItemStatus = @{}     # registry key path -> last status of that program
+$script:AltResults = @{}     # recommended program key -> result text
 
 function Write-EbLog {
     param([string]$Message, [string]$Color = 'Gray')
     $line = '{0} {1}' -f (Get-Date -Format 'HH:mm:ss'), $Message
     Write-Host $line -ForegroundColor $Color
-    if ($script:TextLog) { Add-Content -LiteralPath $script:TextLog -Value $line -Encoding UTF8 }
+    Add-EbRec 'S' @($line)
 }
 
 function Add-EbRow {
     param([string]$Phase, $Item, [string]$Action, [string]$Status, [string]$Detail = '')
+    if ($Phase -eq 'Remove' -and $Item.Kind -eq 'Program' -and $Item.Ref) { $script:ItemStatus[[string]$Item.Ref.KeyPath] = $Status }
     [void]$script:Rows.Add([pscustomobject]@{
         RunId    = $script:RunId
         Time     = (Get-Date -Format 's')
@@ -248,12 +267,12 @@ function Set-EbPdfToEdge {
     $root = @(Get-EbClassRoots)[0]
     $progs = $root.Base.OpenSubKey($root.Path)
     $edge = $progs -and ($progs.GetSubKeyNames() -contains 'MSEdgePDF')
-    if (-not $edge) { Write-EbLog (T '  PDF 보기: Microsoft Edge의 PDF 연결을 찾지 못했습니다. PDF를 처음 열 때 Edge를 고르세요.' '  PDF viewer: Microsoft Edge''s PDF association was not found. Choose Edge when you first open a PDF.') 'Yellow'; return }
+    if (-not $edge) { $script:AltResults['Edge'] = T 'PDF 연결을 찾지 못함' 'PDF association not found'; Write-EbLog (T '  PDF 보기: Microsoft Edge의 PDF 연결을 찾지 못했습니다. PDF를 처음 열 때 Edge를 고르세요.' '  PDF viewer: Microsoft Edge''s PDF association was not found. Choose Edge when you first open a PDF.') 'Yellow'; return }
     $k = $root.Base.CreateSubKey($root.Path + '\.pdf')
     $cur = [string]$k.GetValue('')
-    if ([string]::IsNullOrEmpty($cur)) { $k.SetValue('', 'MSEdgePDF'); Write-EbLog (T '  PDF 보기: Microsoft Edge로 열리게 했습니다.' '  PDF viewer: PDF files now open with Microsoft Edge.') 'Green' }
-    elseif ($cur -eq 'MSEdgePDF') { Write-EbLog (T '  PDF 보기: 이미 Microsoft Edge로 열립니다.' '  PDF viewer: PDF files already open with Microsoft Edge.') 'Green' }
-    else { Write-EbLog ((T "  PDF 보기: 다른 프로그램({0})으로 연결되어 있어 그대로 둡니다." "  PDF viewer: PDF files open with another program ({0}); left as it is.") -f $cur) 'DarkGray' }
+    if ([string]::IsNullOrEmpty($cur)) { $k.SetValue('', 'MSEdgePDF'); $script:AltResults['Edge'] = T 'PDF가 Edge로 열리게 함' 'PDF files now open with Edge'; Write-EbLog (T '  PDF 보기: Microsoft Edge로 열리게 했습니다.' '  PDF viewer: PDF files now open with Microsoft Edge.') 'Green' }
+    elseif ($cur -eq 'MSEdgePDF') { $script:AltResults['Edge'] = T 'PDF가 이미 Edge로 열림' 'PDF files already open with Edge'; Write-EbLog (T '  PDF 보기: 이미 Microsoft Edge로 열립니다.' '  PDF viewer: PDF files already open with Microsoft Edge.') 'Green' }
+    else { $script:AltResults['Edge'] = (T '다른 프로그램({0})으로 연결되어 그대로 둠' 'PDF files open with another program ({0}); left as it is') -f $cur; Write-EbLog ((T "  PDF 보기: 다른 프로그램({0})으로 연결되어 있어 그대로 둡니다." "  PDF viewer: PDF files open with another program ({0}); left as it is.") -f $cur) 'DarkGray' }
     $k.Close()
 }
 
@@ -892,22 +911,207 @@ function Show-EbItems {
 }
 
 function Save-EbCsv {
-    if ($LogFile) { return }
+    if (-not $SaveLog -or $LogFile) { return }
+    if (-not (Test-Path -LiteralPath $LogDir)) { New-Item -ItemType Directory -Path $LogDir -Force | Out-Null }
     $csv = Join-Path $LogDir ("{0}.csv" -f $script:RunId)
     # UTF-8 with BOM so Excel shows Korean correctly.
     $script:Rows | Export-Csv -LiteralPath $csv -NoTypeInformation -Encoding UTF8
-    Write-EbLog ((T "기록 파일: {0}" "Log file: {0}") -f $csv) 'Cyan'
+    Write-EbLog ((T "CSV 기록 파일: {0}" "CSV log file: {0}") -f $csv) 'Cyan'
+}
+
+# A report part never stops the run: what cannot be read says so and the rest goes on.
+function Get-EbPart {
+    param([scriptblock]$Read)
+    try { $r = @(& $Read); if ($r.Count -gt 0) { return $r } } catch { }
+    return @('  ' + (T '알 수 없음' 'unknown'))
+}
+
+function Get-EbNetConfigs {
+    try { return @(Get-CimInstance -ClassName Win32_NetworkAdapterConfiguration -ErrorAction Stop) } catch { return @() }
+}
+
+# 64-bit video memory from the driver's key of this very adapter; $null when the driver gives none.
+function Get-EbQwMemory {
+    param([string]$PnpId)
+    try {
+        $drv = [string](Get-ItemProperty -LiteralPath "HKLM:\SYSTEM\CurrentControlSet\Enum\$PnpId" -Name Driver -ErrorAction Stop).Driver
+        $v = (Get-ItemProperty -LiteralPath "HKLM:\SYSTEM\CurrentControlSet\Control\Class\$drv" -Name 'HardwareInformation.qwMemorySize' -ErrorAction Stop).'HardwareInformation.qwMemorySize'
+        if ($v -is [byte[]]) { if ($v.Length -ge 8) { return [BitConverter]::ToInt64($v, 0) } else { return $null } }
+        return $v
+    } catch { return $null }
+}
+
+function Get-EbPcInfo {
+    param($Configs, [string]$Ip)
+    $unk = T '알 수 없음' 'unknown'
+    $l = @()
+    $l += (T '컴퓨터 이름: ' 'Computer name: ') + $env:COMPUTERNAME
+    $l += 'IP: ' + $(if ($Ip) { $Ip } else { $unk })
+    $l += 'Windows:'
+    $l += Get-EbPart { Get-CimInstance Win32_OperatingSystem -ErrorAction Stop | ForEach-Object { '  {0} {1} {2}' -f $_.Caption, $_.Version, $_.OSArchitecture } }
+    $l += 'CPU:'
+    $l += Get-EbPart { Get-CimInstance Win32_Processor -ErrorAction Stop | ForEach-Object { (T '  {0} (코어 {1}, 스레드 {2})' '  {0} (cores {1}, threads {2})') -f ([string]$_.Name).Trim(), $_.NumberOfCores, $_.NumberOfLogicalProcessors } }
+    $l += (T '램:' 'RAM:')
+    $l += Get-EbPart {
+        $mods = @(Get-CimInstance Win32_PhysicalMemory -ErrorAction SilentlyContinue | Where-Object { $_.Capacity })
+        if ($mods.Count -gt 0) {
+            $sum = [double]0; foreach ($m in $mods) { $sum += [double]$m.Capacity }
+            '  {0} ({1})' -f (Format-EbSize $sum), (@($mods | ForEach-Object { Format-EbSize $_.Capacity }) -join ' + ')
+        } else { '  ' + (Format-EbSize (Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).TotalPhysicalMemory) }
+    }
+    $script:EbDisks = @()
+    $read = Get-EbPart { $script:EbDisks = @(Get-CimInstance Win32_DiskDrive -ErrorAction Stop | Sort-Object Index); $script:EbDisks | ForEach-Object { '  {0}: {1}, {2} ({3})' -f $_.Index, ([string]$_.Model).Trim(), (Format-EbSize $_.Size), $_.InterfaceType } }
+    $l += (T '디스크 {0}개:' 'Disks ({0}):') -f @($script:EbDisks).Count
+    $l += $read
+    $l += (T '그래픽카드:' 'Graphics cards:')
+    $l += Get-EbPart { Get-CimInstance Win32_VideoController -ErrorAction Stop | ForEach-Object { '  {0}, VRAM {1}' -f $_.Name, (Format-EbVram (Get-EbQwMemory ([string]$_.PNPDeviceID)) $_.AdapterRAM) } }
+    $l += (T '네트워크 장치:' 'Network devices:')
+    $l += Get-EbPart {
+        foreach ($a in @(Get-CimInstance Win32_NetworkAdapter -ErrorAction Stop)) {
+            $ips = @($Configs | Where-Object { $_.Index -eq $a.Index } | ForEach-Object { $_.IPAddress } | Where-Object { $_ })
+            if (-not ($a.PhysicalAdapter -or $a.MACAddress -or $ips.Count)) { continue }
+            '  {0} | {1} | MAC {2} | IP {3}' -f $(if ($a.NetConnectionID) { $a.NetConnectionID } else { '-' }), $a.Name,
+                $(if ($a.MACAddress) { $a.MACAddress } else { '-' }), $(if ($ips.Count) { $ips -join ', ' } else { '-' })
+        }
+    }
+    return $l
+}
+
+# The programs a search found, whatever their class.
+function Get-EbFound {
+    param($Items)
+    $l = @()
+    $progs = @($Items | Where-Object { $_.Kind -eq 'Program' })
+    if ($progs.Count -eq 0) { $l += (T '  (없음)' '  (none)') }
+    foreach ($i in $progs | Sort-Object Class, Name) {
+        $d = ConvertTo-EbDate ([string]$i.Ref.InstallDate)
+        $l += '  {0} | {1} | {2} | {3} | {4}' -f $i.Name, $(if ($i.Version) { $i.Version } else { '-' }), $(if ($i.Ref.Publisher) { $i.Ref.Publisher } else { '-' }), $(if ($d) { $d } else { '-' }), $script:ClassKo[$i.Class]
+    }
+    $other = @($Items | Where-Object { $_.Kind -ne 'Program' -and $_.Kind -ne 'Process' })
+    $l += (T '  그 밖의 남은 흔적(폴더, 서비스, 레지스트리 등): {0}개' '  Other traces (folders, services, registry and so on): {0}') -f $other.Count
+    return $l
+}
+
+function Get-EbInstalledEntries {
+    foreach ($root in Get-EbUninstallRoots) {
+        if (-not (Test-Path -LiteralPath $root)) { continue }
+        foreach ($k in Get-ChildItem -LiteralPath $root -ErrorAction SilentlyContinue) {
+            $p = Get-ItemProperty -LiteralPath $k.PSPath -ErrorAction SilentlyContinue
+            if (-not $p) { continue }
+            $v = @{}; foreach ($n in 'DisplayName', 'DisplayVersion', 'Publisher', 'SystemComponent', 'ParentKeyName') {
+                $v[$n] = $(if ($p.PSObject.Properties[$n]) { [string]$p.$n } else { '' }) }
+            [pscustomobject]@{ Name = $v.DisplayName; Version = $v.DisplayVersion; Publisher = $v.Publisher
+                               Hidden = ($v.SystemComponent -eq '1' -or $v.ParentKeyName -ne '') }
+        }
+    }
+}
+
+# The results of this run, once, at its end however it ended.
+function Add-EbResult {
+    param([int]$Code)
+    if ($script:ReportDone) { return }
+    $script:ReportDone = $true
+    $scan = ($Mode -eq 'Scan')
+    $l = @()
+    $l += (T '전체 결과: ' 'Overall: ') + $(
+        if ($scan) { T '점검만 함' 'scanned only' }
+        elseif ($script:Cancelled) { T '사용자가 중단함' 'stopped by the user' }
+        elseif ($Code -eq 0) { T '완료' 'done' }
+        elseif ($Code -eq 3010) { T '완료(재부팅 필요)' 'done (restart needed)' }
+        else { T '일부가 남았거나 실패함' 'something is left or failed' }) + (' (exit {0})' -f $Code)
+    $picked = @($targets) + @($uiItems) + @($avItems)
+    foreach ($i in @($before | Where-Object { $_.Kind -eq 'Program' } | Sort-Object Class, Name)) {
+        $kp = [string]$i.Ref.KeyPath
+        $present = $(if ($kp.StartsWith('ExtPack:')) { Test-Path -LiteralPath $i.Location } else { Test-Path -LiteralPath $kp })
+        $l += '  {0}: {1}' -f (Get-EbNameVersion $i.Name $i.Version), (Get-EbOutcome ([bool]($picked -contains $i)) ([bool]$present) ([string]$script:ItemStatus[$kp]) $scan)
+    }
+    $left = @($script:Rows | Where-Object { $_.Phase -eq 'Remove' -and $_.Kind -notin @('Program', 'Process', 'Alternative') })
+    if ($left.Count -gt 0) {
+        $l += (T '남은 흔적 정리: ' 'Leftovers cleaned up: ') + (@($left | Group-Object Status | ForEach-Object { '{0} {1}' -f $_.Name, $_.Count }) -join ', ')
+        foreach ($r in @($left | Where-Object { $_.Status -ne 'OK' })) { $l += '  {0} {1}: {2} {3}' -f $script:KindKo[$r.Kind], $r.Name, $r.Status, $r.Detail }
+    }
+    Add-EbRec 'R' $l
+    $l = @()
+    if (@($alts).Count -eq 0) { $l += (T '  (고르지 않음)' '  (none picked)') }
+    foreach ($a in @($alts)) {
+        $r = $script:AltResults[[string]$a.Key]
+        $l += '  {0}: {1}' -f (Get-EbText $a 'Label' $script:EbLang 'A:'), $(if ($r) { $r } else { T '처리하지 않음' 'not handled' })
+    }
+    Add-EbRec 'A' $l
+}
+
+# Every program installed at this moment.
+function Get-EbInstalledLines {
+    $l = @()
+    # Set outside Get-EbPart so that an empty or failed list still shows its count line.
+    $list = Get-EbPart { Select-EbInstalledList @(Get-EbInstalledEntries) | ForEach-Object { '  ' + $_ } }
+    $l += (T '데스크톱 프로그램 {0}개:' 'Desktop programs ({0}):') -f @($list).Count
+    $l += $list
+    $l += (T 'Microsoft Store 앱:' 'Microsoft Store apps:')
+    $l += Get-EbPart {
+        $p = @{ ErrorAction = 'Stop' }; if (Test-EbAdmin) { $p.AllUsers = $true }
+        Get-AppxPackage @p | Where-Object { -not $_.IsFramework -and -not $_.IsResourcePackage -and [string]$_.SignatureKind -ne 'System' } |
+            ForEach-Object { '  {0} | {1}' -f $_.Name, $_.Version } | Sort-Object -Unique
+    }
+    return $l
+}
+
+# Writes the whole log at once and returns its path. Throws when it cannot be written.
+function Save-EbReport {
+    param($Current, [string[]]$Rec)
+    $configs = @(Get-EbNetConfigs)
+    $ip = Select-EbPrimaryIp $configs
+    $now = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
+    $runs = @(ConvertTo-EbRuns $Rec)
+    $l = @(('==== eggcleaner {0} {1} ====' -f $AppVersion, (T '처리 기록' 'log')) -replace '  +', ' ')
+    $l += (T '저장한 시각: ' 'Saved at: ') + $now
+    if ($Label) { $l += (T '위치: ' 'Location: ') + $Label }
+    $l += (T '용도: 처리 기록 확인, 담당자 요청 시 제출' 'Purpose: to check what was done, or to hand in when the person in charge asks for it')
+    $l += @('', ('[1] ' + (T 'PC 기본 정보' 'PC information')))
+    $l += Get-EbPart { Get-EbPcInfo $configs $ip }
+    $l += @('', ('[2] ' + (T '발견한 점검 대상 프로그램 (이름 | 버전 | 게시자 | 설치일 | 분류)' 'Programs found (name | version | publisher | installed | class)')))
+    $l += Join-EbRuns $runs 'F' (T '처리 전' 'before run') ''
+    $l += (T '저장할 때({0}):' 'When saved ({0}):') -f $now
+    $l += Get-EbPart { Get-EbFound $Current }
+    $none = T '  (처리한 것 없음, 점검만 함)' '  (nothing was done, scanned only)'
+    $l += @('', ('[3] ' + (T '처리 결과' 'Results')))
+    $l += Join-EbRuns $runs 'R' (T '처리' 'run') $none
+    $l += @('', ('[4] ' + (T '새로 설치한 추천 프로그램과 결과' 'Recommended programs and their results')))
+    $l += Join-EbRuns $runs 'A' (T '처리' 'run') (T '  (없음)' '  (none)')
+    $l += @('', ('[5] ' + (T '저장할 때 PC에 설치되어 있는 프로그램 전체 (이름 | 버전 | 게시자)' 'All programs installed when saved (name | version | publisher)')))
+    $l += Get-EbPart { Get-EbInstalledLines }
+    $l += @('', ('[6] ' + (T '처리 과정 (자세히)' 'Steps (details)')))
+    $l += Join-EbRuns $runs 'S' (T '처리' 'run') (T '  (없음)' '  (none)')
+    $l += @('', ('==== {0} ====' -f (T '기록 끝' 'end of log')))
+    $utf8 = New-Object Text.UTF8Encoding $true
+    if ($LogFile) { [IO.File]::AppendAllText($LogFile, (($l -join "`r`n") + "`r`n"), $utf8); return $LogFile }
+    if (-not (Test-Path -LiteralPath $LogDir)) { New-Item -ItemType Directory -Path $LogDir -Force -ErrorAction Stop | Out-Null }
+    # Always a new file: a name taken in the same second waits for the next one.
+    do {
+        $file = Join-Path $LogDir (Get-EbLogName (Get-Date) $ip)
+        $taken = Test-Path -LiteralPath $file
+        if ($taken) { Start-Sleep -Milliseconds 500 }
+    } while ($taken)
+    [IO.File]::WriteAllText($file, (($l -join "`r`n") + "`r`n"), $utf8)
+    return $file
 }
 
 function Exit-Eb {
     param([int]$Code)
+    if ($script:Saving -or $CancelFile) {
+        try { Add-EbResult $Code } catch { Write-EbLog ((T '처리 결과를 정리하지 못했습니다: {0}' 'The results could not be put together: {0}') -f $_.Exception.Message) 'Yellow' }
+    }
+    if ($script:Saving) {
+        try { Write-Host ((T '기록 파일: {0}' 'Log file: {0}') -f (Save-EbReport @(Get-EbAll) @($script:Rec))) -ForegroundColor Cyan }
+        catch { Write-Host ((T '기록을 저장하지 못했습니다: {0}' 'The log could not be saved: {0}') -f $_.Exception.Message) -ForegroundColor Red }
+    }
     if ($PauseAtEnd) { [void](Read-Host (T '끝났습니다. Enter 를 누르면 창이 닫힙니다' 'Finished. Press Enter to close the window')) }
     exit $Code
 }
 
 # ---------- main ----------
 
-if ([string]::IsNullOrWhiteSpace($Label) -and -not $Yes -and $Mode -ne 'List' -and -not $SelectFile) {
+if ([string]::IsNullOrWhiteSpace($Label) -and $SaveLog -and -not $Yes -and ($Mode -eq 'Scan' -or $Mode -eq 'Remove') -and -not $SelectFile) {
     $Label = (Read-Host (T '이 PC의 위치 이름 (현황표의 "설치 위치(PC)", 예: PC-01). 모르면 Enter' 'Location name of this PC (the inventory''s "location (PC)", for example PC-01). Press Enter if unknown')).Trim()
 }
 
@@ -922,7 +1126,8 @@ if ($Mode -eq 'Remove' -and -not (Test-EbAdmin)) {
     if ($Label) { $a += @('-Label', (ConvertTo-EbQuotedArg $Label)) }
     if ($PSBoundParameters.ContainsKey('LogDir')) { $a += @('-LogDir', (ConvertTo-EbQuotedArg $LogDir)) }
     if ($LogFile) { $a += @('-LogFile', (ConvertTo-EbQuotedArg $LogFile)) }
-    if ($HostInfo) { $a += '-HostInfo' }
+    if ($SaveLog) { $a += '-SaveLog' }
+    $a += @('-Lang', $Lang)
     if ($Yes) { $a += '-Yes' }
     if ($SelectFile) { $a += @('-SelectFile', (ConvertTo-EbQuotedArg $SelectFile)) }
     if ($Interactive) { $a += '-Interactive' }
@@ -938,26 +1143,21 @@ if ($Mode -eq 'Remove' -and -not (Test-EbAdmin)) {
     }
 }
 
-function Get-EbIPv4 {
-    $ips = @()
+if ($Mode -eq 'Report') {
     try {
-        $ips = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Stop |
-                 Where-Object { $_.IPAddress -notmatch '^(127\.|169\.254\.)' } | ForEach-Object { $_.IPAddress })
+        $hist = @()
+        if ($HistoryFile) { $hist = [IO.File]::ReadAllLines($HistoryFile, [Text.Encoding]::UTF8) }
+        Write-Host ('@@LOGFILE|' + (Save-EbReport @(Get-EbAll) $hist))
+        exit 0
     } catch {
-        $ips = @([Net.Dns]::GetHostAddresses([Net.Dns]::GetHostName()) |
-                 Where-Object { $_.AddressFamily -eq 'InterNetwork' -and $_.ToString() -notmatch '^(127\.|169\.254\.)' } |
-                 ForEach-Object { $_.ToString() })
+        Write-Host ((T '기록을 저장하지 못했습니다: {0}' 'The log could not be saved: {0}') -f $_.Exception.Message) -ForegroundColor Red
+        exit 1
     }
-    return ($ips -join ', ')
 }
 
-if ($LogFile) {
-    if ($Mode -ne 'List') {
-        Write-EbLog ('==== {0} {1} ====' -f (Get-Date -Format 'yyyy-MM-dd'), $Mode) 'Cyan'
-        if ($HostInfo) { Write-EbLog ((T "PC 이름: {0} / IP: {1}" "PC name: {0} / IP: {1}") -f $env:COMPUTERNAME, (Get-EbIPv4)) 'Cyan' }
-    }
-} else {
-    Write-EbLog ((T "eggcleaner {0} / PC {1} / 위치 '{2}'" "eggcleaner {0} / PC {1} / location '{2}'") -f $Mode, $env:COMPUTERNAME, $Label) 'Cyan'
+if ($Mode -ne 'List') {
+    Add-EbRec 'B' @('{0} {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $(if ($Mode -eq 'Scan') { T '점검' 'scan' } else { T '정리' 'clean up' }))
+    Write-Host ((T "eggcleaner {0} / PC {1} / 위치 '{2}'" "eggcleaner {0} / PC {1} / location '{2}'") -f $Mode, $env:COMPUTERNAME, $Label) -ForegroundColor Cyan
 }
 
 $before = @(Get-EbAll -WithProcesses)
@@ -1076,6 +1276,7 @@ if ($Mode -eq 'List') {
 }
 
 foreach ($i in $before) { Add-EbRow 'Scan' $i 'Found' '' }
+if ($script:Saving -or $CancelFile) { Add-EbRec 'F' @(Get-EbPart { Get-EbFound $before }) }
 Show-EbItems $before (T '찾은 항목:' 'Found:')
 
 # What to remove. Without -SelectFile: every listed ALTools product, silently.
@@ -1144,13 +1345,14 @@ if ($targets.Count -eq 0 -and $uiItems.Count -eq 0 -and $avItems.Count -eq 0 -an
 }
 if (-not $Yes) {
     $ans = Read-Host ((T "위의 '삭제 대상' {0}개를 지울까요? (Y/N)" "Remove the {0} items marked 'to remove' above? (Y/N)") -f ($targets.Count + $uiItems.Count + $avItems.Count))
-    if ($ans -notmatch '^(y|yes|ㅛ|예|네)$') { Write-EbLog (T '취소했습니다.' 'Cancelled.') 'Yellow'; Save-EbCsv; Exit-Eb 1 }
+    if ($ans -notmatch '^(y|yes|ㅛ|예|네)$') { $script:Cancelled = $true; Write-EbLog (T '취소했습니다.' 'Cancelled.') 'Yellow'; Save-EbCsv; Exit-Eb 1 }
 }
 
 # Alternatives are fetched and checked before anything is removed: a dead network or a bad
 # signature stops the run while the PC is still as it was.
 $altFiles = @{}
 $altSkip = @()
+$altFrom = @{}   # version before an update
 $altDir = ''
 $script:StepTotal = 2 * @($alts | Where-Object { $_.Source -ne 'Builtin' -and $_.Source -ne 'Guide' }).Count + @($alts | Where-Object { $_.Source -eq 'Builtin' -or $_.Source -eq 'Guide' }).Count +
                     @($targets | Where-Object { $_.Kind -eq 'Program' }).Count + $uiItems.Count + $avItems.Count + 1
@@ -1165,7 +1367,7 @@ if ($alts.Count -gt 0) {
         if ($a.Source -eq 'Builtin' -or $a.Source -eq 'Guide') { continue }
         Step-EbProgress ((T "내려받기: {0}" "Download: {0}") -f $a.Label)
         $haveVer = if (Test-EbAltInstalled $a $names) { Get-EbAltInstalledVersion $a } else { '' }
-        if (-not [Environment]::Is64BitOperatingSystem) { Write-EbLog ((T "  64비트 Windows가 아니라 건너뜀: {0}" "  Skipped, Windows is not 64-bit: {0}") -f $a.Label) 'Yellow'; $altFailed += $a.Label; continue }
+        if (-not [Environment]::Is64BitOperatingSystem) { Write-EbLog ((T "  64비트 Windows가 아니라 건너뜀: {0}" "  Skipped, Windows is not 64-bit: {0}") -f $a.Label) 'Yellow'; $altFailed += $a.Label; $script:AltResults[[string]$a.Key] = T '실패: 64비트 Windows가 아님' 'failed: Windows is not 64-bit'; continue }
         try {
             $file = Get-EbAltInstaller $a $altDir
             if ($haveVer) {
@@ -1173,10 +1375,10 @@ if ($alts.Count -gt 0) {
                 $newVer = $script:ResolvedVersion
                 if (-not $newVer) { $vi = (Get-Item -LiteralPath $file).VersionInfo; $newVer = if ($vi.ProductVersion) { $vi.ProductVersion } else { $vi.FileVersion } }
                 $cmp = Compare-EbVersion $newVer $haveVer
-                if ($cmp -eq 1) { Write-EbLog ((T "  업데이트 예정: {0} {1} -> {2}" "  Will update: {0} {1} -> {2}") -f $a.Label, $haveVer, $newVer) 'Cyan'; $altFiles[$a.Key] = $file }
+                if ($cmp -eq 1) { $altFrom[$a.Key] = $haveVer; Write-EbLog ((T "  업데이트 예정: {0} {1} -> {2}" "  Will update: {0} {1} -> {2}") -f $a.Label, $haveVer, $newVer) 'Cyan'; $altFiles[$a.Key] = $file }
                 else {
-                    if ($null -eq $cmp) { Write-EbLog ((T "  {0}: 이미 설치됨({1}). 판을 비교하지 못해 그대로 둡니다." "  {0}: already installed ({1}). The versions could not be compared; left as it is.") -f $a.Label, $haveVer) 'DarkGray' }
-                    else { Write-EbLog ((T "  {0}: 이미 최신 판입니다({1})." "  {0}: already the latest version ({1}).") -f $a.Label, $haveVer) 'Green' }
+                    if ($null -eq $cmp) { $script:AltResults[[string]$a.Key] = (T '이미 설치됨({0}), 판을 비교하지 못해 그대로 둠' 'already installed ({0}); versions could not be compared, left as it is') -f $haveVer; Write-EbLog ((T "  {0}: 이미 설치됨({1}). 판을 비교하지 못해 그대로 둡니다." "  {0}: already installed ({1}). The versions could not be compared; left as it is.") -f $a.Label, $haveVer) 'DarkGray' }
+                    else { $script:AltResults[[string]$a.Key] = (T '이미 최신 판({0})' 'already the latest version ({0})') -f $haveVer; Write-EbLog ((T "  {0}: 이미 최신 판입니다({1})." "  {0}: already the latest version ({1}).") -f $a.Label, $haveVer) 'Green' }
                     Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
                     $altSkip += $a.Key
                 }
@@ -1186,6 +1388,7 @@ if ($alts.Count -gt 0) {
             Write-EbLog ((T "  {0}: {1}. 공식 페이지에서 직접 받으세요: {2}" "  {0}: {1}. Download it yourself from the official page: {2}") -f $a.Label, $_.Exception.Message, $a.Page) 'Red'
             Add-EbRow 'Remove' (New-EbItem 'Alternative' $a.For 'Alternative' $a.Label '' $a.Page $null) 'Download' 'Failed' $_.Exception.Message
             $altFailed += $a.Label
+            $script:AltResults[[string]$a.Key] = (T '내려받기 실패: {0}' 'download failed: {0}') -f $_.Exception.Message
         }
     }
     if ($altFailed.Count -gt 0 -or $script:Cancelled) {
@@ -1272,15 +1475,15 @@ if ($alts.Count -gt 0 -and -not $script:Cancelled) {
         if (Test-EbCancel) { break }
         Step-EbProgress ((T "설치: {0}" "Install: {0}") -f $a.Label)
         if ($altSkip -contains $a.Key) { continue }
-        if ($a.Source -eq 'Guide') { Write-EbLog ((T "  {0}: 설치할 것이 없습니다. 안내: {1}" "  {0}: nothing to install. Guide: {1}") -f $a.Label, $a.Page); continue }
+        if ($a.Source -eq 'Guide') { $script:AltResults[[string]$a.Key] = T '설치할 것 없음(안내만)' 'nothing to install (guide only)'; Write-EbLog ((T "  {0}: 설치할 것이 없습니다. 안내: {1}" "  {0}: nothing to install. Guide: {1}") -f $a.Label, $a.Page); continue }
         if ($a.Key -eq 'Edge') {
-            if (Test-EbAltInstalled $a @()) { Set-EbPdfToEdge } else { Write-EbLog (T '  Microsoft Edge가 없습니다. PDF 보기 프로그램을 따로 설치하세요.' '  Microsoft Edge is missing. Install a PDF viewer yourself.') 'Yellow' }
+            if (Test-EbAltInstalled $a @()) { Set-EbPdfToEdge } else { $script:AltResults[[string]$a.Key] = T '실패: Microsoft Edge가 없음' 'failed: Microsoft Edge is missing'; Write-EbLog (T '  Microsoft Edge가 없습니다. PDF 보기 프로그램을 따로 설치하세요.' '  Microsoft Edge is missing. Install a PDF viewer yourself.') 'Yellow' }
             continue
         }
         $why = Install-EbAlternative $a $altFiles[$a.Key]
         $item = New-EbItem 'Alternative' $a.For 'Alternative' $a.Label '' $a.Page $null
-        if ($why) { Write-EbLog ((T "  설치 실패: {0} ({1})" "  Install failed: {0} ({1})") -f $a.Label, $why) 'Red'; Add-EbRow 'Remove' $item 'Install' 'Failed' $why; $altFailed += $a.Label }
-        else { Write-EbLog ((T "  설치 완료: {0} {1}" "  Installed: {0} {1}") -f $a.Label, (Get-EbAltInstalledVersion $a)) 'Green'; Add-EbRow 'Remove' $item 'Install' 'OK' }
+        if ($why) { Write-EbLog ((T "  설치 실패: {0} ({1})" "  Install failed: {0} ({1})") -f $a.Label, $why) 'Red'; Add-EbRow 'Remove' $item 'Install' 'Failed' $why; $altFailed += $a.Label; $script:AltResults[[string]$a.Key] = (T '설치 실패: {0}' 'install failed: {0}') -f $why }
+        else { $nv = Get-EbAltInstalledVersion $a; $script:AltResults[[string]$a.Key] = $(if ($altFrom[$a.Key]) { (T '업데이트 완료: {0} -> {1}' 'updated: {0} -> {1}') -f $altFrom[$a.Key], $nv } else { (T '설치 완료: {0}' 'installed: {0}') -f $nv }); Write-EbLog ((T "  설치 완료: {0} {1}" "  Installed: {0} {1}") -f $a.Label, (Get-EbAltInstalledVersion $a)) 'Green'; Add-EbRow 'Remove' $item 'Install' 'OK' }
     }
     Remove-Item -LiteralPath $altDir -Recurse -Force -ErrorAction SilentlyContinue
 }

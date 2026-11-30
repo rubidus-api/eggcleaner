@@ -12,8 +12,11 @@ done
 for f in *.bat; do
   if LC_ALL=C grep -q '[^ -~[:space:]]' "$f"; then echo "check-files: $f is not ASCII" >&2; rc=1; fi
 done
-for f in build.bat src/EggCleaner.ps1 src/EggCleaner.Core.ps1 launcher/EggCleanerGui.cs launcher/app.manifest LICENSE; do
+for f in build.bat src/EggCleaner.ps1 src/EggCleaner.Core.ps1 launcher/EggCleanerGui.cs launcher/app.manifest launcher/eggcleaner.ico LICENSE; do
   test -f "$f" || { echo "check-files: missing $f" >&2; rc=1; }
 done
+# The English README names the program EggCleaner only; the Korean one keeps its Korean name.
+if grep -q '알닦이' README.en.md; then echo "check-files: the Korean name in README.en.md" >&2; rc=1; fi
+head -1 README.md | grep -q '알닦이' || { echo "check-files: README.md line 1 lost its Korean name" >&2; rc=1; }
 [ $rc = 0 ] && echo "check-files: ok"
 exit $rc

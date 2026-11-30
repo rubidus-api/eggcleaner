@@ -371,6 +371,50 @@ Eq 'T english'          (T '끝' 'Finished') 'Finished'
 $script:EbLang = 'ko'
 Eq 'T korean'           (T '끝' 'Finished') '끝'
 
+# The log as a report (R8).
+$when = New-Object DateTime 2026, 12, 31, 13, 12, 1
+Eq 'log name'           (Get-EbLogName $when '192.0.2.12') 'eggcleaner-261231-131201-012.log'
+Eq 'log name one digit' (Get-EbLogName $when '192.0.2.3') 'eggcleaner-261231-131201-003.log'
+Eq 'log name 3 digits'  (Get-EbLogName $when '192.0.2.254') 'eggcleaner-261231-131201-254.log'
+Eq 'log name no ip'     (Get-EbLogName $when '') 'eggcleaner-261231-131201-000.log'
+$c1 = [pscustomobject]@{ IPAddress = @('192.0.2.5'); DefaultIPGateway = $null; IPConnectionMetric = 5 }
+$c2 = [pscustomobject]@{ IPAddress = @('fe80::1', '192.0.2.6'); DefaultIPGateway = @('192.0.2.1'); IPConnectionMetric = 50 }
+$c3 = [pscustomobject]@{ IPAddress = @('192.0.2.7'); DefaultIPGateway = @('192.0.2.1'); IPConnectionMetric = 25 }
+$c4 = [pscustomobject]@{ IPAddress = @('169.254.1.1'); DefaultIPGateway = @('192.0.2.1'); IPConnectionMetric = 1 }
+$c5 = [pscustomobject]@{ IPAddress = $null; DefaultIPGateway = $null; IPConnectionMetric = $null }
+Eq 'ip gateway first'   (Select-EbPrimaryIp @($c1, $c2)) '192.0.2.6'
+Eq 'ip lowest metric'   (Select-EbPrimaryIp @($c1, $c2, $c3, $c4)) '192.0.2.7'
+Eq 'ip no gateway'      (Select-EbPrimaryIp @($c5, $c4, $c1)) '192.0.2.5'
+Eq 'ip none'            (Select-EbPrimaryIp @()) ''
+Eq 'size gb'            (Format-EbSize 17179869184) '16 GB'
+Eq 'size mb'            (Format-EbSize 536870912) '512 MB'
+Eq 'size unknown'       (Format-EbSize $null) '알 수 없음'
+Eq 'vram 64-bit first'  (Format-EbVram ([long]8589934592) ([uint32]4293918720)) '8 GB'
+Eq 'vram 32-bit capped' (Format-EbVram $null ([uint32]4293918720)) '4 GB 이상'
+Eq 'vram small'         (Format-EbVram $null ([uint32]1073741824)) '1 GB'
+Eq 'vram unknown'       (Format-EbVram $null $null) '알 수 없음'
+Eq 'outcome removed'    (Get-EbOutcome $true $false 'OK') '제거됨'
+Eq 'outcome kept'       (Get-EbOutcome $false $true '') '고르지 않음(그대로 둠)'
+Eq 'outcome stopped'    (Get-EbOutcome $true $true '') '처리하지 않음'
+Eq 'outcome av window'  (Get-EbOutcome $true $true 'Launched') '제거 창을 열었음(사용자가 마침)'
+Eq 'outcome failed'     (Get-EbOutcome $true $true 'StillPresent') '제거하지 못함 [StillPresent]'
+Eq 'outcome scan'       (Get-EbOutcome $false $true '' $true) '점검만 함'
+$ents = @([pscustomobject]@{ Name = 'B'; Version = '2'; Publisher = 'P'; Hidden = $false }, [pscustomobject]@{ Name = 'A'; Version = ''; Publisher = ''; Hidden = $false },
+          [pscustomobject]@{ Name = 'B'; Version = '2'; Publisher = 'P'; Hidden = $false }, [pscustomobject]@{ Name = 'C'; Version = '1'; Publisher = ''; Hidden = $true },
+          [pscustomobject]@{ Name = ''; Version = '1'; Publisher = ''; Hidden = $false })
+Eq 'installed list'     ((Select-EbInstalledList $ents) -join ';') 'A | - | -;B | 2 | P'
+
+Eq 'name with version'  (Get-EbNameVersion '알집 12.38' '12.38') '알집 12.38'
+Eq 'name adds version'  (Get-EbNameVersion '알집 12.38' '2.38') '알집 12.38 2.38'
+Eq 'name no version'    (Get-EbNameVersion '알키퍼' '') '알키퍼'
+Eq 'name plus version'  (Get-EbNameVersion '알매니저' '1.17') '알매니저 1.17'
+$runs = @(ConvertTo-EbRuns @('B|t1 Remove', 'F|a', 'S|s1|x', 'R|r1', 'junk', 'B|t2 Remove', 'S|s2'))
+Eq 'runs: count'        $runs.Count 2
+Eq 'runs: bar in text'  (@($runs[0].S) -join ';') 's1|x'
+Eq 'runs: none'         @(ConvertTo-EbRuns @()).Count 0
+Eq 'runs: joined'       ((Join-EbRuns $runs 'R' '처리' '-') -join ';') '처리 1 (t1 Remove):;r1;처리 2 (t2 Remove):;  (기록 없음: 도중에 끝남)'
+Eq 'runs: nothing'      ((Join-EbRuns @() 'R' '처리' '-') -join ';') '-'
+
 Write-Host ("{0} passed, {1} failed" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
 exit 0

@@ -765,3 +765,106 @@ function Get-EbInventoryDone {
     $left = @($Results | Where-Object { $_.RunId -eq $last -and $_.Phase -eq 'Final' -and $_.Product -eq $key })
     return ($left.Count -eq 0)
 }
+
+# ---------- the log as a report (R8) ----------
+
+# eggcleaner-yyMMdd-HHmmss-NNN.log: NNN is the last part of the IPv4 address, 000 without one.
+function Get-EbLogName {
+    param([datetime]$When, [string]$Ip)
+    $n = 0
+    if ($Ip -match '^\d{1,3}\.\d{1,3}\.\d{1,3}\.(\d{1,3})$') { $n = [int]$Matches[1] }
+    return ('eggcleaner-{0}-{1:000}.log' -f $When.ToString('yyMMdd-HHmmss', [Globalization.CultureInfo]::InvariantCulture), $n)
+}
+
+# The IPv4 address this PC is known by: the adapter with the default gateway (lowest metric), else
+# the first usable one. Each entry has IPAddress, DefaultIPGateway and IPConnectionMetric.
+function Select-EbPrimaryIp {
+    param($Configs)
+    $best = ''; $bestMetric = [long]::MaxValue; $first = ''
+    foreach ($c in @($Configs)) {
+        if ($null -eq $c) { continue }
+        $v4 = @($c.IPAddress | Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+$' -and $_ -notmatch '^(0\.|127\.|169\.254\.)' })
+        if ($v4.Count -eq 0) { continue }
+        if (-not $first) { $first = [string]$v4[0] }
+        if (@($c.DefaultIPGateway | Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+$' }).Count -eq 0) { continue }
+        $m = [long]0; if ($null -ne $c.IPConnectionMetric) { $m = [long]$c.IPConnectionMetric }
+        if ($m -lt $bestMetric) { $best = [string]$v4[0]; $bestMetric = $m }
+    }
+    if ($best) { return $best }
+    return $first
+}
+
+function Format-EbSize {
+    param($Bytes)
+    if ($null -eq $Bytes -or [double]$Bytes -le 0) { return (T '알 수 없음' 'unknown') }
+    $inv = [Globalization.CultureInfo]::InvariantCulture
+    if ([double]$Bytes -ge 1GB) { return ([Math]::Round([double]$Bytes / 1GB, 1).ToString($inv) + ' GB') }
+    return ([Math]::Round([double]$Bytes / 1MB).ToString($inv) + ' MB')
+}
+
+# Video memory. qwMemorySize (64-bit, from the driver's key) first; AdapterRAM is a 32-bit number
+# that cannot tell a 4 GB card from a larger one.
+function Format-EbVram {
+    param($QwMemory, $AdapterRam)
+    if ($null -ne $QwMemory -and [double]$QwMemory -gt 0) { return (Format-EbSize $QwMemory) }
+    if ($null -ne $AdapterRam -and [double]$AdapterRam -ge 4293918720) { return (T '4 GB 이상' '4 GB or more') }
+    return (Format-EbSize $AdapterRam)
+}
+
+# What became of one program the search found.
+function Get-EbOutcome {
+    param([bool]$Picked, [bool]$Present, [string]$Status, [bool]$ScanOnly = $false)
+    if ($ScanOnly) { return (T '점검만 함' 'scanned only') }
+    if (-not $Present) { return (T '제거됨' 'removed') }
+    if (-not $Picked) { return (T '고르지 않음(그대로 둠)' 'not picked (kept)') }
+    switch ($Status) {
+        ''         { return (T '처리하지 않음' 'not handled') }
+        'Launched' { return (T '제거 창을 열었음(사용자가 마침)' 'its uninstall window was opened (the user finishes it)') }
+    }
+    return ((T '제거하지 못함' 'not removed') + (' [{0}]' -f $Status))
+}
+
+# The installed-program list: what Settings > Installed apps would show, each once, sorted.
+function Select-EbInstalledList {
+    param($Entries)
+    @($Entries | Where-Object { $_ -and $_.Name -and -not $_.Hidden } |
+        ForEach-Object { '{0} | {1} | {2}' -f (([string]$_.Name) -replace '\s+', ' ').Trim(), $(if ($_.Version) { $_.Version } else { '-' }),
+                                               $(if ($_.Publisher) { (([string]$_.Publisher) -replace '\s+', ' ').Trim() } else { '-' }) } |
+        Sort-Object -Unique)
+}
+
+# "Name version", without repeating a version the name already holds.
+function Get-EbNameVersion {
+    param([string]$Name, [string]$Version)
+    if (-not $Version -or $Name -match ('(^|[^\d.])' + [regex]::Escape($Version) + '($|[^\d.])')) { return $Name }
+    return ($Name + ' ' + $Version)
+}
+
+# The recorded lines ("B|...", "F|...", "R|...", "A|...", "S|...") as one object per run, in order.
+# Lines before the first B belong to no run and are kept as a run without a time.
+function ConvertTo-EbRuns {
+    param([string[]]$Rec)
+    $runs = New-Object System.Collections.ArrayList
+    foreach ($x in @($Rec)) {
+        if ([string]$x -notmatch '^([BFRAS])\|(.*)$') { continue }
+        $k = $Matches[1]; $v = $Matches[2]
+        if ($k -eq 'B') { [void]$runs.Add(@{ B = $v; F = @(); R = @(); A = @(); S = @() }); continue }
+        if ($runs.Count -eq 0) { [void]$runs.Add(@{ B = '-'; F = @(); R = @(); A = @(); S = @() }) }
+        $runs[$runs.Count - 1][$k] += $v
+    }
+    foreach ($r in $runs) { [pscustomobject]$r }
+}
+
+# One part of every run under a heading with its number and time; $None when there is none.
+function Join-EbRuns {
+    param($Runs, [string]$Part, [string]$Word, [string]$None)
+    $n = 0; $out = @()
+    foreach ($r in @($Runs)) {
+        if ($null -eq $r) { continue }
+        $n++
+        $out += '{0} {1} ({2}):' -f $Word, $n, $r.B
+        if (@($r.$Part).Count) { $out += @($r.$Part) } else { $out += (T '  (기록 없음: 도중에 끝남)' '  (no record: it ended early)') }
+    }
+    if ($n -eq 0 -and $None) { $out += $None }
+    return $out
+}

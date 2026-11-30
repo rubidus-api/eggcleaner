@@ -1,16 +1,16 @@
-[한국어](README.md) | **English** — **알닦이 (eggcleaner) v0.6.0** — [Pages](https://rubidus-api.github.io/eggcleaner/) — [EXE](https://github.com/rubidus-api/eggcleaner/releases/download/v0.6.0/EggCleaner.exe) · [캡처 도구 안내(PDF)](https://github.com/rubidus-api/eggcleaner/releases/download/v0.6.0/windows-capture-guide-ko.pdf) · [ZIP(en)](https://github.com/rubidus-api/eggcleaner/releases/download/v0.6.0/eggcleaner-manual-0.6.0-en-html.zip) · [ZIP(ko)](https://github.com/rubidus-api/eggcleaner/releases/download/v0.6.0/eggcleaner-manual-0.6.0-ko-html.zip) · [PDF(en)](https://github.com/rubidus-api/eggcleaner/releases/download/v0.6.0/eggcleaner-manual-0.6.0-en.pdf) · [PDF(ko)](https://github.com/rubidus-api/eggcleaner/releases/download/v0.6.0/eggcleaner-manual-0.6.0-ko.pdf)
+[한국어](README.md) | **English** — **EggCleaner v0.6.0** — [Pages](https://rubidus-api.github.io/eggcleaner/) — [EXE](https://github.com/rubidus-api/eggcleaner/releases/download/v0.6.0/EggCleaner.exe) · [캡처 도구 안내(PDF)](https://github.com/rubidus-api/eggcleaner/releases/download/v0.6.0/windows-capture-guide-ko.pdf) · [ZIP(en)](https://github.com/rubidus-api/eggcleaner/releases/download/v0.6.0/eggcleaner-manual-0.6.0-en-html.zip) · [ZIP(ko)](https://github.com/rubidus-api/eggcleaner/releases/download/v0.6.0/eggcleaner-manual-0.6.0-ko-html.zip) · [PDF(en)](https://github.com/rubidus-api/eggcleaner/releases/download/v0.6.0/eggcleaner-manual-0.6.0-en.pdf) · [PDF(ko)](https://github.com/rubidus-api/eggcleaner/releases/download/v0.6.0/eggcleaner-manual-0.6.0-ko.pdf)
 
-# eggcleaner (알닦이)
+# EggCleaner
 
 A Windows tool that finds programs that must not be used without a licence on company, government and school PCs, cleans them up, and makes it easy to install programs that are free there too.
 
 ## Why
 
-eggcleaner finds the programs that companies, public institutions and schools must not use without a licence, cleans them up in one go, and installs programs that are free for institutions from their official sites. The terms of each program are shown from its maker's official licence, and use at home is never blocked.
+EggCleaner finds the programs that companies, public institutions and schools must not use without a licence, cleans them up in one go, and installs programs that are free for institutions from their official sites. The terms of each program are shown from its maker's official licence, and use at home is never blocked.
 
 It began as a tool to clean up ESTsoft ALTools completely so they could be reinstalled or removed, and the name comes from that time. It now reviews other programs that are free only for personal or home use as well.
 
-The tool is not affiliated with any company in its list. Product names are trademarks of their owners. A program you want to keep can be licensed from its maker. eggcleaner cannot tell whether a copy is licensed, so a person always decides what goes.
+The tool is not affiliated with any company in its list. Product names are trademarks of their owners. A program you want to keep can be licensed from its maker. EggCleaner cannot tell whether a copy is licensed, so a person always decides what goes.
 
 ## Download
 
@@ -53,7 +53,7 @@ All are free for companies and institutions too. The latest version is downloade
 ## Also
 
 - A progress bar shows how far it has got; **Stop** finishes the current item and stops.
-- Every run writes `eggcleaner.log` next to the exe.
+- A log is saved only when **Save log** is pressed, next to the exe as `eggcleaner-date-time-IP end.log` (for example `eggcleaner-261231-131201-012.log`). It holds the PC's hardware and network information, the programs found, the results and steps, the recommended programs installed and every program installed at that moment. It is for checking what was done yourself, or for handing in when the person in charge asks for it; nothing is sent automatically. What was not saved is gone when the window closes.
 - **Check for updates** looks up the latest GitHub release.
 - The window, its advice and its progress log come in Korean and English (**KO** / **EN**); the choice is kept for the next start (this one value, `Lang` under `HKCU\Software\eggcleaner`, is all it stores).
 - `scan.bat` (find only) and `remove.bat` (clean up) work without the window.
@@ -68,7 +68,7 @@ All are free for companies and institutions too. The latest version is downloade
 
 ## Status
 
-Early version (0.6.0). Tested in Windows Sandbox on a Windows 11 virtual machine (2026-11-27 to 28).
+Early version (0.7.0). Tested in Windows Sandbox on a Windows 11 virtual machine (2026-11-27 to 28).
 
 - Official ALTools installers (old and current versions) and ALYac 3.0: installed, cleaned up, no trace left.
 - Recommended programs: each installed; an old NAPS2 (7.4.3) updated, a current Bandizip skipped.

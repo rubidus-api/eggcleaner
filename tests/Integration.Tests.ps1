@@ -154,8 +154,13 @@ try {
     $tool = Join-Path $root 'src\EggCleaner.ps1'
     $logs = Join-Path $work 'logs'
 
+    # Nothing is saved unless it is asked for.
+    & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode Scan -LogDir $logs | Out-Null
+    Ok 'scan without -SaveLog exit 1' ($LASTEXITCODE -eq 1)
+    Ok 'nothing saved without -SaveLog' (-not (Test-Path $logs))
+
     # Scan changes nothing and reports targets.
-    & powershell -NoProfile -ExecutionPolicy Bypass -File $tool -Mode Scan -Label '시험' -LogDir $logs | Out-Null
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $tool -Mode Scan -Label '시험' -SaveLog -LogDir $logs | Out-Null
     Ok 'scan exit 1 (targets found)' ($LASTEXITCODE -eq 1)
     Ok 'scan kept entry' (Test-Path "$un64\EggTest_ALZip")
     $scan = @(Import-Csv (Get-ChildItem $logs -Filter *.csv | Select-Object -First 1).FullName -Encoding UTF8)
@@ -212,13 +217,20 @@ try {
     Remove-Item $stopFile -Force
 
     # Remove, in English (the window's EN mode passes -Lang en): the log is English but for names and paths.
-    $logsBefore = @(Get-ChildItem $logs -Filter '*.log' | ForEach-Object { $_.FullName })
-    & powershell -NoProfile -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -Label '시험' -LogDir $logs -TimeoutSec 30 -Lang en | Out-Null
+    $logsBefore = @(Get-ChildItem $logs -Filter '*.log' -EA SilentlyContinue | ForEach-Object { $_.FullName })
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -Label '시험' -SaveLog -LogDir $logs -TimeoutSec 30 -Lang en | Out-Null
     Ok 'remove exit 1 (ALKeeper ignored /S)' ($LASTEXITCODE -eq 1)
     $enLog = @(Get-ChildItem $logs -Filter '*.log' | Where-Object { $logsBefore -notcontains $_.FullName } | Sort-Object LastWriteTime | Select-Object -Last 1)
     $el = $(if ($enLog.Count) { Get-Content $enLog[0].FullName -Raw -Encoding UTF8 } else { '' })
     Ok 'remove en: English steps' ($el -match '1\) Close the programs to remove' -and $el -match '2\) Remove the programs' -and $el -match 'Found:' -and $el -match '\[to remove\] program')
-    $koWords = @('찾은 항목', '삭제 대상', '프로그램 삭제', '끝내기', '남은 서비스', '삭제 실행', '완료', '남아 있음', '그대로 둠', '종료:', '일부가 남았습니다', '바로 가기', '예약 작업', '시작 프로그램', '레지스트리', '목록 밖', '의심(')
+    # Parts 1 and 5 hold the PC's own names, which may be Korean.
+    Ok 'report en: all six parts, English' (@(@('[1] PC information', '[2] Programs found', '[3] Results', '[4] Recommended programs', '[5] All programs installed', '[6] Steps') | Where-Object { -not $el.Contains($_) }).Count -eq 0)
+    Ok 'report: run name' ($enLog.Count -eq 1 -and $enLog[0].Name -match '^eggcleaner-\d{6}-\d{6}-\d{3}\.log$')
+    Ok 'report en: outcomes (removed, failed, not picked)' ($el -match '알집 12\.37: removed' -and $el -match '알키퍼: not removed \[StillPresent\]' -and $el -match ': not picked \(kept\)')
+    Ok 'report en: overall' ($el -match 'Overall: something is left or failed \(exit 1\)')
+    $cut = $el.IndexOf('[5] All'); $from = $el.IndexOf('[2] Programs'); $st6 = $el.IndexOf('[6] Steps')
+    if ($from -ge 0 -and $cut -gt $from -and $st6 -gt $cut) { $el = $el.Substring($from, $cut - $from) + $el.Substring($st6) }
+    $koWords = @('제거됨', '고르지 않음', '처리 결과', '발견한', '알 수 없음', '찾은 항목', '삭제 대상', '프로그램 삭제', '끝내기', '남은 서비스', '삭제 실행', '완료', '남아 있음', '그대로 둠', '종료:', '일부가 남았습니다', '바로 가기', '예약 작업', '시작 프로그램', '레지스트리', '목록 밖', '의심(')
     $koHit = @($koWords | Where-Object { $el.Contains($_) })
     if ($koHit.Count) { Write-Host ("  gui-free korean in English log: " + ($koHit -join ', ')) }
     Ok 'remove en: no Korean messages' ($koHit.Count -eq 0)
@@ -227,7 +239,7 @@ try {
     Ok 'GOM Player not removed unless picked' (Test-Path "$un64\EggTest_GOM")
     Ok 'failed product keeps its entry' (Test-Path "$un64\EggTest_ALKeeper")
     Ok 'failed product keeps its uninstaller' (Test-Path (Join-Path $keeper 'Uninstall.cmd'))
-    & powershell -NoProfile -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -Interactive -Label '시험' -LogDir $logs -TimeoutSec 30 | Out-Null
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -Interactive -Label '시험' -SaveLog -LogDir $logs -TimeoutSec 30 | Out-Null
     Ok 'interactive retry exit 0/3010' (($LASTEXITCODE -eq 0) -or ($LASTEXITCODE -eq 3010))
     Ok 'ALKeeper entry gone after retry' (-not (Test-Path "$un64\EggTest_ALKeeper"))
     Ok 'ALKeeper folder gone after retry' (-not (Test-Path $keeper))
@@ -280,7 +292,7 @@ try {
     $list = @(Get-Content $jf -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ })
     Ok 'list: shared parts free once nothing else is left' (@($list | Where-Object { $_.Product -eq 'ALToolsShared' }).Count -gt 0 -and
                                                           @($list | Where-Object { $_.Product -eq 'ALToolsShared' -and -not $_.SharedFree }).Count -eq 0)
-    & powershell -NoProfile -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -Label '시험' -LogDir $logs | Out-Null
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -Label '시험' -SaveLog -LogDir $logs | Out-Null
     Ok 'second run exit 0' ($LASTEXITCODE -eq 0)
     Ok 'shared Common gone' (-not (Test-Path (Join-Path $est 'Common')))
     Ok 'registry: shared key gone on second run' (-not (Test-Path "$rg\ALSTS2"))
@@ -298,7 +310,17 @@ try {
     $csvBefore = @(Get-ChildItem $logs -Filter *.csv).Count
     & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -SelectFile $selF -LogDir $logs -LogFile $lf | Out-Null
     $lt = Get-Content $lf -Raw -Encoding UTF8
-    Ok 'log file written, no PC name without -HostInfo' (($lt -match '====') -and ($lt -notmatch [regex]::Escape($env:COMPUTERNAME)))
+    Ok 'log file written, PC name always' (($lt -match '====') -and $lt.Contains('컴퓨터 이름: ' + $env:COMPUTERNAME))
+    # Shapes only: the log holds the test PC's own data, which must not reach the test output.
+    Ok 'report: hardware' ($lt -match 'CPU:\r\n  \S.*코어 \d+' -and $lt -match '램:\r\n  [\d.]+ GB' -and $lt -match '디스크 [1-9]\d*개:\r\n  \d+: ' -and $lt -match '그래픽카드:\r\n  \S.*, VRAM ')
+    Ok 'report: IP' ($lt -match '(?m)^IP: \d+\.\d+\.\d+\.\d+\r?$')
+    Ok 'report: network device with MAC and IP' ($lt -match '(?m)^  .+ \| .+ \| MAC ([0-9A-F]{2}:){5}[0-9A-F]{2} \| IP \d+\.\d+\.\d+\.\d+')
+    Ok 'report: parts in order' ($lt -match '(?s)용도: .*\[1\] PC.*\[2\] 발견한.*처리 전 1 \(.*저장할 때\(.*\[3\] 처리 결과.*\[4\] 새로.*\[5\] 저장할 때.*\[6\] 처리 과정.*기록 끝 ====')
+    Ok 'report: every heading once' (@(1..6 | Where-Object { [regex]::Matches($lt, "(?m)^\[$_\] ").Count -ne 1 }).Count -eq 0)
+    Ok 'report: run heading in Korean' ($lt -match '처리 1 \([\d: -]+ 정리\):')
+    Ok 'report: picked one removed' ($lt -match '(?s)\[3\].*: 제거됨.*\[4\]')
+    Ok 'report: installed list, not cut by the scope' ($lt -match '데스크톱 프로그램 ([2-9]|\d\d+)개:' -and $lt -match '(?m)^  .+ \| .+ \| ')
+    Ok 'report: nothing failed to write' ($lt -notmatch '정리하지 못했습니다|도중에 끝남')
     Ok 'log file mode writes no CSV' (@(Get-ChildItem $logs -Filter *.csv).Count -eq $csvBefore)
     Ok 'picked suspect exit 0' ($LASTEXITCODE -eq 0)
     Ok 'picked suspect removed' (-not (Test-Path "$un64\EggTest_ALFake"))
@@ -308,17 +330,18 @@ try {
     Ok 'its uninstaller got only its own args' ((Test-Path $fakeMarker) -and ((Get-Content $fakeMarker -Raw).Trim() -ceq '/u'))
     # A K: line that names no found entry does nothing.
     [IO.File]::WriteAllLines($selF, @('K:Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Nope'), (New-Object Text.UTF8Encoding $false))
-    & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -SelectFile $selF -LogDir $logs -LogFile $lf -HostInfo | Out-Null
+    & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -SelectFile $selF -LogDir $logs -LogFile $lf | Out-Null
     Ok 'unknown key exit 0, nothing done' ($LASTEXITCODE -eq 0)
     $lt = Get-Content $lf -Raw -Encoding UTF8
-    Ok 'log appended, with PC name and IP under -HostInfo' (([regex]::Matches($lt, '====')).Count -ge 4 -and $lt -match ('PC 이름: ' + [regex]::Escape($env:COMPUTERNAME) + ' / IP: \d+\.\d+\.\d+\.\d+'))
+    Ok 'report: written also when there is nothing to do' (([regex]::Matches($lt, '\[6\] 처리 과정')).Count -eq 3)
 
     # Picked ALYac: its uninstaller window is only opened; the user finishes it, the tool does not wait.
     $avDir = Join-Path $work 'avun'
     New-Item -ItemType Directory -Force -Path $avDir | Out-Null
     $avMarker = Join-Path $avDir 'started.txt'
+    $avEnded = Join-Path $avDir 'ended.txt'
     $avCmd = Join-Path $avDir 'unins.cmd'
-    [IO.File]::WriteAllText($avCmd, "@echo off`r`necho started> `"$avMarker`"`r`nping -n 40 127.0.0.1 >nul`r`n", [Text.Encoding]::ASCII)
+    [IO.File]::WriteAllText($avCmd, "@echo off`r`necho started> `"$avMarker`"`r`nping -n 180 127.0.0.1 >nul`r`necho ended> `"$avEnded`"`r`n", [Text.Encoding]::ASCII)
     New-Item -Path "$un64\EggTest_ALYac" -Force | Out-Null
     Set-ItemProperty "$un64\EggTest_ALYac" -Name DisplayName -Value '알약'
     Set-ItemProperty "$un64\EggTest_ALYac" -Name Publisher -Value 'ESTsecurity Corp.'
@@ -327,10 +350,11 @@ try {
     [IO.File]::WriteAllLines($selF, @("K:$avKey"), (New-Object Text.UTF8Encoding $false))
     $sw = [Diagnostics.Stopwatch]::StartNew()
     & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -SelectFile $selF -LogDir $logs -LogFile $lf | Out-Null
-    $avExit = $LASTEXITCODE; $sw.Stop()
+    $avExit = $LASTEXITCODE; $sw.Stop(); $avDone = Test-Path $avEnded
     for ($w = 0; $w -lt 10 -and -not (Test-Path $avMarker); $w++) { Start-Sleep -Seconds 1 }
     Ok 'ALYac: uninstaller started' (Test-Path $avMarker)
-    Ok 'ALYac: tool did not wait for its window' ($sw.Elapsed.TotalSeconds -lt 30)
+    # Its window (180 s here) is still open when the tool returns; a time limit alone fails on a slow PC.
+    Ok ('ALYac: tool did not wait for its window ({0} s)' -f [int]$sw.Elapsed.TotalSeconds) (-not $avDone)
     Ok 'ALYac: exit 0, left to the user' ($avExit -eq 0)
     Ok 'ALYac: entry untouched by the tool' (Test-Path "$un64\EggTest_ALYac")
     $lt = Get-Content $lf -Raw -Encoding UTF8
@@ -349,6 +373,7 @@ try {
     $lt = Get-Content $lf -Raw -Encoding UTF8
     Ok 'alt: unknown key ignored' ($lt -match '알 수 없는 추천 프로그램 이름: Evil')
     Ok 'alt: Edge step ran' ($lt -match 'PDF 보기')
+    Ok 'report: Edge result' ($lt -match '(?s)\[4\] [^\r]*\r\n처리 1 \([^\r]*\r\n  Microsoft Edge[^:\r]*: .*(PDF|Edge|연결)')
     Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Where-Object { $_.CommandLine -like '*avun*' } |
         ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     Remove-Item "$un64\EggTest_ALYac" -Recurse -Force
@@ -377,8 +402,13 @@ try {
         Ok 'gui: leftover-only ALSong row, checked, free note' (@($r1 | Where-Object { $_ -like 'row|이스트소프트 남은 파일|알송 (남은 파일 *개)|checked|checkable|P:ALSong|학교·기관 무료||남은 파일|무료' }).Count -eq 1)
         Ok 'gui: select-all notice names ALSong' (@($r1 | Where-Object { $_ -like 'notice-all-on|전체 선택했습니다*알송*' }).Count -eq 1)
         Ok 'gui: clear-all notice too' (@($r1 | Where-Object { $_ -like 'notice-all-off|전체 해제했습니다*알송*' }).Count -eq 1)
-        $guiLog = Join-Path (Split-Path -Parent $exe) 'eggcleaner.log'
-        Ok 'gui: log file is eggcleaner.log beside the exe' (@($r1 | Where-Object { $_ -eq ('logfile|' + $guiLog) }).Count -eq 1)
+        $exeDir = Split-Path -Parent $exe
+        Ok 'gui: its own icon, 16 px included' (@($r1 | Where-Object { $_ -eq 'icon|16|False' }).Count -eq 1)
+        Add-Type -AssemblyName System.Drawing
+        $bi = [Drawing.Icon]::ExtractAssociatedIcon($exe).ToBitmap(); $px = $bi.GetPixel(3, [int]($bi.Height / 2))
+        Ok 'gui: the exe carries the icon (teal edge)' ($px.B -gt $px.R + 60 -and $px.G -gt $px.R + 60)
+        Ok 'gui: logs go beside the exe' (@($r1 | Where-Object { $_ -eq ('logdir|' + $exeDir) }).Count -eq 1)
+        Ok 'gui: a scan leaves no file beside the exe' (@(Get-ChildItem $exeDir -Filter 'eggcleaner*').Count -eq 0 -or @(Get-ChildItem $exeDir -Filter 'eggcleaner*' | Where-Object { $_.Name -ne 'EggCleaner.exe' }).Count -eq 0)
         Ok 'gui: VirtualBox Extension Pack row, locked, by hand' (@($r1 | Where-Object { $_ -like 'row|Oracle|Oracle VirtualBox Extension Pack|-|locked|K:ExtPack:*|라이선스 필요' }).Count -eq 1)
         Ok 'gui: VirtualBox Extension Pack tip says how to remove' (@($r1 | Where-Object { $_ -like 'tip|Oracle VirtualBox Extension Pack|*직접: 이 도구로는 지우지 않습니다*VBoxManage extpack uninstall*' }).Count -eq 1)
         Ok 'gui: Korean suspect row, unchecked' (@($r1 | Where-Object { $_ -like 'row|의심*|알리미 도우미|-|checkable|K:*EggTest_ALFake3||2*|설치됨|-' }).Count -eq 1)
@@ -391,8 +421,27 @@ try {
         Ok 'gui kept unchecked suspect' (Test-Path "$un64\EggTest_ALFake3")
         $afterIdx = [array]::IndexOf($r2, 'after')
         Ok 'gui list refreshed without ALSong' ($afterIdx -gt 0 -and @($r2[$afterIdx..($r2.Count - 1)] | Where-Object { $_ -like '*P:ALSong' }).Count -eq 0)
+        $guiLogs = @(Get-ChildItem $exeDir -Filter 'eggcleaner-*.log')
+        Ok 'gui: one log after Save log, named by date, time and IP end' ($guiLogs.Count -eq 1 -and $guiLogs[0].Name -match '^eggcleaner-\d{6}-\d{6}-\d{3}\.log$')
+        $guiLog = $guiLogs[0].FullName
+        Ok 'gui: a removal alone saves no log' (@($r2 | Where-Object { $_ -eq 'unsaved|' }).Count -eq 1)
+        Ok 'gui: Save log reports its path' (@($r2 | Where-Object { $_ -eq ('saved|' + $guiLog) }).Count -eq 1)
+        Ok 'gui: the window knows its log' (@($r2 | Where-Object { $_ -eq ('logfile|' + $guiLog) }).Count -eq 1)
+        Ok 'gui: log marker line not shown' (@($r2 | Where-Object { $_ -match '@@(LOGFILE|REC)' }).Count -eq 0)
         $gl = Get-Content $guiLog -Raw -Encoding UTF8
-        Ok 'gui log has PC name and IP (default on)' ($gl -match ('PC 이름: ' + [regex]::Escape($env:COMPUTERNAME) + ' / IP: '))
+        Ok 'gui log has the PC name and all parts' ($gl.Contains('컴퓨터 이름: ' + $env:COMPUTERNAME) -and $gl -match '\[3\] 처리 결과\r\n처리 1 \([^\r]*\r\n전체 결과: 완료' -and $gl -match '(?s)\[5\] 저장할 때.*\[6\] 처리 과정.*2\) 프로그램 삭제')
+        Ok 'gui log: version and purpose' ($gl -match '==== eggcleaner \d+\.\d+\.\d+ 처리 기록 ====' -and $gl.Contains('담당자 요청 시 제출'))
+        Ok 'gui: Save log tooltip lists the contents and the purpose' (@($r1 | Where-Object { $_ -like 'ko-back|*로그 저장*담기는 정보*MAC 주소*담당자의 요청이 있을 때 제출*' }).Count -eq 1)
+        # Saved without any removal: the same parts, and it says nothing was done.
+        $rd = Join-Path $work 'rep'
+        $ro = @(& powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode Report -LogDir $rd)
+        Ok 'report mode exit 0, names its file' ($LASTEXITCODE -eq 0 -and @($ro | Where-Object { $_ -like '@@LOGFILE|*.log' }).Count -eq 1)
+        $rt = Get-Content (@(Get-ChildItem $rd -Filter 'eggcleaner-*.log')[0].FullName) -Raw -Encoding UTF8
+        Ok 'report mode: nothing done, all parts' ($rt -match '(?s)\[1\].*\[2\].*저장할 때\(.*\[3\].*처리한 것 없음.*\[4\].*\[5\].*\[6\].*기록 끝')
+        $bad = Join-Path $work 'notadir'; Set-Content $bad 'x'
+        & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode Report -LogDir (Join-Path $bad 'x') | Out-Null
+        Ok 'report mode: a failed save exits 1' ($LASTEXITCODE -eq 1)
+        Ok 'gui log name ends with the IP' ($gl -match '(?m)^IP: \d+\.\d+\.\d+\.(\d+)' -and $guiLog.EndsWith(('-{0:000}.log' -f [int]$Matches[1])))
         Ok 'gui writes no logs folder' (-not (Test-Path (Join-Path (Split-Path -Parent $exe) 'logs')))
         Remove-Item $guiLog -Force
         Ok 'gui cleaned its temp folder' (@(Get-ChildItem $env:TEMP -Filter 'eggcleaner_*' -Directory -EA SilentlyContinue).Count -eq $tmpBefore)
