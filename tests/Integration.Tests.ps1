@@ -403,6 +403,18 @@ try {
         Ok 'gui: select-all notice names ALSong' (@($r1 | Where-Object { $_ -like 'notice-all-on|전체 선택했습니다*알송*' }).Count -eq 1)
         Ok 'gui: clear-all notice too' (@($r1 | Where-Object { $_ -like 'notice-all-off|전체 해제했습니다*알송*' }).Count -eq 1)
         $exeDir = Split-Path -Parent $exe
+        $fd = @($r1 | Where-Object { $_ -like 'find|*' })
+        Ok 'gui search: every step announced, in order' (@($fd | Where-Object { $_ -match '^find\|@@SCAN\|(\d+)\|12\|' } | ForEach-Object { [int]$Matches[1] }) -join ',' -eq '1,2,3,4,5,6,7,8,9,10,11,12')
+        Ok 'gui search: says what it looks for' (@($fd | Where-Object { $_ -match '찾는 중 \(1/12\): 설치된 프로그램' }).Count -eq 1 -and @($fd | Where-Object { $_ -match '찾는 중 \(12/12\): 추천' }).Count -eq 1)
+        Ok 'gui search: found folder named' (@($fd | Where-Object { $_ -match '-> \d+개 찾음: .*알송' }).Count -ge 1)
+        Ok 'gui search: not found said' (@($fd | Where-Object { $_ -match '\[없음\] 알집$' }).Count -eq 1)
+        Ok 'gui search: found said, after the ones not found' (@($fd | Where-Object { $_ -match '\[찾음\] 이름이 AL.*알리미 도우미' }).Count -eq 1 -and $fd[-2] -match '\[찾음\]' -and $fd[-1] -match '검색을 마쳤습니다')
+        # English search lines, without the PC's own names; and nothing extra unless asked.
+        $je = Join-Path $work 'find.json'
+        $fe = @(& powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode List -JsonOut $je -ShowFind -Lang en)
+        Ok 'search en: steps in English' (@($fe | Where-Object { $_ -match '^@@SCAN' -and $_ -match '[가-힣]' }).Count -eq 0 -and @($fe | Where-Object { $_ -match '\[none\] ' }).Count -gt 20)
+        $fq = @(& powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode List -JsonOut $je)
+        Ok 'search: silent without -ShowFind' (@($fq | Where-Object { $_ -match '@@' }).Count -eq 0)
         Ok 'gui: its own icon, 16 px included' (@($r1 | Where-Object { $_ -eq 'icon|16|False' }).Count -eq 1)
         Add-Type -AssemblyName System.Drawing
         $bi = [Drawing.Icon]::ExtractAssociatedIcon($exe).ToBitmap(); $px = $bi.GetPixel(3, [int]($bi.Height / 2))

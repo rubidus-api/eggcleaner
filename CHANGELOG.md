@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 This project follows Keep a Changelog.
 
+## [0.7.1] - 2026-12-01
+
+### Added
+
+- While searching, the log box shows what is being looked for and what was found or not, step by step and product by product; the progress bar and the status line follow.
+
+### Changed
+
+- After a removal the result is the last line of the log box, after the new search.
+
 ## [0.7.0] - 2026-11-30
 
 ### Added

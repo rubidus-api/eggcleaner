@@ -404,6 +404,20 @@ $ents = @([pscustomobject]@{ Name = 'B'; Version = '2'; Publisher = 'P'; Hidden 
           [pscustomobject]@{ Name = ''; Version = '1'; Publisher = ''; Hidden = $false })
 Eq 'installed list'     ((Select-EbInstalledList $ents) -join ';') 'A | - | -;B | 2 | P'
 
+Eq 'find none'          (Format-EbFind @()) '없음'
+Eq 'find some'          (Format-EbFind @('a', 'b', 'a')) '3개 찾음: a, b'
+Eq 'find many'          (Format-EbFind @('1', '2', '3', '4', '5', '6', '7', '8')) '8개 찾음: 1, 2, 3, 4, 5, 6 외 2'
+$fp = @([pscustomobject]@{ Product = 'ALZip'; Class = 'Target'; Name = '알집 12.38'; Version = '12.38' }, [pscustomobject]@{ Product = 'GOMPlayer'; Class = 'Extra'; Name = '곰플레이어'; Version = '2' },
+        [pscustomobject]@{ Product = ''; Class = 'Suspect'; Name = 'ALFake'; Version = '' })
+$fl = @(Get-EbFindLines $fp)
+Eq 'find line found'    (@($fl | Where-Object { $_ -ceq '  [찾음] 알집: 알집 12.38' }).Count) 1
+Eq 'find line extra'    (@($fl | Where-Object { $_ -ceq '  [찾음] 곰플레이어: 곰플레이어 2' }).Count) 1
+Eq 'find line none'     (@($fl | Where-Object { $_ -ceq '  [없음] 알씨' }).Count) 1
+Eq 'find line suspect'  (@($fl | Where-Object { $_ -like '*찾음* 이름이 AL*: ALFake' }).Count) 1
+Eq 'find lines: one per product' $fl.Count (@(Get-EbCatalog).Count - 1 + @(Get-EbExtras).Count + 3)
+$script:EbLang = 'en'
+Eq 'find lines english' (@(Get-EbFindLines @() | Where-Object { $_ -match '[가-힣]' }).Count) 0
+$script:EbLang = 'ko'
 Eq 'name with version'  (Get-EbNameVersion '알집 12.38' '12.38') '알집 12.38'
 Eq 'name adds version'  (Get-EbNameVersion '알집 12.38' '2.38') '알집 12.38 2.38'
 Eq 'name no version'    (Get-EbNameVersion '알키퍼' '') '알키퍼'

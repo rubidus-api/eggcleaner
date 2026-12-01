@@ -833,6 +833,39 @@ function Select-EbInstalledList {
         Sort-Object -Unique)
 }
 
+# What one search step found: "none", or the count and the first names.
+function Format-EbFind {
+    param([string[]]$Names)
+    $all = @($Names | Where-Object { $_ })
+    if ($all.Count -eq 0) { return (T '없음' 'none') }
+    $u = @($all | Select-Object -Unique)
+    $t = (T '{0}개 찾음: {1}' '{0} found: {1}') -f $all.Count, (@($u | Select-Object -First 6) -join ', ')
+    if ($u.Count -gt 6) { $t += (T ' 외 {0}' ' and {0} more') -f ($u.Count - 6) }
+    return $t
+}
+
+# One line for every product the search knows: found (with the installed names) or not. Programs
+# that are found but belong to no known product follow.
+function Get-EbFindLines {
+    param($Programs)
+    $progs = @($Programs | Where-Object { $_ })
+    $known = @()
+    foreach ($x in @(Get-EbCatalog | Where-Object { $_.Key -ne 'ALToolsShared' })) { $known += [pscustomobject]@{ Key = $x.Key; Extra = $false; Label = (Get-EbText $x 'Label' $script:EbLang 'P:') } }
+    foreach ($x in @(Get-EbExtras)) { $known += [pscustomobject]@{ Key = $x.Key; Extra = $true; Label = (Get-EbText $x 'Label' $script:EbLang) } }
+    foreach ($k in $known) {
+        $hit = @($progs | Where-Object { $_.Product -eq $k.Key -and (($_.Class -eq 'Extra') -eq $k.Extra) -and $_.Class -ne 'Protected' -and $_.Class -ne 'Suspect' })
+        if ($hit.Count -eq 0) { (T '  [없음] {0}' '  [none] {0}') -f $k.Label }
+        else { (T '  [찾음] {0}: {1}' '  [FOUND] {0}: {1}') -f $k.Label, (@($hit | ForEach-Object { Get-EbNameVersion $_.Name $_.Version }) -join ', ') }
+    }
+    $keys = @($known | ForEach-Object { [string]$_.Extra + $_.Key })
+    foreach ($g in @(@('Protected', (T '알약 등 이스트시큐리티 제품' 'ESTsecurity products such as ALYac')), @('Unlisted', (T '그 밖의 이스트소프트 제품' 'other ESTsoft products')),
+                     @('Suspect', (T '이름이 AL·알로 시작하는 프로그램' 'programs whose name starts with AL')))) {
+        $hit = @($progs | Where-Object { $_.Class -eq $g[0] -and ($_.Class -ne 'Unlisted' -or $keys -notcontains ('False' + $_.Product)) })
+        if ($hit.Count -eq 0) { (T '  [없음] {0}' '  [none] {0}') -f $g[1] }
+        else { (T '  [찾음] {0}: {1}' '  [FOUND] {0}: {1}') -f $g[1], (@($hit | ForEach-Object { Get-EbNameVersion $_.Name $_.Version }) -join ', ') }
+    }
+}
+
 # "Name version", without repeating a version the name already holds.
 function Get-EbNameVersion {
     param([string]$Name, [string]$Version)

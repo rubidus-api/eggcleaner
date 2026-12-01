@@ -24,6 +24,7 @@
 .PARAMETER SaveLog    Write a log and a CSV into -LogDir at the end. Without it nothing is saved.
 .PARAMETER LogFile    Append the log to this file instead, and write no CSV (used by tests).
 .PARAMETER HistoryFile  Report mode: what this window did (the @@REC lines of its runs).
+.PARAMETER ShowFind   List mode: print what is being looked for and what was found (the window shows it).
 .PARAMETER AppVersion Report mode: the version to write in the log.
 .PARAMETER Label      Name of this PC as written in the inventory (e.g. PC-01).
 .PARAMETER LogDir     Where to write the CSV/text logs (default: logs\ beside the tool).
@@ -44,6 +45,7 @@ param(
     [switch]$SaveLog,
     [string]$HistoryFile = '',
     [string]$AppVersion = '',
+    [switch]$ShowFind,
     [string]$Label = '',
     [string]$LogDir = '',
     [switch]$Yes,
@@ -601,19 +603,46 @@ function Get-EbExtPackItems {
     }
 }
 
+$script:FindStep = 0
+$script:FindTotal = 12
+
+# The window reads "@@SCAN|step|of|text" (its bar and status) and "@@FIND|text" (its log).
+function Show-EbFind {
+    param([string]$Text)
+    if (-not $ShowFind) { return }
+    $script:FindStep++
+    Write-Host ('@@SCAN|{0}|{1}|{2}' -f $script:FindStep, $script:FindTotal, $Text)
+    Write-Host ((T '@@FIND|찾는 중 ({0}/{1}): {2}' '@@FIND|Looking ({0}/{1}): {2}') -f $script:FindStep, $script:FindTotal, $Text)
+}
+function Show-EbFound {
+    param([string]$Text)
+    if ($ShowFind) { Write-Host ('@@FIND|  -> ' + $Text) }
+}
+
+# One search step: says what it looks for, runs it, says what it found.
+function Invoke-EbFind {
+    param([string]$Text, [scriptblock]$Read, [switch]$ByProduct)
+    Show-EbFind $Text
+    $found = @(& $Read | Where-Object { $_ })
+    if ($ShowFind) {
+        Show-EbFound (Format-EbFind @($found | ForEach-Object { if ($ByProduct -and $_.Product) { $k = $_.Product; $x = @(Get-EbCatalog | Where-Object { $_.Key -eq $k }); if ($x.Count) { Get-EbText $x[0] 'Label' $script:EbLang 'P:' } else { [string]$_.Name } } else { Get-EbNameVersion ([string]$_.Name) ([string]$_.Version) } }))
+    }
+    return $found
+}
+
 function Get-EbAll {
     param([switch]$WithProcesses)
     $all = @()
-    $all += @(Get-EbUninstallItems)
-    $all += @(Get-EbExtPackItems)
-    $all += @(Get-EbFolderItems)
-    $all += @(Get-EbServiceItems)
-    $all += @(Get-EbTaskItems)
-    $all += @(Get-EbRunItems)
-    $all += @(Get-EbShortcutItems)
-    $all += @(Get-EbRegistryItems)
-    $all += @(Get-EbAssociationItems)
-    if ($WithProcesses) { $all += @(Get-EbProcessItems) }
+    $all += @(Invoke-EbFind (T '설치된 프로그램' 'installed programs') { Get-EbUninstallItems })
+    $all += @(Invoke-EbFind (T 'VirtualBox 확장 팩' 'the VirtualBox Extension Pack') { Get-EbExtPackItems })
+    $all += @(Invoke-EbFind (T '이스트소프트 폴더' 'ESTsoft folders') { Get-EbFolderItems } -ByProduct)
+    $all += @(Invoke-EbFind (T '서비스' 'services') { Get-EbServiceItems } -ByProduct)
+    $all += @(Invoke-EbFind (T '예약 작업' 'scheduled tasks') { Get-EbTaskItems } -ByProduct)
+    $all += @(Invoke-EbFind (T '시작 프로그램' 'startup entries') { Get-EbRunItems } -ByProduct)
+    $all += @(Invoke-EbFind (T '바로 가기' 'shortcuts') { Get-EbShortcutItems } -ByProduct)
+    $all += @(Invoke-EbFind (T '설정(레지스트리)' 'settings (registry)') { Get-EbRegistryItems } -ByProduct)
+    $all += @(Invoke-EbFind (T '파일 연결' 'file associations') { Get-EbAssociationItems } -ByProduct)
+    if ($WithProcesses) { $all += @(Invoke-EbFind (T '실행 중인 프로그램' 'running programs') { Get-EbProcessItems } -ByProduct) }
     $all | Where-Object { $_ }
 }
 
@@ -1200,6 +1229,7 @@ function Get-EbProgramState {
 if ($Mode -eq 'List') {
     $objs = @()
     $n = 0
+    Show-EbFind (T '찾은 프로그램의 설치일과 상태' 'install dates and states of what was found')
     $running = @($before | Where-Object { $_.Kind -eq 'Process' -and $_.Product } | ForEach-Object { $_.Product } | Select-Object -Unique)
     # The shared parts can go when no ESTsoft program, ALYac or other ALTools trace needs them.
     $sharedFree = @($before | Where-Object { $_.Kind -ne 'Process' -and (
@@ -1255,9 +1285,12 @@ if ($Mode -eq 'List') {
                                     AdviceCompanyEn = $acEn; AdviceGovernmentEn = $agEn; AdviceSchoolEn = $asEn }
     }
     # The alternatives the window offers, with whether each is already installed.
+    Show-EbFind (T '추천 프로그램이 설치되어 있는지' 'recommended programs already installed')
+    $altHave = @()
     $names = @(Get-EbInstalledNames)
     foreach ($a in @(Get-EbAlternatives)) {
         $n++
+        if ($ShowFind -and (Test-EbAltInstalled $a $names)) { $altHave += (Get-EbText $a 'Label' $script:EbLang 'A:') }
         $altHost = ''
         if ($a.Source -ne 'Builtin' -and $a.Source -ne 'Guide') { $altHost = ([Uri]$a.Page).Host }
         $objs += [pscustomobject]@{ Id = $n; Kind = 'Alternative'; Product = [string]$a.For; ProductLabel = ''
@@ -1269,6 +1302,16 @@ if ($Mode -eq 'List') {
                                     InstalledVersion = $(if ($a.Source -eq 'Builtin' -or $a.Source -eq 'Guide') { '' } else { Get-EbAltInstalledVersion $a })
                                     Purpose = [string]$a.Purpose; Note = [string]$a.Note; SizeMB = [int]$a.SizeMB; Host = $altHost
                                     NameEn = (Get-EbText $a 'Label' 'en' 'A:'); PurposeEn = (Get-EbText $a 'Purpose' 'en' 'A:'); NoteEn = (Get-EbText $a 'Note' 'en' 'A:') }
+    }
+    Show-EbFound (Format-EbFind $altHave)
+    if ($ShowFind) {
+        $progs = @($before | Where-Object { $_.Kind -eq 'Program' })
+        Write-Host (T '@@FIND|제품별 결과:' '@@FIND|By product:')
+        # What was found comes last: the log box shows its end.
+        $fl = @(Get-EbFindLines $progs); $mark = T '  [없음]' '  [none]'
+        foreach ($x in @($fl | Where-Object { $_.StartsWith($mark) })) { Write-Host ('@@FIND|' + $x) }
+        foreach ($x in @($fl | Where-Object { -not $_.StartsWith($mark) })) { Write-Host ('@@FIND|' + $x) }
+        Write-Host ((T '@@FIND|검색을 마쳤습니다. 점검할 프로그램 {0}개를 찾았습니다.' '@@FIND|Search finished. Programs to review found: {0}.') -f $progs.Count)
     }
     $json = ConvertTo-Json -InputObject @($objs) -Depth 3
     if ($JsonOut) { [IO.File]::WriteAllText($JsonOut, $json, (New-Object Text.UTF8Encoding $false)) } else { $json }

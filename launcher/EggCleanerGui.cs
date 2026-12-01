@@ -23,8 +23,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("eggcleaner (알닦이)")]
 [assembly: AssemblyDescription("Finds and removes programs that companies, public institutions and schools must not use without a licence, and installs free ones")]
 [assembly: AssemblyProduct("eggcleaner")]
-[assembly: AssemblyVersion("0.7.0.0")]
-[assembly: AssemblyFileVersion("0.7.0.0")]
+[assembly: AssemblyVersion("0.7.1.0")]
+[assembly: AssemblyFileVersion("0.7.1.0")]
 
 // The window's language: Korean (default) or English (the KO / EN switch at the top right).
 static class L
@@ -216,8 +216,12 @@ class Backend
         string json = Path.Combine(Dir, "list.json");
         if (File.Exists(json)) File.Delete(json);
         List<string> a = new List<string>();
-        a.Add("-Mode"); a.Add("List"); a.Add("-JsonOut"); a.Add(json);
-        int rc = Run(a, null);
+        a.Add("-Mode"); a.Add("List"); a.Add("-JsonOut"); a.Add(json); a.Add("-Lang"); a.Add(L.En ? "en" : "ko"); if (onLine != null) a.Add("-ShowFind");
+        // "@@FIND|text" is a log line, "@@SCAN|step|of|text" moves the bar; anything else is not shown.
+        int rc = Run(a, delegate(string line) {
+            if (onLine == null) return;
+            if (line.StartsWith("@@FIND|")) onLine(line.Substring(7)); else if (line.StartsWith("@@SCAN|")) onLine(line);
+        });
         if (rc != 0 || !File.Exists(json)) throw new InvalidOperationException(string.Format(L.T("검색에 실패했습니다 (코드 {0})", "The scan failed (code {0})"), rc));
         return ParseRows(File.ReadAllText(json, Encoding.UTF8));
     }
@@ -928,6 +932,16 @@ class MainForm : Form
         if (IsDisposed || Disposing) return;
         if (InvokeRequired) { try { BeginInvoke(new Action<string>(Log), line); } catch (InvalidOperationException) { } return; }
         int done, total; string text;
+        if (line != null && line.StartsWith("@@SCAN|"))
+        {
+            if (Backend.IsProgress("@@PROGRESS|" + line.Substring(7), out done, out total, out text) && total > 0)
+            {
+                progress.Style = ProgressBarStyle.Continuous;
+                progress.Maximum = total; progress.Value = Math.Min(done, total);
+                status.Text = string.Format(L.T("점검할 프로그램을 찾는 중 ({0}/{1}): {2}", "Looking for programs to review ({0}/{1}): {2}"), done, total, text);
+            }
+            return;
+        }
         if (Backend.IsProgress(line, out done, out total, out text))
         {
             if (total > 0)
@@ -1179,18 +1193,21 @@ class MainForm : Form
         return rows;
     }
 
-    void StartScan()
+    void StartScan() { StartScan(null); }
+
+    // after: the result of the run before, written again as the last line once the search is over.
+    void StartScan(string after)
     {
         SetBusy(true, L.T("점검할 프로그램을 찾는 중...", "Looking for programs to review..."));
         Thread t = new Thread(delegate() {
             try
             {
                 List<Row> rows = backend.Scan(Log);
-                BeginInvoke(new Action(delegate { AfterScan(rows); }));
+                BeginInvoke(new Action(delegate { AfterScan(rows); if (after != null) Log(after); }));
             }
             catch (Exception e)
             {
-                BeginInvoke(new Action(delegate { SetBusy(false, L.T("검색 실패: ", "Scan failed: ") + e.Message); }));
+                BeginInvoke(new Action(delegate { SetBusy(false, L.T("검색 실패: ", "Scan failed: ") + e.Message); if (after != null) Log(after); }));
             }
         });
         t.IsBackground = true;
@@ -1373,8 +1390,8 @@ class MainForm : Form
 
     void StartScanAfter(string done)
     {
-        StartScan();
         Log(done);
+        StartScan(done);
     }
 }
 
@@ -1492,7 +1509,7 @@ static class Program
         {
             f.ForceHandles();
             f.BeginBusyForTest();
-            f.AfterScan(jsonFile != null ? Backend.ParseRows(File.ReadAllText(jsonFile, Encoding.UTF8)) : b.Scan(null));
+            f.AfterScan(jsonFile != null ? Backend.ParseRows(File.ReadAllText(jsonFile, Encoding.UTF8)) : b.Scan(delegate(string line) { lock (o) o.Add("find|" + line); }));
             Dump(o, "scan", f);
             o.Add("notice-all-on|" + f.AllNotice(true).Replace("\n", " / "));
             o.Add("notice-all-off|" + f.AllNotice(false).Replace("\n", " / "));
