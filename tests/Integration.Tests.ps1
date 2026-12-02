@@ -415,6 +415,8 @@ try {
         Ok 'search en: steps in English' (@($fe | Where-Object { $_ -match '^@@SCAN' -and $_ -match '[가-힣]' }).Count -eq 0 -and @($fe | Where-Object { $_ -match '\[none\] ' }).Count -gt 20)
         $fq = @(& powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode List -JsonOut $je)
         Ok 'search: silent without -ShowFind' (@($fq | Where-Object { $_ -match '@@' }).Count -eq 0)
+        $lb = @($r1 | Where-Object { $_ -like 'logbox|*' })
+        Ok ('gui: log box wraps, follows, stays while reading ({0})' -f ($lb -join '')) ($lb.Count -eq 1 -and $lb[0] -eq 'logbox|wrap,follow,stay,sel,again,narrow,low')
         Ok 'gui: its own icon, 16 px included' (@($r1 | Where-Object { $_ -eq 'icon|16|False' }).Count -eq 1)
         Add-Type -AssemblyName System.Drawing
         $bi = [Drawing.Icon]::ExtractAssociatedIcon($exe).ToBitmap(); $px = $bi.GetPixel(3, [int]($bi.Height / 2))

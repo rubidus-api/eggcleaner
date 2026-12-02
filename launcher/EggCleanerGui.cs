@@ -23,8 +23,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("eggcleaner (알닦이)")]
 [assembly: AssemblyDescription("Finds and removes programs that companies, public institutions and schools must not use without a licence, and installs free ones")]
 [assembly: AssemblyProduct("eggcleaner")]
-[assembly: AssemblyVersion("0.7.1.0")]
-[assembly: AssemblyFileVersion("0.7.1.0")]
+[assembly: AssemblyVersion("0.7.2.0")]
+[assembly: AssemblyFileVersion("0.7.2.0")]
 
 // The window's language: Korean (default) or English (the KO / EN switch at the top right).
 static class L
@@ -575,6 +575,90 @@ class StillPanel : Panel
     protected override Point ScrollToControl(Control activeControl) { return DisplayRectangle.Location; }
 }
 
+// The log box: long lines wrap at the box's width. New lines are followed only while its end is
+// in view; scrolled up (or with text selected), what is being read stays where it is.
+class LogBox : TextBox
+{
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);
+    const int EM_GETSEL = 0xB0, EM_SETSEL = 0xB1, EM_LINESCROLL = 0xB6, EM_GETLINECOUNT = 0xBA, EM_GETFIRSTVISIBLELINE = 0xCE, WM_SETREDRAW = 0x0B;
+    bool following = true;
+
+    public LogBox()
+    {
+        Multiline = true; ReadOnly = true; WordWrap = true; ScrollBars = ScrollBars.Vertical;
+        Font = new Font("Consolas", 8.5f); BorderStyle = BorderStyle.None;
+    }
+
+    int Send(int m, int w, int l) { return (int)SendMessage(Handle, m, (IntPtr)w, (IntPtr)l).ToInt64(); }
+    public int FirstLine { get { return Send(EM_GETFIRSTVISIBLELINE, 0, 0); } }
+    public int LineTotal { get { return Send(EM_GETLINECOUNT, 0, 0); } }
+    int Shown { get { return Math.Max(1, ClientSize.Height / Math.Max(1, Font.Height)); } }
+    // The last line is the empty one after the last line break: it need not be in view.
+    public bool AtEnd { get { return FirstLine + Shown >= LineTotal - 1; } }
+    public bool Following { get { return following; } }
+    public void ScrollLines(int n) { Send(EM_LINESCROLL, 0, n); following = AtEnd; }
+    void ToEnd() { Send(EM_LINESCROLL, 0, LineTotal); }
+
+    public void AddLine(string line)
+    {
+        if (!IsHandleCreated || (following && SelectionLength == 0)) { AppendText(line + Environment.NewLine); if (IsHandleCreated) ToEnd(); return; }
+        int first = FirstLine, start = SelectionStart, len = SelectionLength;
+        Send(WM_SETREDRAW, 0, 0);
+        try
+        {
+            AppendText(line + Environment.NewLine);
+            Send(EM_SETSEL, start, start + len);
+            Send(EM_LINESCROLL, 0, first - FirstLine);
+        }
+        finally { Send(WM_SETREDRAW, 1, 0); Invalidate(); }
+    }
+
+    public void Reset() { Clear(); following = true; }
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (IsHandleCreated && following) ToEnd();   // the lines are wrapped anew
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        base.WndProc(ref m);
+        // WM_VSCROLL, WM_MOUSEWHEEL, WM_KEYUP, WM_LBUTTONUP: the user may have moved the view.
+        if (m.Msg == 0x115 || m.Msg == 0x20A || m.Msg == 0x101 || m.Msg == 0x202) following = AtEnd;
+    }
+
+    // For the self-test: wrap, follow, stay, follow again, narrower while following.
+    public static string Check()
+    {
+        using (Form f = new Form())
+        {
+            LogBox b = new LogBox();
+            b.SetBounds(0, 0, 600, 110); f.Controls.Add(b);
+            IntPtr h = f.Handle; h = b.Handle;
+            StringBuilder o = new StringBuilder();
+            b.AddLine(new string('a', 20) + " " + string.Join(" ", new string[] { "가나다라마바사", "아자차카타파하", "longer words here", "C:\\Program Files (x86)\\ESTsoft\\ALCapture\\unins000.exe", "/VERYSILENT /SUPPRESSMSGBOXES" }));
+            int wide = b.LineTotal; b.Width = 250; int narrow = b.LineTotal; b.Width = 600;
+            o.Append(narrow > wide && b.LineTotal == wide ? "wrap" : "nowrap");
+            for (int i = 0; i < 40; i++) b.AddLine("line " + i);
+            o.Append(b.AtEnd && b.Following ? ",follow" : ",lost");
+            b.ScrollLines(-20); int first = b.FirstLine; b.AddLine("new"); b.AddLine("new");
+            o.Append(b.FirstLine == first && !b.AtEnd ? ",stay" : ",jump");
+            b.Select(5, 4); b.AddLine("new");
+            o.Append(b.SelectionStart == 5 && b.SelectionLength == 4 ? ",sel" : ",nosel");
+            b.Select(0, 0); b.ScrollLines(100); b.AddLine("new");
+            o.Append(b.AtEnd && b.Following ? ",again" : ",lost");
+            for (int i = 0; i < 10; i++) b.AddLine(new string('x', 30) + " " + new string('y', 30));
+            b.Width = 200; b.AddLine("new");
+            o.Append(b.AtEnd && b.Following ? ",narrow" : ",lost");
+            b.Height = 60; b.AddLine("new");
+            o.Append(b.AtEnd && b.Following ? ",low" : ",lost");
+            return o.ToString();
+        }
+    }
+}
+
 class MainForm : Form
 {
     readonly Backend backend;
@@ -595,7 +679,7 @@ class MainForm : Form
     readonly ComboBox audienceBox = new ComboBox();
     readonly Button altInstallButton = new Button();
     readonly ProgressBar progress = new ProgressBar();
-    readonly TextBox logBox = new TextBox();
+    readonly LogBox logBox = new LogBox();
     readonly Label status = new Label();
     bool syncing, busy, filling, settingAll, testMode, removing, stopAsked;
 
@@ -763,9 +847,7 @@ class MainForm : Form
         progress.Dock = DockStyle.Bottom; progress.Height = 10; progress.Visible = false;
         progress.Style = ProgressBarStyle.Marquee; progress.MarqueeAnimationSpeed = 30;
 
-        logBox.Dock = DockStyle.Fill; logBox.Multiline = true; logBox.ReadOnly = true;
-        logBox.ScrollBars = ScrollBars.Both; logBox.WordWrap = false; logBox.Font = new Font("Consolas", 8.5f);
-        logBox.BorderStyle = BorderStyle.None;
+        logBox.Dock = DockStyle.Fill;
         // Status line (N-L2): one line high from the font at any DPI; when the window is too
         // narrow for the message it grows to at most three lines instead of cutting it off.
         status.Dock = DockStyle.Bottom; status.AutoSize = false; status.Padding = new Padding(4, 2, 4, 2);
@@ -784,7 +866,11 @@ class MainForm : Form
         Controls.Add(root); Controls.Add(progress); Controls.Add(status); Controls.Add(topRow);
         ApplyTexts();
         Load += delegate {
-            try { split.SplitterDistance = Math.Max(split.Panel1MinSize, split.Height - 80); } catch { }
+            try {
+                // Eight lines of log, but never more than half of the height.
+                int logHeight = Math.Min(8 * logBox.Font.Height + 6, split.Height / 2);
+                split.SplitterDistance = Math.Max(split.Panel1MinSize, split.Height - logHeight - split.SplitterWidth);
+            } catch { }
         };
         Shown += delegate { StartScan(); };
         // Closing while the hidden script runs would leave uninstallers going on unseen.
@@ -952,7 +1038,7 @@ class MainForm : Form
             if (!stopAsked) status.Text = string.Format(L.T("제거하는 중 ({0}/{1}): {2}", "Working ({0}/{1}): {2}"), done, total, text);
             return;
         }
-        logBox.AppendText(line + Environment.NewLine);
+        logBox.AddLine(line);
     }
 
     bool fittingStatus;
@@ -1232,7 +1318,7 @@ class MainForm : Form
 
         removing = true; stopAsked = false;
         SetBusy(true, L.T("제거하는 중... 제거 창이 뜨면 안내를 따르세요.", "Removing... If an uninstall window appears, follow it."));
-        logBox.Clear();
+        logBox.Reset();
         Thread t = new Thread(delegate() {
             string done;
             try
@@ -1321,7 +1407,7 @@ class MainForm : Form
         foreach (Row r in alts) tokens.Add(r.Token);
         removing = true; stopAsked = false;
         SetBusy(true, L.T("추천 프로그램을 설치하는 중...", "Installing the recommended programs..."));
-        logBox.Clear();
+        logBox.Reset();
         Thread t = new Thread(delegate() {
             string done;
             try
@@ -1514,6 +1600,7 @@ static class Program
             o.Add("notice-all-on|" + f.AllNotice(true).Replace("\n", " / "));
             o.Add("notice-all-off|" + f.AllNotice(false).Replace("\n", " / "));
             o.Add("icon|" + new Icon(f.Icon, 16, 16).Width + "|" + f.Icon.Equals(new Form().Icon));
+            o.Add("logbox|" + LogBox.Check());
             o.Add("logdir|" + Backend.FindLogDir());
             List<Row> all = new List<Row>();
             foreach (ListViewItem it in f.Items())

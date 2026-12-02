@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 This project follows Keep a Changelog.
 
+## [Unreleased]
+
+## [0.7.2] - 2026-12-02
+
+### Changed
+
+- The log box wraps long lines at its width, starts eight lines high, and keeps its place while you read further up; it follows new lines only when its end is in view.
+
 ## [0.7.1] - 2026-12-01
 
 ### Added
