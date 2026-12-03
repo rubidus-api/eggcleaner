@@ -6,6 +6,12 @@ This project follows Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-03
+
+### Changed
+
+- The home page shows the program's icon, the egg being polished, beside its name.
+
 ## [0.7.2] - 2026-12-02
 
 ### Changed
