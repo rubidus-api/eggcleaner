@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EggCleaner</title><meta name="description" content="A Windows tool that finds and cleans up programs that company, government and school PCs must not use without a licence."><link rel="alternate" hreflang="ko" href="../ko/index.html"><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><style>@font-face { font-family:"Doc Serif"; src:url("../fonts/serif.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../fonts/serif-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../fonts/serif-italic.woff2") format("woff2");
+  font-weight:400; font-style:italic; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../fonts/serif-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Serif"; src:url("../fonts/serif-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../fonts/sans.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../fonts/sans-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../fonts/sans-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../fonts/sans-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../fonts/mono.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../fonts/mono-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../fonts/mono-en.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../fonts/mono-en-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+</style><link rel="stylesheet" href="/kit/v1/doc.css" onerror="this.onerror=null;this.href='../assets/kit/v1/doc.css'"><link rel="stylesheet" href="/kit/v1/home.css" onerror="this.onerror=null;this.href='../assets/kit/v1/home.css'"><script>(function(){try{var L=localStorage,o='';if(o&&o!=='doc-read'&&L.getItem(o)!==null&&L.getItem('doc-read')===null){var v=JSON.parse(L.getItem(o)||'{}');delete v.width;L.setItem('doc-read',JSON.stringify(v));L.removeItem(o);}var s=JSON.parse(L.getItem('doc-read')||'{}');var r=document.documentElement;if(s.theme&&s.theme!=='auto')r.setAttribute('data-theme',s.theme);if(s.fg)r.style.setProperty('--fg',s.fg);if(s.bg)r.style.setProperty('--bg',s.bg);if(s.link)r.style.setProperty('--link',s.link);if(s.width==='fit')r.setAttribute('data-measure','fit');if(s.layout==='desktop'||s.layout==='mobile')r.setAttribute('data-layout',s.layout);if(s.layout==='desktop'){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=1100');}}catch(e){}})();try{var L=localStorage,s=JSON.parse(L.getItem('doc-read')||'{}');s.lang='en';L.setItem('doc-read',JSON.stringify(s));}catch(e){}</script></head>
+<body class="home"><div class="bar"><button class="menu-btn" id="set-open" type="button" aria-expanded="false" aria-controls="here-panel" aria-label="Menu" title="Menu">☰</button> <a class="back" href="https://rubidus-api.github.io/" title="Back">← <span class="lbl">Back</span></a> <span class="place"><strong>EggCleaner</strong></span><span class="bar-nav"><span class="nb prev off" aria-hidden="true">‹ <span class="lbl">Prev</span></span><a class="nb toc" href="../en/manual/index.html"><span class="lbl">TOC</span></a><span class="nb next off" aria-hidden="true"><span class="lbl">Next</span> ›</span></span></div><div id="here-panel" class="here-panel" hidden></div>
+<main id="content" class="home-main"><header class="home-head"><h1><svg class="icon" aria-hidden="true" focusable="false" width="1em" height="1em" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="ec-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1998ac"/>
+      <stop offset="100%" stop-color="#0f6b7d"/>
+    </linearGradient>
+    <radialGradient id="ec-egg" cx="0.33" cy="0.27" r="0.78">
+      <stop offset="0%" stop-color="#fffef9"/>
+      <stop offset="50%" stop-color="#fff4db"/>
+      <stop offset="100%" stop-color="#e8cb96"/>
+    </radialGradient>
+    <linearGradient id="ec-cloth" x1="0.1" y1="0.0" x2="0.9" y2="1.0">
+      <stop offset="0%" stop-color="#ffde70"/>
+      <stop offset="52%" stop-color="#fabc2e"/>
+      <stop offset="100%" stop-color="#e79814"/>
+    </linearGradient>
+    <linearGradient id="ec-cloth-under" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0%" stop-color="#dc8b0f"/>
+      <stop offset="100%" stop-color="#bc6b05"/>
+    </linearGradient>
+    <clipPath id="ec-badge-clip">
+      <rect x="0" y="0" width="256" height="256" rx="56"/>
+    </clipPath>
+    <clipPath id="ec-egg-clip">
+      <path d="M 106 36 C 144 36 172 96 172 142 C 172 188 144 216 106 216 C 68 216 40 188 40 142 C 40 96 68 36 106 36 Z"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#ec-badge-clip)">
+    
+    <rect x="0" y="0" width="256" height="256" rx="56" fill="url(#ec-bg)"/>
+
+    
+    <path d="M 113 46 C 151 46 179 104 179 149 C 179 196 150 225 112 225 C 75 225 46 196 46 149 C 46 104 75 46 113 46 Z" fill="#074450" fill-opacity="0.30"/>
+    <g transform="rotate(-21 164 172)">
+      <rect x="108" y="152" width="116" height="72" rx="20" fill="#074450" fill-opacity="0.28"/>
+    </g>
+
+    
+    <path d="M 106 36 C 144 36 172 96 172 142 C 172 188 144 216 106 216 C 68 216 40 188 40 142 C 40 96 68 36 106 36 Z" fill="url(#ec-egg)"/>
+
+    
+    <g clip-path="url(#ec-egg-clip)">
+      
+      <path d="M 148 48 C 164 86 170 122 160 158 C 149 196 114 216 64 212 C 90 224 144 224 174 196 C 184 146 178 90 148 48 Z" fill="#dcb578" fill-opacity="0.34"/>
+      
+      <g transform="rotate(-21 164 172)">
+        <rect x="92" y="121" width="136" height="90" rx="22" fill="#b88a49" fill-opacity="0.30"/>
+      </g>
+      
+      <path d="M 106 36 C 144 36 172 96 172 142 C 172 188 144 216 106 216 C 68 216 40 188 40 142 C 40 96 68 36 106 36 Z" fill="none" stroke="#e2bf85" stroke-width="4.5" stroke-opacity="0.62"/>
+      
+      <path d="M 67 126 C 66 96 79 72 96 61" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-opacity="0.96"/>
+      <circle cx="67" cy="146" r="5.5" fill="#ffffff" fill-opacity="0.94"/>
+    </g>
+
+    
+    <g transform="rotate(-21 164 172)">
+      
+      <rect x="106" y="144" width="114" height="70" rx="18" fill="url(#ec-cloth-under)"/>
+      
+      <path d="M 116 130 L 208 130 Q 226 130 226 148 L 226 182 Q 226 200 208 200 C 194 200 186 204 174 202 C 162 200 154 204 140 202 C 126 200 116 204 108 198 Q 98 192 98 176 L 98 148 Q 98 130 116 130 Z" fill="url(#ec-cloth)"/>
+      
+      <path d="M 116 133 L 208 133 Q 221 133 222 144 C 204 140 142 140 103 145 Q 104 133 116 133 Z" fill="#fff0b3" fill-opacity="0.68"/>
+      
+      <path d="M 110 188 C 122 192 134 190 146 191 C 160 193 170 190 184 191 C 196 192 206 190 214 188" fill="none" stroke="#cf7c0a" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6" stroke-opacity="0.58"/>
+      
+      <path d="M 116 155 C 142 147 182 148 208 156" fill="none" stroke="#d4810e" stroke-width="5.5" stroke-linecap="round" stroke-opacity="0.82"/>
+      <path d="M 122 172 C 148 165 178 166 202 173" fill="none" stroke="#d4810e" stroke-width="5" stroke-linecap="round" stroke-opacity="0.72"/>
+    </g>
+
+    
+    <rect x="2" y="2" width="252" height="252" rx="54" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="4"/>
+
+    
+    <path d="M 197 26 Q 200 57 231 60 Q 200 63 197 94 Q 194 63 163 60 Q 194 57 197 26 Z" fill="#ffffff"/>
+    <path d="M 222 93 Q 224 106 237 108 Q 224 110 222 123 Q 220 110 207 108 Q 220 106 222 93 Z" fill="#fff6d1"/>
+    <path d="M 41 47 Q 43 62 58 64 Q 43 66 41 81 Q 39 66 24 64 Q 39 62 41 47 Z" fill="#ffffff" fill-opacity="0.94"/>
+  </g>
+</svg>EggCleaner</h1><p class="what">A Windows tool that finds and cleans up programs that company, government and school PCs must not use without a licence.</p><p class="pitch">It finds programs that are free only for personal or home use, removes them in one go, and installs programs that are free for institutions too, from their official sites. Nothing to install: one EggCleaner.exe.</p><nav class="links"><a class="primary" href="https://github.com/rubidus-api/eggcleaner/releases/latest/download/EggCleaner.exe">Download</a><a href="https://github.com/rubidus-api/eggcleaner">GitHub</a><a href="../en/manual/index.html">Manual</a><a href="https://github.com/rubidus-api/eggcleaner/releases/download/v0.8.0/eggcleaner-manual-0.8.0-en.pdf">Manual (PDF)</a><a href="https://github.com/rubidus-api/eggcleaner/releases">All releases</a></nav></header>
+<section id="background"><h2>Background</h2><p>ESTsoft&#x27;s ALTools and many viewers, remote-control and screen-recording programs are free at home but need a licence at a company, a public institution or a school. Finding out what is installed on a PC, and which of it must not be used there, one program at a time, is tedious.</p><p>EggCleaner finds those programs, cleans them up in one go, and helps install free alternatives from their official sites. The terms of each program are shown from its maker&#x27;s official licence. It began as a tool to remove or reinstall ALTools cleanly, and its name comes from that time.</p></section><section id="features"><h2>Features</h2><div class="features"><article class="feature wide"><a class="pic" href="../shots/window-main-en.png"><img src="../shots/window-main-en.png" width="886" height="553" alt="The main window: where the PC is used, the programs found, and their terms" loading="lazy"></a><h3>Checked for where the PC is used</h3><p>Pick company, public institution or school, and the same program is shown with the terms that apply there. Hovering an item shows the maker&#x27;s licence address and the date it was checked; what could not be confirmed says only that it needs checking. <a href="../en/manual/reference-window.html">The window</a></p></article><article class="feature wide"><a class="pic" href="../shots/window-remove-en.png"><img src="../shots/window-remove-en.png" width="886" height="553" alt="Five ESTsoft programs being removed: the progress bar, the current step and the log" loading="lazy"></a><h3>Cleaned up, leftovers included</h3><p>ALTools are removed with their leftover files; TeamViewer, Bandicam, WinRAR and XnView silently. For the rest the program&#x27;s own uninstaller opens. A progress bar shows how far it has got, and Stop finishes the current item and stops. <a href="../en/manual/reference-removal.html">What is removed, and how</a></p></article><article class="feature wide"><a class="pic" href="../shots/window-alternatives-en.png"><img src="../shots/window-alternatives-en.png" width="886" height="553" alt="The recommended programs tab: programs that are free for institutions too" loading="lazy"></a><h3>Free for institutions too</h3><p>Bandizip, 7-Zip, Honeyview, ImageGlass, Paint.NET, AIMP, PDFCraft, NAPS2, Greenshot and ShareX are downloaded from their official sites and installed silently. Signed installers run only after their signature is checked; 7-Zip, PDFCraft and ImageGlass are published unsigned, so only files from their official address are installed. One already installed is updated only when a newer version exists.</p></article><article class="feature wide"><div class="shots"><a class="pic" href="../shots/window-main-en.png"><img src="../shots/window-main-en.png" width="886" height="553" alt="The window in English" loading="lazy"></a><a class="pic" href="../shots/window-main.png"><img src="../shots/window-main.png" width="886" height="553" alt="The same window switched to Korean with KO" loading="lazy"></a></div><h3>Korean and English</h3><p>KO / EN at the top right switches the window, the notes and the progress log at once. Save log saves the PC information and what was done in one file, and Check for updates looks up the latest release on GitHub. scan.bat and remove.bat work without the window.</p></article></div></section><section id="notes"><h2>Notes</h2><ul><li>It cannot see licences, so a person always chooses what to remove. Nothing but ESTsoft products is checked by default, and antivirus is never removed on its own: only when picked, its own uninstaller opens.</li><li>For other makers&#x27; programs it runs only their own uninstaller and leaves their settings and folders alone. It does not patch program files or bypass licence checks, and it never blocks use at home.</li><li>It uses only PowerShell 5.1 and .NET Framework 4, which Windows 10 and 11 already have. The exe is not signed, so &quot;Windows protected your PC&quot; may appear.</li><li>Early version. Tested in Windows Sandbox on Windows 11 with real installs of ALTools, ALYac, the recommended programs and some of the programs reviewed; the others are found by name and publisher only and have not been tested with real installs yet.</li><li>Made independently of every company in its lists; product names are their makers&#x27; trademarks.</li></ul></section>
+<footer id="license" class="home-foot"><a href="https://github.com/rubidus-api/eggcleaner/blob/main/LICENSE">MIT License</a> &middot; &copy; 2026 rubidus &middot; Contact: rubidus [at] gmail.com &middot; v0.8.0</footer></main><script type="application/json" id="doc-data">{"lang": "en", "other": "../ko/index.html", "ver": "v0.8.0", "toc_full": "", "pdf": "https://github.com/rubidus-api/eggcleaner/releases/download/v0.8.0/eggcleaner-manual-0.8.0-en.pdf", "repo": "https://github.com/rubidus-api/eggcleaner", "home": "https://rubidus-api.github.io/", "repos": "https://github.com/rubidus-api", "t_repo": "EggCleaner on GitHub", "t_home": "rubidus-api.github.io - every published project", "t_repos": "github.com/rubidus-api - every repository", "links": [], "colors": false, "search_none": "Nothing found"}</script><script src="/kit/v1/doc.js" onerror="var s=document.createElement('script');s.src='../assets/kit/v1/doc.js';document.body.appendChild(s)"></script></body></html>

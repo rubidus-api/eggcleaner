@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6 명령 창에서 알툴즈를 정리하려면 — 알닦이 사용 설명서</title><link rel="alternate" hreflang="en" href="../../en/manual/tasks-command.html"><link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml"><style>@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-italic.woff2") format("woff2");
+  font-weight:400; font-style:italic; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+</style><link rel="stylesheet" href="/kit/v1/doc.css" onerror="this.onerror=null;this.href='../../assets/kit/v1/doc.css'">
+<script>(function(){try{var L=localStorage,o='';if(o&&o!=='doc-read'&&L.getItem(o)!==null&&L.getItem('doc-read')===null){var v=JSON.parse(L.getItem(o)||'{}');delete v.width;L.setItem('doc-read',JSON.stringify(v));L.removeItem(o);}var s=JSON.parse(L.getItem('doc-read')||'{}');var r=document.documentElement;if(s.theme&&s.theme!=='auto')r.setAttribute('data-theme',s.theme);if(s.fg)r.style.setProperty('--fg',s.fg);if(s.bg)r.style.setProperty('--bg',s.bg);if(s.link)r.style.setProperty('--link',s.link);if(s.width==='fit')r.setAttribute('data-measure','fit');if(s.layout==='desktop'||s.layout==='mobile')r.setAttribute('data-layout',s.layout);if(s.layout==='desktop'){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=1100');}}catch(e){}})();</script></head>
+<body>
+<a class="skip" href="#content">본문으로 건너뛰기</a>
+<div class="bar"><button class="menu-btn" id="set-open" type="button" aria-expanded="false" aria-controls="here-panel" aria-label="메뉴" title="메뉴">☰</button><a class="back" href="index.html" title="뒤로">← <span class="lbl">뒤로</span></a><span class="place"><strong><a href="index.html">알닦이 사용 설명서</a></strong><span class="cur"> › 6장</span></span><span class="bar-nav"><a class="nb prev" href="tasks-fonts.html">‹ <span class="lbl">이전</span></a><a class="nb toc" href="index.html"><span class="lbl">목차</span></a><a class="nb next" href="tasks-inventory.html"><span class="lbl">다음</span> ›</a></span></div><div id="here-panel" class="here-panel" hidden><div class="here-head"><strong>이 장의 차례</strong></div><div class="here-body"><a class="lv3" href="#한-대씩-정리하기"><span class="tf-no">6.1</span>한 대씩 정리하기</a><a class="lv3" href="#묻지-않고-실행하기"><span class="tf-no">6.2</span>묻지 않고 실행하기</a><a class="lv3" href="#조용히-지워지지-않을-때"><span class="tf-no">6.3</span>조용히 지워지지 않을 때</a></div></div>
+<main id="content"><div class="wrap">
+<h2>6 명령 창에서 알툴즈를 정리하려면</h2><p><code>scan.bat</code>과 <code>remove.bat</code>은 창 없이 쓰는 도구다. 저장소의 소스에 들어 있다. <code>remove.bat</code>은 목록의 알툴즈만 자동으로 정리한다. 알약, 목록 밖 프로그램, 의심 프로그램은 건드리지 않는다.</p><p>처음에는 PC 한 대에서만 해 보고, 화면을 지켜보며 결과를 확인한 뒤 나머지 PC로 넓힌다.</p><h3 id="한-대씩-정리하기">6.1 한 대씩 정리하기<a class="plink" href="#한-대씩-정리하기" aria-label="이 절의 주소" title="이 절의 주소">#</a></h3><ol><li>이 폴더를 USB나 공유 폴더에 둔다. 공유 폴더는 <code>\\서버\공유</code> 같은 주소로 연다. 관리자 권한으로 다시 열린 창에서는 <code>Z:</code> 같은 연결된 드라이브 문자가 보이지 않을 수 있다.</li><li><code>scan.bat</code>을 더블클릭한다. 이 PC에 있는 알툴즈를 보여 주기만 하고 아무것도 바꾸지 않는다.</li><li><p><code>remove.bat</code>을 더블클릭한다.</p><ul><li>관리자 권한을 묻는 창(UAC)에서 "예"를 누른다.</li><li><code>-SaveLog</code>를 붙여 실행했다면 이 PC의 위치 이름을 적는다. 설치 현황표를 쓴다면 그 표의 "설치 위치(PC)"와 똑같이 적는다. 보기: <code>PC-01</code>.</li><li>정리할 목록을 보여 준 뒤 <code>Y</code>를 누르면 정리한다.</li></ul></li><li>끝나면 남은 것이 있는지 다시 검사해서 보여 주고, Enter를 누를 때까지 창을 열어 둔다. "재부팅하세요"가 나오면 재부팅한 뒤 <code>remove.bat</code>을 한 번 더 실행한다.</li></ol><p>결과는 화면에만 나온다. 파일로 남기려면 명령 창에서 <code>-SaveLog</code>를 붙인다. <code>logs\</code> 폴더에 <code>날짜-PC이름.csv</code>(엑셀로 열림, 현황표를 채울 때 쓴다)와 로그 파일(<code>eggcleaner-년월일-시분초-IP 끝자리.log</code>)이 생긴다.</p><pre><code data-lang="bat">remove.bat -SaveLog</code></pre><h3 id="묻지-않고-실행하기">6.2 묻지 않고 실행하기<a class="plink" href="#묻지-않고-실행하기" aria-label="이 절의 주소" title="이 절의 주소">#</a></h3><pre><code data-lang="bat">remove.bat -<strong><span class="tok-k">Label</span></strong> PC-<span class="tok-x">0</span><span class="tok-n">1</span> -Yes -SaveLog</code></pre><h3 id="조용히-지워지지-않을-때">6.3 조용히 지워지지 않을 때<a class="plink" href="#조용히-지워지지-않을-때" aria-label="이 절의 주소" title="이 절의 주소">#</a></h3><p>어떤 판은 조용히 지우라는 지시를 따르지 않고 남아 있을 수 있다. 그때는 제거 창을 직접 띄운다. 제거가 끝나지 않은 프로그램은 폴더와 제거 프로그램을 남겨 두므로 다시 시도할 수 있다.</p><pre><code data-lang="bat">remove.bat -Interactive</code></pre>
+<div class="nav"><a href="tasks-fonts.html">← 이전</a><span class="sp"></span><a href="index.html">목차로</a><span class="sp"></span><a href="tasks-inventory.html">다음 →</a></div>
+</div></main>
+<script type="application/json" id="doc-data">{"lang": "ko", "other": "../../en/manual/tasks-command.html", "ver": "v0.8.0", "toc_full": "toc.html", "pdf": "https://github.com/rubidus-api/eggcleaner/releases/download/v0.8.0/eggcleaner-manual-0.8.0-ko.pdf", "repo": "https://github.com/rubidus-api/eggcleaner", "home": "https://rubidus-api.github.io/", "repos": "https://github.com/rubidus-api", "t_repo": "eggcleaner 의 GitHub 저장소", "t_home": "rubidus-api.github.io - 공개된 모든 프로젝트", "t_repos": "github.com/rubidus-api - 모든 저장소", "links": [], "colors": true, "search_none": "찾은 것이 없다"}</script><script src="/kit/v1/doc.js" onerror="var s=document.createElement('script');s.src='../../assets/kit/v1/doc.js';document.body.appendChild(s)"></script></body></html>

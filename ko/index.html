@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>알닦이 (eggcleaner)</title><meta name="description" content="회사·공공기관·학교 PC에서 라이선스 없이 쓰면 안 되는 프로그램을 찾아 정리하는 Windows 도구."><link rel="alternate" hreflang="en" href="../en/index.html"><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><style>@font-face { font-family:"Doc Serif"; src:url("../fonts/serif.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../fonts/serif-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../fonts/serif-italic.woff2") format("woff2");
+  font-weight:400; font-style:italic; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../fonts/serif-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Serif"; src:url("../fonts/serif-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../fonts/sans.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../fonts/sans-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../fonts/sans-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../fonts/sans-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../fonts/mono.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../fonts/mono-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../fonts/mono-en.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../fonts/mono-en-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+</style><link rel="stylesheet" href="/kit/v1/doc.css" onerror="this.onerror=null;this.href='../assets/kit/v1/doc.css'"><link rel="stylesheet" href="/kit/v1/home.css" onerror="this.onerror=null;this.href='../assets/kit/v1/home.css'"><script>(function(){try{var L=localStorage,o='';if(o&&o!=='doc-read'&&L.getItem(o)!==null&&L.getItem('doc-read')===null){var v=JSON.parse(L.getItem(o)||'{}');delete v.width;L.setItem('doc-read',JSON.stringify(v));L.removeItem(o);}var s=JSON.parse(L.getItem('doc-read')||'{}');var r=document.documentElement;if(s.theme&&s.theme!=='auto')r.setAttribute('data-theme',s.theme);if(s.fg)r.style.setProperty('--fg',s.fg);if(s.bg)r.style.setProperty('--bg',s.bg);if(s.link)r.style.setProperty('--link',s.link);if(s.width==='fit')r.setAttribute('data-measure','fit');if(s.layout==='desktop'||s.layout==='mobile')r.setAttribute('data-layout',s.layout);if(s.layout==='desktop'){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=1100');}}catch(e){}})();try{var L=localStorage,s=JSON.parse(L.getItem('doc-read')||'{}');s.lang='ko';L.setItem('doc-read',JSON.stringify(s));}catch(e){}</script></head>
+<body class="home"><div class="bar"><button class="menu-btn" id="set-open" type="button" aria-expanded="false" aria-controls="here-panel" aria-label="메뉴" title="메뉴">☰</button> <a class="back" href="https://rubidus-api.github.io/" title="뒤로">← <span class="lbl">뒤로</span></a> <span class="place"><strong>알닦이 (eggcleaner)</strong></span><span class="bar-nav"><span class="nb prev off" aria-hidden="true">‹ <span class="lbl">이전</span></span><a class="nb toc" href="../ko/manual/index.html"><span class="lbl">목차</span></a><span class="nb next off" aria-hidden="true"><span class="lbl">다음</span> ›</span></span></div><div id="here-panel" class="here-panel" hidden></div>
+<main id="content" class="home-main"><header class="home-head"><h1><svg class="icon" aria-hidden="true" focusable="false" width="1em" height="1em" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="ec-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1998ac"/>
+      <stop offset="100%" stop-color="#0f6b7d"/>
+    </linearGradient>
+    <radialGradient id="ec-egg" cx="0.33" cy="0.27" r="0.78">
+      <stop offset="0%" stop-color="#fffef9"/>
+      <stop offset="50%" stop-color="#fff4db"/>
+      <stop offset="100%" stop-color="#e8cb96"/>
+    </radialGradient>
+    <linearGradient id="ec-cloth" x1="0.1" y1="0.0" x2="0.9" y2="1.0">
+      <stop offset="0%" stop-color="#ffde70"/>
+      <stop offset="52%" stop-color="#fabc2e"/>
+      <stop offset="100%" stop-color="#e79814"/>
+    </linearGradient>
+    <linearGradient id="ec-cloth-under" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0%" stop-color="#dc8b0f"/>
+      <stop offset="100%" stop-color="#bc6b05"/>
+    </linearGradient>
+    <clipPath id="ec-badge-clip">
+      <rect x="0" y="0" width="256" height="256" rx="56"/>
+    </clipPath>
+    <clipPath id="ec-egg-clip">
+      <path d="M 106 36 C 144 36 172 96 172 142 C 172 188 144 216 106 216 C 68 216 40 188 40 142 C 40 96 68 36 106 36 Z"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#ec-badge-clip)">
+    
+    <rect x="0" y="0" width="256" height="256" rx="56" fill="url(#ec-bg)"/>
+
+    
+    <path d="M 113 46 C 151 46 179 104 179 149 C 179 196 150 225 112 225 C 75 225 46 196 46 149 C 46 104 75 46 113 46 Z" fill="#074450" fill-opacity="0.30"/>
+    <g transform="rotate(-21 164 172)">
+      <rect x="108" y="152" width="116" height="72" rx="20" fill="#074450" fill-opacity="0.28"/>
+    </g>
+
+    
+    <path d="M 106 36 C 144 36 172 96 172 142 C 172 188 144 216 106 216 C 68 216 40 188 40 142 C 40 96 68 36 106 36 Z" fill="url(#ec-egg)"/>
+
+    
+    <g clip-path="url(#ec-egg-clip)">
+      
+      <path d="M 148 48 C 164 86 170 122 160 158 C 149 196 114 216 64 212 C 90 224 144 224 174 196 C 184 146 178 90 148 48 Z" fill="#dcb578" fill-opacity="0.34"/>
+      
+      <g transform="rotate(-21 164 172)">
+        <rect x="92" y="121" width="136" height="90" rx="22" fill="#b88a49" fill-opacity="0.30"/>
+      </g>
+      
+      <path d="M 106 36 C 144 36 172 96 172 142 C 172 188 144 216 106 216 C 68 216 40 188 40 142 C 40 96 68 36 106 36 Z" fill="none" stroke="#e2bf85" stroke-width="4.5" stroke-opacity="0.62"/>
+      
+      <path d="M 67 126 C 66 96 79 72 96 61" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-opacity="0.96"/>
+      <circle cx="67" cy="146" r="5.5" fill="#ffffff" fill-opacity="0.94"/>
+    </g>
+
+    
+    <g transform="rotate(-21 164 172)">
+      
+      <rect x="106" y="144" width="114" height="70" rx="18" fill="url(#ec-cloth-under)"/>
+      
+      <path d="M 116 130 L 208 130 Q 226 130 226 148 L 226 182 Q 226 200 208 200 C 194 200 186 204 174 202 C 162 200 154 204 140 202 C 126 200 116 204 108 198 Q 98 192 98 176 L 98 148 Q 98 130 116 130 Z" fill="url(#ec-cloth)"/>
+      
+      <path d="M 116 133 L 208 133 Q 221 133 222 144 C 204 140 142 140 103 145 Q 104 133 116 133 Z" fill="#fff0b3" fill-opacity="0.68"/>
+      
+      <path d="M 110 188 C 122 192 134 190 146 191 C 160 193 170 190 184 191 C 196 192 206 190 214 188" fill="none" stroke="#cf7c0a" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6" stroke-opacity="0.58"/>
+      
+      <path d="M 116 155 C 142 147 182 148 208 156" fill="none" stroke="#d4810e" stroke-width="5.5" stroke-linecap="round" stroke-opacity="0.82"/>
+      <path d="M 122 172 C 148 165 178 166 202 173" fill="none" stroke="#d4810e" stroke-width="5" stroke-linecap="round" stroke-opacity="0.72"/>
+    </g>
+
+    
+    <rect x="2" y="2" width="252" height="252" rx="54" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="4"/>
+
+    
+    <path d="M 197 26 Q 200 57 231 60 Q 200 63 197 94 Q 194 63 163 60 Q 194 57 197 26 Z" fill="#ffffff"/>
+    <path d="M 222 93 Q 224 106 237 108 Q 224 110 222 123 Q 220 110 207 108 Q 220 106 222 93 Z" fill="#fff6d1"/>
+    <path d="M 41 47 Q 43 62 58 64 Q 43 66 41 81 Q 39 66 24 64 Q 39 62 41 47 Z" fill="#ffffff" fill-opacity="0.94"/>
+  </g>
+</svg>알닦이 (eggcleaner)</h1><p class="what">회사·공공기관·학교 PC에서 라이선스 없이 쓰면 안 되는 프로그램을 찾아 정리하는 Windows 도구.</p><p class="pitch">개인·가정에서만 무료인 프로그램을 한 번에 찾아 지우고, 기관에서도 무료로 쓸 수 있는 프로그램을 공식 사이트에서 받아 설치해 줍니다. 설치할 것 없이 EggCleaner.exe 하나로 됩니다.</p><nav class="links"><a class="primary" href="https://github.com/rubidus-api/eggcleaner/releases/latest/download/EggCleaner.exe">내려받기</a><a href="https://github.com/rubidus-api/eggcleaner">GitHub</a><a href="../ko/manual/index.html">매뉴얼</a><a href="https://github.com/rubidus-api/eggcleaner/releases/download/v0.8.0/eggcleaner-manual-0.8.0-ko.pdf">매뉴얼 PDF</a><a href="https://github.com/rubidus-api/eggcleaner/releases/latest/download/windows-capture-guide-ko.pdf">캡처 도구 안내(PDF)</a><a href="https://github.com/rubidus-api/eggcleaner/releases">모든 릴리스</a></nav></header>
+<section id="background"><h2>배경</h2><p>알집, 알씨 같은 알툴즈와 여러 뷰어, 원격 제어, 화면 녹화 프로그램은 개인·가정에서는 무료지만 회사·공공기관·학교에서는 라이선스가 있어야 합니다. 어떤 PC에 무엇이 깔려 있는지, 그중 무엇이 기관에서 쓰면 안 되는지 하나하나 찾아 지우기는 번거롭습니다.</p><p>알닦이는 그런 프로그램을 찾아 한 번에 정리하고, 대신 쓸 무료 프로그램을 공식 사이트에서 받아 설치하도록 돕습니다. 각 프로그램의 사용 조건은 제작사의 공식 약관을 근거로 안내합니다. 처음에는 알툴즈를 깔끔하게 지우거나 다시 설치하려고 만든 도구였고, 이름은 그때의 것입니다.</p></section><section id="features"><h2>기능</h2><div class="features"><article class="feature wide"><a class="pic" href="../shots/window-main.png"><img src="../shots/window-main.png" width="886" height="553" alt="알닦이 주 창: 쓰는 곳 선택, 점검할 프로그램 목록과 사용 조건 안내" loading="lazy"></a><h3>쓰는 곳에 맞춘 점검</h3><p>회사, 공공기관, 학교 가운데 이 PC를 쓰는 곳을 고르면 같은 프로그램도 그곳의 사용 조건에 맞게 안내합니다. 항목에 마우스를 올리면 제작사 약관 주소와 확인한 날이 보이고, 근거를 찾지 못한 것은 &quot;확인이 필요합니다&quot;라고만 씁니다. <a href="../ko/manual/reference-window.html">창의 구성</a></p></article><article class="feature wide"><a class="pic" href="../shots/window-remove.png"><img src="../shots/window-remove.png" width="886" height="553" alt="알툴즈 다섯 개를 제거하는 중: 진행 막대와 지금 하는 일, 기록" loading="lazy"></a><h3>남은 파일까지 정리</h3><p>알툴즈는 남은 파일까지 자동으로 정리하고, TeamViewer, 반디캠, WinRAR, XnView는 조용히 지웁니다. 나머지는 그 프로그램의 제거 창을 열어 드립니다. 진행 막대로 어디까지 했는지 보이고, 중단을 누르면 하던 항목까지만 마치고 멈춥니다. <a href="../ko/manual/reference-removal.html">정리하는 항목과 범위</a></p></article><article class="feature wide"><a class="pic" href="../shots/window-alternatives.png"><img src="../shots/window-alternatives.png" width="886" height="553" alt="알닦이 추천 프로그램 탭: 기관에서도 무료인 프로그램 목록" loading="lazy"></a><h3>기관에서도 무료인 프로그램으로</h3><p>반디집, 7-Zip, 꿀뷰, ImageGlass, Paint.NET, AIMP, PDFCraft, NAPS2, Greenshot, ShareX를 공식 주소에서 받아 조용히 설치합니다. 제작사 서명이 있는 파일은 서명을 확인한 뒤에만 설치하고, 서명 없이 배포되는 7-Zip, PDFCraft, ImageGlass는 공식 주소에서 받은 것만 설치합니다. 이미 있으면 새 판이 있을 때만 업데이트합니다.</p></article><article class="feature wide"><div class="shots"><a class="pic" href="../shots/snip-1-toolbar.png"><img src="../shots/snip-1-toolbar.png" width="680" height="200" alt="캡처 도구의 도구 모음" loading="lazy"></a><a class="pic" href="../shots/snip-3-markup.png"><img src="../shots/snip-3-markup.png" width="640" height="600" alt="캡처한 화면에 표시하기" loading="lazy"></a><a class="pic" href="../shots/snip-5-editor.png"><img src="../shots/snip-5-editor.png" width="1085" height="630" alt="캡처 도구 편집 창" loading="lazy"></a></div><h3>Windows 캡처 도구 안내</h3><p>알캡처 대신 Windows에 들어 있는 캡처 도구를 쓰는 법을 그림과 함께 PDF로 담았습니다.</p></article><article class="feature wide"><div class="shots"><a class="pic" href="../shots/window-main.png"><img src="../shots/window-main.png" width="886" height="553" alt="한국어로 본 알닦이 창" loading="lazy"></a><a class="pic" href="../shots/window-main-en.png"><img src="../shots/window-main-en.png" width="886" height="553" alt="EN을 눌러 영어로 바꾼 같은 창" loading="lazy"></a></div><h3>한국어와 영어</h3><p>창 오른쪽 위의 KO / EN으로 창, 안내, 진행 기록의 언어를 바로 바꿉니다. 로그 저장을 누르면 PC 정보와 처리 기록을 파일 하나로 저장하고, 새 판 확인으로 GitHub의 최신 판을 확인합니다. 창 없이 쓰는 scan.bat, remove.bat도 있습니다.</p></article></div></section><section id="notes"><h2>덧붙임</h2><ul><li>라이선스가 있는지는 알 수 없으므로, 무엇을 지울지는 늘 사람이 고릅니다. 이스트소프트 제품 말고는 저절로 체크하지 않고, 백신은 고른 경우에만 그 제거 창을 열어 드립니다.</li><li>다른 회사 프로그램은 그 프로그램의 제거 도구만 실행하고 남은 설정이나 폴더는 건드리지 않습니다. 프로그램 파일을 고치거나 라이선스 확인을 건너뛰지 않으며, 개인·가정에서 쓰는 것은 막지 않습니다.</li><li>Windows 10/11에 들어 있는 PowerShell 5.1과 .NET Framework 4만 씁니다. 서명하지 않은 실행 파일이라 &quot;Windows의 PC 보호&quot; 창이 뜰 수 있습니다.</li><li>초기 판입니다. Windows 11의 Windows 샌드박스에서 알툴즈, 알약, 추천 프로그램과 몇몇 점검 대상을 실제로 설치하고 정리해 시험했습니다. 나머지 점검 대상은 이름과 게시자로만 찾으며 실제 설치본으로는 아직 시험하지 못했습니다.</li><li>이 도구는 목록에 나오는 어느 회사와도 관계없이 만든 것이며, 제품 이름은 각 회사의 상표입니다.</li></ul></section>
+<footer id="license" class="home-foot"><a href="https://github.com/rubidus-api/eggcleaner/blob/main/LICENSE">MIT License</a> &middot; &copy; 2026 rubidus &middot; 연락처: rubidus [at] gmail.com &middot; v0.8.0</footer></main><script type="application/json" id="doc-data">{"lang": "ko", "other": "../en/index.html", "ver": "v0.8.0", "toc_full": "", "pdf": "https://github.com/rubidus-api/eggcleaner/releases/download/v0.8.0/eggcleaner-manual-0.8.0-ko.pdf", "repo": "https://github.com/rubidus-api/eggcleaner", "home": "https://rubidus-api.github.io/", "repos": "https://github.com/rubidus-api", "t_repo": "eggcleaner 의 GitHub 저장소", "t_home": "rubidus-api.github.io - 공개된 모든 프로젝트", "t_repos": "github.com/rubidus-api - 모든 저장소", "links": [], "colors": false, "search_none": "찾은 것이 없다"}</script><script src="/kit/v1/doc.js" onerror="var s=document.createElement('script');s.src='../assets/kit/v1/doc.js';document.body.appendChild(s)"></script></body></html>
