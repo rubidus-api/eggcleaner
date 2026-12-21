@@ -2,9 +2,13 @@
 
 # EggCleaner
 
-A Windows tool that finds programs that must not be used without a licence on company, government and school PCs, cleans them up, and makes it easy to install programs that are free there too.
+<img src="docs/assets/icon.svg" alt="EggCleaner icon" width="128" height="128" align="right"> **A Windows tool that finds programs that must not be used without a licence on company, government and school PCs, cleans them up, and makes it easy to install programs that are free there too.** It reviews software that is free only for personal or home use in one pass and installs safe free alternatives from their official sites. Nothing to install: one `EggCleaner.exe`.
 
-## Why
+[Homepage](https://rubidus-api.github.io/eggcleaner/en/) · [User manual](https://rubidus-api.github.io/eggcleaner/en/manual/) · [Releases](https://github.com/rubidus-api/eggcleaner/releases/latest)
+
+![EggCleaner main window: where the PC is used, programs found, and their terms](https://rubidus-api.github.io/eggcleaner/shots/window-main-en.png)
+
+## Background
 
 EggCleaner finds the programs that companies, public institutions and schools must not use without a licence, cleans them up in one go, and installs programs that are free for institutions from their official sites. The terms of each program are shown from its maker's official licence, and use at home is never blocked.
 
@@ -12,7 +16,7 @@ It began as a tool to clean up ESTsoft ALTools completely so they could be reins
 
 The tool is not affiliated with any company in its list. Product names are trademarks of their owners. A program you want to keep can be licensed from its maker. EggCleaner cannot tell whether a copy is licensed, so a person always decides what goes.
 
-## Download
+## Download and install
 
 Get `EggCleaner.exe` from the [releases page](https://github.com/rubidus-api/eggcleaner/releases/latest). There is nothing to install. For `scan.bat` and `remove.bat`, get the source. Building is described under [Build](#build). It uses only PowerShell 5.1 and .NET Framework 4, which come with Windows 10/11.
 
@@ -24,7 +28,9 @@ Get `EggCleaner.exe` from the [releases page](https://github.com/rubidus-api/egg
 4. On the **Programs to review** tab, check what to clean up and press **Remove**. ESTsoft products are checked at first; programs by other makers must be checked by hand.
 5. On the **Recommended programs** tab, pick programs and press **Install the picked programs only**, or check **Install recommended programs after removal** at the top and remove.
 
-## Programs reviewed
+## Features
+
+### Programs reviewed
 
 | Group | Programs | How they are removed |
 |---|---|---|
@@ -39,7 +45,7 @@ Get `EggCleaner.exe` from the [releases page](https://github.com/rubidus-api/egg
 
 Each entry's terms and source (the maker's licence address and the date it was read) show when the pointer rests on it. Where no source was found the note only says it needs checking. Programs that are free for institutions, such as PotPlayer, are shown as free and not suggested for removal. Paid professional software is what licence audits most often find, but the tool cannot see whether a copy is licensed, so it only asks to check the licence.
 
-## Recommended programs
+### Recommended programs
 
 All are free for companies and institutions too. The latest version is downloaded from the official address and installed silently. Signed installers run only after their signature is checked; 7-Zip, PDFCraft and ImageGlass are published unsigned, so only files from their official address are installed. An installed one is compared by version and updated only when a newer one exists.
 
@@ -50,7 +56,9 @@ All are free for companies and institutions too. The latest version is downloade
 - PDF: Microsoft Edge (viewing), PDFCraft (editing), NAPS2 (scanning, reordering)
 - Screen capture: Greenshot, ShareX, a guide to the Windows Snipping Tool (PDF)
 
-## Also
+![EggCleaner Recommended programs tab: programs free for companies and institutions](https://rubidus-api.github.io/eggcleaner/shots/window-alternatives-en.png)
+
+### Also
 
 - A progress bar shows how far it has got; **Stop** finishes the current item and stops.
 - A log is saved only when **Save log** is pressed, next to the exe as `eggcleaner-date-time-IP end.log` (for example `eggcleaner-261231-131201-012.log`). It holds the PC's hardware and network information, the programs found, the results and steps, the recommended programs installed and every program installed at that moment. It is for checking what was done yourself, or for handing in when the person in charge asks for it; nothing is sent automatically. What was not saved is gone when the window closes.
@@ -58,7 +66,9 @@ All are free for companies and institutions too. The latest version is downloade
 - The window, its advice and its progress log come in Korean and English (**KO** / **EN**); the choice is kept for the next start (this one value, `Lang` under `HKCU\Software\eggcleaner`, is all it stores).
 - `scan.bat` (find only) and `remove.bat` (clean up) work without the window.
 
-## What it does not do
+![EggCleaner removing ALTools: progress bar and live step log](https://rubidus-api.github.io/eggcleaner/shots/window-remove-en.png)
+
+## Non-goals
 
 - It cannot see licences, so nothing but ESTsoft products is checked by default.
 - It never removes antivirus by itself. Only when picked, it opens that program's own uninstaller.
@@ -78,16 +88,18 @@ Early version (0.7.3). Tested in Windows Sandbox on a Windows 11 virtual machine
 
 The administrator prompt under a standard user account and how other antivirus programs treat the exe have not been tested. The exe is not signed, so "Windows protected your PC" may appear.
 
-## Documents
+## Documentation
 
-- [Home page](https://rubidus-api.github.io/eggcleaner/en.html)
-- [User manual (web edition)](https://rubidus-api.github.io/eggcleaner/en/)
+- [Home page](https://rubidus-api.github.io/eggcleaner/en/)
+- [User manual (web edition)](https://rubidus-api.github.io/eggcleaner/en/manual/)
 - The user manual as PDF and the web edition as a ZIP are on the [release page](https://github.com/rubidus-api/eggcleaner/releases/latest).
 
 ## Build
 
-Run `build.bat` on Windows to get `dist\EggCleaner.exe`. It uses the .NET Framework compiler that comes with Windows, so nothing needs installing. Testing is described in the [user manual](https://rubidus-api.github.io/eggcleaner/en/reference-tests.html).
+Run `build.bat` on Windows to get `dist\EggCleaner.exe`. It uses the .NET Framework compiler that comes with Windows, so nothing needs installing. Testing is described in the [user manual](https://rubidus-api.github.io/eggcleaner/en/manual/reference-tests.html).
 
-## Licence
+## Copyright and license
 
-MIT. See [LICENSE](LICENSE).
+Copyright (c) 2026 rubidus <rubidus [at] gmail.com>
+
+MIT License. See [LICENSE](LICENSE).

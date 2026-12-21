@@ -2,9 +2,13 @@
 
 # 알닦이 (eggcleaner)
 
-회사 · 공공기관 · 학교의 PC에서 라이선스 없이 쓰면 안 되는 프로그램을 찾아 정리하고, 기관에서도 무료로 쓸 수 있는 프로그램을 쉽게 설치하도록 돕는 Windows 도구입니다.
+<img src="docs/assets/icon.svg" alt="알닦이 아이콘" width="128" height="128" align="right"> **회사 · 공공기관 · 학교의 PC에서 라이선스 없이 쓰면 안 되는 프로그램을 찾아 정리하고, 기관에서도 무료로 쓸 수 있는 프로그램을 쉽게 설치하도록 돕는 Windows 도구입니다.** 개인 · 가정에서만 무료인 프로그램을 한 번에 점검해 지우고, 공식 사이트에서 안전한 무료 대체 프로그램을 내려받아 설치합니다. 설치할 것 없이 `EggCleaner.exe` 하나로 바로 쓸 수 있습니다.
 
-## 왜 만들었나요
+[홈페이지](https://rubidus-api.github.io/eggcleaner/ko/) · [사용 설명서](https://rubidus-api.github.io/eggcleaner/ko/manual/) · [릴리스](https://github.com/rubidus-api/eggcleaner/releases/latest)
+
+![알닦이 주 창: 쓰는 곳 선택, 점검할 프로그램 목록과 사용 조건 안내](https://rubidus-api.github.io/eggcleaner/shots/window-main.png)
+
+## 배경
 
 알닦이는 회사·공공기관·학교에서 라이선스 없이 쓰면 안 되는 프로그램을 찾아 한 번에 정리하고, 기관에서도 무료로 쓸 수 있는 프로그램을 공식 사이트에서 받아 쉽게 설치하도록 돕는 도구입니다. 각 프로그램의 사용 조건은 제작사의 공식 약관을 근거로 안내하며, 개인·가정에서 쓰는 것은 막지 않습니다.
 
@@ -25,7 +29,9 @@
 
 창 오른쪽 위의 **KO** / **EN**으로 한국어와 영어를 바로 바꿀 수 있습니다.
 
-## 점검하는 프로그램
+## 기능
+
+### 점검하는 프로그램
 
 | 분류 | 프로그램 | 지우는 방법 |
 |---|---|---|
@@ -40,7 +46,7 @@
 
 각 항목의 사용 조건과 근거(제작사 약관 주소, 확인한 날)는 항목에 마우스를 올리면 보입니다. 근거를 찾지 못한 것은 "확인이 필요합니다"라고만 씁니다. 팟플레이어처럼 기관에서도 무료인 프로그램은 "무료"로 보여 주고 지우라고 하지 않습니다. 유료 전문 프로그램은 라이선스 단속에서 자주 문제가 되는 제품들이지만, 이 도구는 정품인지 알 수 없으므로 라이선스를 확인하라고만 합니다.
 
-## 추천 프로그램
+### 추천 프로그램
 
 모두 회사 · 기관에서도 무료이고, 공식 주소에서 최신 판을 받아 조용히 설치합니다. 서명이 있는 파일은 서명을 확인한 뒤에만 설치하고, 서명 없이 배포되는 7-Zip, PDFCraft, ImageGlass는 공식 주소에서 받은 것만 설치합니다. 이미 설치되어 있으면 판을 비교해 새 판이 있을 때만 업데이트합니다.
 
@@ -51,13 +57,17 @@
 - PDF: Microsoft Edge(보기), PDFCraft(편집), NAPS2(스캔 · 순서 변경)
 - 화면 캡처: Greenshot, ShareX, Windows 캡처 도구 안내(PDF)
 
-## 그 밖의 기능
+![알닦이 추천 프로그램 탭: 회사·기관에서도 무료인 프로그램 목록](https://rubidus-api.github.io/eggcleaner/shots/window-alternatives.png)
+
+### 그 밖의 기능
 
 - 진행 막대로 어디까지 했는지 보여 주고, **중단**을 누르면 하던 항목까지만 마치고 멈춥니다.
 - 로그는 **로그 저장**을 누를 때만 exe 옆에 `eggcleaner-년월일-시분초-IP 끝자리.log`(예: `eggcleaner-261231-131201-012.log`)로 저장합니다. PC 사양과 네트워크 정보, 발견한 프로그램, 처리 결과와 과정, 설치한 추천 프로그램, 저장할 때 설치된 프로그램 전체를 한꺼번에 담습니다. 본인이 처리 기록을 확인하거나 담당자의 요청이 있을 때 제출하기 위한 것이며, 어디로도 자동으로 보내지 않습니다. 창을 닫으면 저장하지 않은 기록은 사라집니다.
 - **새 판 확인**으로 GitHub 릴리스의 최신 판을 확인합니다.
 - 창, 안내, 진행 기록을 영어로도 볼 수 있습니다(**KO** / **EN**). 고른 언어는 다음에도 그대로 열립니다(이 값 하나만 `HKCU\Software\eggcleaner`의 `Lang`에 저장합니다).
 - 창 없이 쓰는 `scan.bat`(찾기만 함), `remove.bat`(정리)도 있습니다.
+
+![알툴즈 제거 진행 화면: 진행 막대와 실시간 처리 기록](https://rubidus-api.github.io/eggcleaner/shots/window-remove.png)
 
 ## 하지 않는 것
 
@@ -81,14 +91,16 @@
 
 ## 문서
 
-- [홈페이지](https://rubidus-api.github.io/eggcleaner/)
-- [사용 설명서(웹판)](https://rubidus-api.github.io/eggcleaner/ko/)
+- [홈페이지](https://rubidus-api.github.io/eggcleaner/ko/)
+- [사용 설명서(웹판)](https://rubidus-api.github.io/eggcleaner/ko/manual/)
 - 사용 설명서 PDF와 웹판 묶음(ZIP)은 [릴리스](https://github.com/rubidus-api/eggcleaner/releases/latest)에 있습니다.
 
 ## 빌드
 
-Windows에서 `build.bat`을 실행하면 `dist\EggCleaner.exe`가 생깁니다. Windows에 들어 있는 .NET Framework 컴파일러를 쓰므로 따로 설치할 것은 없습니다. 시험 방법은 [사용 설명서](https://rubidus-api.github.io/eggcleaner/ko/reference-tests.html)에 있습니다.
+Windows에서 `build.bat`을 실행하면 `dist\EggCleaner.exe`가 생깁니다. Windows에 들어 있는 .NET Framework 컴파일러를 쓰므로 따로 설치할 것은 없습니다. 시험 방법은 [사용 설명서](https://rubidus-api.github.io/eggcleaner/ko/manual/reference-tests.html)에 있습니다.
 
-## 라이선스
+## 저작권과 라이선스
+
+Copyright (c) 2026 rubidus <rubidus [at] gmail.com>
 
 MIT 라이선스입니다. [LICENSE](LICENSE)를 보세요.

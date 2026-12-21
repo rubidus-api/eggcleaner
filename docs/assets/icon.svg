@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="ec-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1998ac"/>
+      <stop offset="100%" stop-color="#0f6b7d"/>
+    </linearGradient>
+    <radialGradient id="ec-egg" cx="0.33" cy="0.27" r="0.78">
+      <stop offset="0%" stop-color="#fffef9"/>
+      <stop offset="50%" stop-color="#fff4db"/>
+      <stop offset="100%" stop-color="#e8cb96"/>
+    </radialGradient>
+    <linearGradient id="ec-cloth" x1="0.1" y1="0.0" x2="0.9" y2="1.0">
+      <stop offset="0%" stop-color="#ffde70"/>
+      <stop offset="52%" stop-color="#fabc2e"/>
+      <stop offset="100%" stop-color="#e79814"/>
+    </linearGradient>
+    <linearGradient id="ec-cloth-under" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0%" stop-color="#dc8b0f"/>
+      <stop offset="100%" stop-color="#bc6b05"/>
+    </linearGradient>
+    <clipPath id="ec-badge-clip">
+      <rect x="0" y="0" width="256" height="256" rx="56"/>
+    </clipPath>
+    <clipPath id="ec-egg-clip">
+      <path d="M 106 36 C 144 36 172 96 172 142 C 172 188 144 216 106 216 C 68 216 40 188 40 142 C 40 96 68 36 106 36 Z"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#ec-badge-clip)">
+    <!-- Teal rounded-square badge -->
+    <rect x="0" y="0" width="256" height="256" rx="56" fill="url(#ec-bg)"/>
+
+    <!-- Grounded shadow beneath egg and cloth -->
+    <path d="M 113 46 C 151 46 179 104 179 149 C 179 196 150 225 112 225 C 75 225 46 196 46 149 C 46 104 75 46 113 46 Z" fill="#074450" fill-opacity="0.30"/>
+    <g transform="rotate(-21 164 172)">
+      <rect x="108" y="152" width="116" height="72" rx="20" fill="#074450" fill-opacity="0.28"/>
+    </g>
+
+    <!-- Egg base -->
+    <path d="M 106 36 C 144 36 172 96 172 142 C 172 188 144 216 106 216 C 68 216 40 188 40 142 C 40 96 68 36 106 36 Z" fill="url(#ec-egg)"/>
+
+    <!-- Egg shading, cloth contact shadow, rim light, and glossy shine -->
+    <g clip-path="url(#ec-egg-clip)">
+      <!-- Subtle warm lower-right shading -->
+      <path d="M 148 48 C 164 86 170 122 160 158 C 149 196 114 216 64 212 C 90 224 144 224 174 196 C 184 146 178 90 148 48 Z" fill="#dcb578" fill-opacity="0.34"/>
+      <!-- Soft cast shadow matching the exact rotated cloth silhouette -->
+      <g transform="rotate(-21 164 172)">
+        <rect x="92" y="121" width="136" height="90" rx="22" fill="#b88a49" fill-opacity="0.30"/>
+      </g>
+      <!-- Subtle inner rim along egg outline -->
+      <path d="M 106 36 C 144 36 172 96 172 142 C 172 188 144 216 106 216 C 68 216 40 188 40 142 C 40 96 68 36 106 36 Z" fill="none" stroke="#e2bf85" stroke-width="4.5" stroke-opacity="0.62"/>
+      <!-- Glossy shine left by polishing -->
+      <path d="M 67 126 C 66 96 79 72 96 61" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-opacity="0.96"/>
+      <circle cx="67" cy="146" r="5.5" fill="#ffffff" fill-opacity="0.94"/>
+    </g>
+
+    <!-- Folded microfiber polishing cloth -->
+    <g transform="rotate(-21 164 172)">
+      <!-- Back/underside folded ply -->
+      <rect x="106" y="144" width="114" height="70" rx="18" fill="url(#ec-cloth-under)"/>
+      <!-- Main front folded ply -->
+      <path d="M 116 130 L 208 130 Q 226 130 226 148 L 226 182 Q 226 200 208 200 C 194 200 186 204 174 202 C 162 200 154 204 140 202 C 126 200 116 204 108 198 Q 98 192 98 176 L 98 148 Q 98 130 116 130 Z" fill="url(#ec-cloth)"/>
+      <!-- Soft top folded ridge highlight -->
+      <path d="M 116 133 L 208 133 Q 221 133 222 144 C 204 140 142 140 103 145 Q 104 133 116 133 Z" fill="#fff0b3" fill-opacity="0.68"/>
+      <!-- Subtle stitched hem line along the bottom edge -->
+      <path d="M 110 188 C 122 192 134 190 146 191 C 160 193 170 190 184 191 C 196 192 206 190 214 188" fill="none" stroke="#cf7c0a" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6" stroke-opacity="0.58"/>
+      <!-- Crisp fabric fold creases -->
+      <path d="M 116 155 C 142 147 182 148 208 156" fill="none" stroke="#d4810e" stroke-width="5.5" stroke-linecap="round" stroke-opacity="0.82"/>
+      <path d="M 122 172 C 148 165 178 166 202 173" fill="none" stroke="#d4810e" stroke-width="5" stroke-linecap="round" stroke-opacity="0.72"/>
+    </g>
+
+    <!-- Subtle inner badge border -->
+    <rect x="2" y="2" width="252" height="252" rx="54" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="4"/>
+
+    <!-- Concave 4-point sparkles -->
+    <path d="M 197 26 Q 200 57 231 60 Q 200 63 197 94 Q 194 63 163 60 Q 194 57 197 26 Z" fill="#ffffff"/>
+    <path d="M 222 93 Q 224 106 237 108 Q 224 110 222 123 Q 220 110 207 108 Q 220 106 222 93 Z" fill="#fff6d1"/>
+    <path d="M 41 47 Q 43 62 58 64 Q 43 66 41 81 Q 39 66 24 64 Q 39 62 41 47 Z" fill="#ffffff" fill-opacity="0.94"/>
+  </g>
+</svg>
