@@ -36,11 +36,13 @@ Get `EggCleaner.exe` from the [releases page](https://github.com/rubidus-api/egg
 |---|---|---|
 | ESTsoft | ALZip, ALSee, ALPDF, ALCapture, ALSong, ALDrive, ALMind and other ALTools | automatic, leftovers cleaned |
 | ESTsecurity | ALYac | its uninstaller is only opened |
-| Free editions for personal use | IrfanView, XnView, FastStone Image Viewer, PicPick, oCam, TeamViewer, AnyDesk, Bandicam, BandiView, WinRAR, EditPlus, CCleaner, GOM Player, Xshell, Xftp, Oracle Java 8 (April 2019 and later updates) and JDK 11 | TeamViewer, Bandicam, WinRAR and XnView automatic; the others through their uninstaller window |
+| Free editions for personal use | IrfanView, XnView, FastStone Image Viewer, PicPick, oCam, TeamViewer, AnyDesk, Bandicam, BandiView, WinRAR, EditPlus, CCleaner, Xshell, Xftp, Oracle Java 8 (April 2019 and later updates) and JDK 11 | TeamViewer, Bandicam, WinRAR and XnView automatic; the others through their uninstaller window |
 | VirtualBox Extension Pack | Oracle VirtualBox Extension Pack (VirtualBox itself is GPL, free for anyone, and not reviewed); a licence is needed at companies, public institutions and schools | not removed by the tool; the note says how (Extension Pack Manager or `VBoxManage extpack uninstall`) |
-| Depends on the organisation's size or use | Docker Desktop, Visual Studio Community, GOM Cam, GOM Mix, DAEMON Tools Lite, Polaris Office | uninstaller window; the note gives the terms and says to check |
+| Depends on the organisation's size or use | Docker Desktop, Visual Studio Community, DAEMON Tools Lite, Polaris Office | uninstaller window; the note gives the terms and says to check |
 | Free antivirus | V3 Lite, Avast, AVG, Kaspersky, Malwarebytes, McAfee and Norton trials | their uninstaller is only opened |
 | Paid professional software | Hancom Office, Microsoft Office (Microsoft 365 included), Adobe, AutoCAD, Inventor, Revit, Maya, Civil 3D, 3ds Max, SOLIDWORKS, CATIA, SketchUp, Rhino, Mastercam, MATLAB, Ansys, Siemens NX and Solid Edge, CorelDRAW, MIDAS, Xmanager | uninstaller window; the note only says to check the institution's licence, and Select all leaves them out |
+| GOM programs | GOM Player, GOM Audio, GOM Cam, GOM Mix, GOM Pic, GOM SoundCut, GOM Voice, GOM EasyBox (the paid GOM Player Plus and Biz editions are not reviewed) | unchecked at start; when picked, removed through their uninstaller window, then their leftover folders, settings and shortcuts are cleaned |
+| Ad programs that GOM installers add | CLIPDOWN, iGuard, RateCheck, WindowsOptimizer, DeskCalory, TabService, shopping links on the desktop and in Favorites (Coupang, SSG and others) | checked at start; removed with their tasks, services and folders. The ad link in Edge's favorites bar is reported for you to delete in Edge |
 | Bundled with other installers | IObit programs, Opera, McAfee WebAdvisor | uninstaller window |
 
 Each entry's terms and source (the maker's licence address and the date it was read) show when the pointer rests on it. Where no source was found the note only says it needs checking. Programs that are free for institutions, such as PotPlayer, are shown as free and not suggested for removal. Paid professional software is what licence audits most often find, but the tool cannot see whether a copy is licensed, so it only asks to check the licence.
@@ -78,13 +80,14 @@ All are free for companies and institutions too. The latest version is downloade
 
 ## Status
 
-Early version (0.7.3). Tested in Windows Sandbox on a Windows 11 virtual machine (2026-11-27 to 28).
+Early version (0.8.0). Tested in Windows Sandbox on a Windows 11 virtual machine (2026-11-27 to 28; GOM and ad programs on 2026-12-21).
 
 - Official ALTools installers (old and current versions) and ALYac 3.0: installed, cleaned up, no trace left.
 - Recommended programs: each installed; an old NAPS2 (7.4.3) updated, a current Bandizip skipped.
 - TeamViewer, AnyDesk, Bandicam, WinRAR, XnView MP: installed from their real installers and listed correctly; TeamViewer, WinRAR and XnView removed silently; Stop pressed mid-way left the rest untouched.
 - The other programs reviewed (IrfanView, Oracle Java, Docker Desktop, paid professional software and others) are found by name and publisher only and have not been tested with real installs. Unit tests check that the patterns miss look-alikes (Java 8 Update 202 and earlier, OpenJDK builds, Hancom Office Viewer).
 - English window: the KO / EN switch and the language kept on the next start were checked in the real window; a test checks that no Korean is left in English mode (program names stay as Windows lists them).
+- GOM and ad programs (2026-12-21 sandbox): GOM Player 2.3.123.5393, WindowsOptimizer 2.7.15, TabService and the shopping links (desktop and Favorites `.url` files plus System32 and SysWOW64 icons) were removed (exit 0, 21 traces deleted, Edge `Bookmarks` kept with guidance). Unselected iGuard and Avast Free Antivirus stayed untouched, and no runtimes or fonts were removed. Real removal of GOM Audio (installer stalled), CLIPDOWN, RateCheck, DeskCalory, GOM Cam (.NET 3.5 prompt) and GOM Player Plus has not been tested yet.
 
 The administrator prompt under a standard user account and how other antivirus programs treat the exe have not been tested. The exe is not signed, so "Windows protected your PC" may appear.
 

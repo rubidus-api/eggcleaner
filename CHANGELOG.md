@@ -6,6 +6,19 @@ This project follows Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-21
+
+### Added
+
+- GOM programs (곰플레이어, 곰오디오, 곰캠, 곰믹스, 곰픽, 곰사운드컷, 곰보이스, 곰이지박스) are listed to review, unchecked; paid editions are never listed. When picked, their leftover folders, settings and shortcuts are cleaned too.
+- Ad programs that GOM installers add (CLIPDOWN, iGuard, RateCheck, WindowsOptimizer, DeskCalory, TabService) and the shopping links they put on the desktop and in Favorites are listed in their own group, checked, and removed with their tasks, services and folders. The ad link in Edge's favorites bar is reported for you to delete in Edge.
+
+### Changed
+
+- Refined vector SVG project icon (`docs/assets/icon.svg`) shared across both READMEs, the Pages home page and favicon, the PDF manual cover, and `EggCleaner.exe` (`launcher/eggcleaner.ico`).
+- READMEs now follow the shared layout with the icon floated right beside the introduction and window screenshots.
+- GitHub Pages now uses the language-first layout (`en/`, `ko/`, `en/manual/`, `ko/manual/`) and the shared runtime stylesheet.
+
 ## [0.7.3] - 2026-12-03
 
 ### Changed

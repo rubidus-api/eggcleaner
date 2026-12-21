@@ -146,9 +146,10 @@ function Get-EbExtras {
     # Cond: the free and the paid edition look the same here, so advice says "무료판이라면".
     # Exclude: names of paid editions that must not match. Source: where the terms were read (2026-11-28).
     @(
-        [pscustomobject]@{ Key = 'GOMPlayer'; Label = '곰플레이어'; Vendor = '곰앤컴퍼니'; Pattern = '^(곰플레이어|GOM\s*Player)'; Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Exclude = 'Plus|플러스|Biz'
+        [pscustomobject]@{ Key = 'GOMPlayer'; Label = '곰플레이어'; Vendor = '곰앤컴퍼니'; Pattern = '^(곰플레이어|GOM\s*Player)'; Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Exclude = 'Plus|플러스|\+|Biz|Business|비즈니스'
                            Company = 'Licensed'; Government = 'Licensed'; School = 'Licensed'; Cond = $false; AV = $false
-                           Remark = '회사·교육기관·공공기관은 곰플레이어+ Biz를 사야 합니다.'; Source = 'https://www.gomlab.com/b2b-business-institution'; Checked = '2026-11-28'; Quiet = '' }
+                           Remark = '회사·교육기관·공공기관은 곰플레이어+ Biz를 사야 합니다.'; Source = 'https://www.gomlab.com/b2b-business-institution'; Checked = '2026-11-28'; Quiet = ''
+                           Group = 'GOM'; Traces = (Get-EbGomTraces 'GOMPlayer') }
         [pscustomobject]@{ Key = 'PotPlayer'; Label = '팟플레이어'; Vendor = '카카오'; Pattern = '^((다음|카카오|Daum|Kakao)\s*)?(팟플레이어|PotPlayer)'; Publisher = 'Kakao|Daum|카카오'; Exclude = ''
                            Company = 'Free'; Government = 'Free'; School = 'Free'; Cond = $false; AV = $false
                            Remark = ''; Source = 'owner 2026-11-28'; Checked = ''; Quiet = '' }
@@ -254,12 +255,62 @@ function Get-EbExtras {
         [pscustomobject]@{ Key = 'oCam'; Label = '오캠'; Vendor = 'OhSoft'; Pattern = '^(oCam|오캠)'; Publisher = 'OhSoft|ohsoft|오소프트'; Exclude = ''
                            Company = 'Licensed'; Government = 'Check'; School = 'Check'; Cond = $true; AV = $false
                            Remark = '개인의 비상업 용도만 무료이고, 상업 용도는 상용 라이선스를 사야 합니다(제작사 안내).'; Source = 'https://ohsoft.net/eng/ocam/intro.php?cate=1002'; Checked = '2026-11-28'; Quiet = '' }
-        [pscustomobject]@{ Key = 'GOMCam'; Label = '곰캠'; Vendor = '곰앤컴퍼니'; Pattern = '^(곰캠|GOM\s*Cam)'; Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Exclude = 'Biz|Business|비즈니스'
+        [pscustomobject]@{ Key = 'GOMCam'; Label = '곰캠'; Vendor = '곰앤컴퍼니'; Pattern = '^(곰캠|GOM\s*Cam)'; Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Exclude = 'Plus|플러스|\+|Biz|Business|비즈니스'
                            Company = 'Check'; Government = 'Check'; School = 'Check'; Cond = $false; AV = $false
-                           Remark = '교육·공공·기업용으로는 비즈니스판을 따로 팝니다. 무료판을 기관에서 써도 되는지 제작사에 확인하세요.'; Source = 'https://www.gomlab.com/b2b-business-institution'; Checked = '2026-11-28'; Quiet = '' }
-        [pscustomobject]@{ Key = 'GOMMix'; Label = '곰믹스'; Vendor = '곰앤컴퍼니'; Pattern = '^(곰믹스|GOM\s*Mix)'; Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Exclude = 'Biz|Business|비즈니스'
+                           Remark = '교육·공공·기업용으로는 비즈니스판을 따로 팝니다. 무료판을 기관에서 써도 되는지 제작사에 확인하세요.'; Source = 'https://www.gomlab.com/b2b-business-institution'; Checked = '2026-11-28'; Quiet = ''
+                           Group = 'GOM'; Traces = (Get-EbGomTraces 'GOMCam') }
+        [pscustomobject]@{ Key = 'GOMMix'; Label = '곰믹스'; Vendor = '곰앤컴퍼니'; Pattern = '^(곰믹스|GOM\s*Mix)'; Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Exclude = 'Plus|플러스|\+|Biz|Business|비즈니스'
                            Company = 'Check'; Government = 'Check'; School = 'Check'; Cond = $false; AV = $false
-                           Remark = '교육·공공·기업용으로는 비즈니스판을 따로 팝니다. 무료판을 기관에서 써도 되는지 제작사에 확인하세요.'; Source = 'https://www.gomlab.com/b2b-business-institution'; Checked = '2026-11-28'; Quiet = '' }
+                           Remark = '교육·공공·기업용으로는 비즈니스판을 따로 팝니다. 무료판을 기관에서 써도 되는지 제작사에 확인하세요.'; Source = 'https://www.gomlab.com/b2b-business-institution'; Checked = '2026-11-28'; Quiet = ''
+                           Group = 'GOM'; Traces = (Get-EbGomTraces 'GOMMix') }
+        [pscustomobject]@{ Key = 'GOMAudio'; Label = '곰오디오'; Vendor = '곰앤컴퍼니'; Pattern = '^(곰오디오|GOM\s*Audio)'; Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Exclude = 'Plus|플러스|\+|Biz|Business|비즈니스'
+                           Company = 'Check'; Government = 'Check'; School = 'Check'; Cond = $false; AV = $false
+                           Remark = '기관 사용 조건을 공식 문서에서 확인하지 못했습니다.'; Source = 'not found'; Checked = ''; Quiet = ''
+                           Group = 'GOM'; Traces = (Get-EbGomTraces 'GOMAudio') }
+        [pscustomobject]@{ Key = 'GOMPic'; Label = '곰픽'; Vendor = '곰앤컴퍼니'; Pattern = '^(곰픽|GOM\s*Pic)'; Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Exclude = 'Plus|플러스|\+|Biz|Business|비즈니스'
+                           Company = 'Check'; Government = 'Check'; School = 'Check'; Cond = $false; AV = $false
+                           Remark = '교육·공공·기업용으로는 비즈니스판을 따로 팝니다. 무료판을 기관에서 써도 되는지 제작사에 확인하세요.'; Source = 'https://www.gomlab.com/b2b-business-institution'; Checked = '2026-11-28'; Quiet = ''
+                           Group = 'GOM'; Traces = (Get-EbGomTraces 'GOMPic') }
+        [pscustomobject]@{ Key = 'GOMSoundCut'; Label = '곰사운드컷'; Vendor = '곰앤컴퍼니'; Pattern = '^(곰사운드컷|GOM\s*Sound\s*Cut)'; Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Exclude = 'Plus|플러스|\+|Biz|Business|비즈니스'
+                           Company = 'Check'; Government = 'Check'; School = 'Check'; Cond = $false; AV = $false
+                           Remark = '교육·공공·기업용으로는 비즈니스판을 따로 팝니다. 무료판을 기관에서 써도 되는지 제작사에 확인하세요.'; Source = 'https://www.gomlab.com/b2b-business-institution'; Checked = '2026-11-28'; Quiet = ''
+                           Group = 'GOM'; Traces = (Get-EbGomTraces 'GOMSoundCut') }
+        [pscustomobject]@{ Key = 'GOMVoice'; Label = '곰보이스'; Vendor = '곰앤컴퍼니'; Pattern = '^(곰보이스|GOM\s*Voice)'; Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Exclude = 'Plus|플러스|\+|Biz|Business|비즈니스'
+                           Company = 'Check'; Government = 'Check'; School = 'Check'; Cond = $false; AV = $false
+                           Remark = '교육·공공·기업용으로는 비즈니스판을 따로 팝니다. 무료판을 기관에서 써도 되는지 제작사에 확인하세요.'; Source = 'https://www.gomlab.com/b2b-business-institution'; Checked = '2026-11-28'; Quiet = ''
+                           Group = 'GOM'; Traces = (Get-EbGomTraces 'GOMVoice') }
+        [pscustomobject]@{ Key = 'GOMEasyBox'; Label = '곰이지박스'; Vendor = '곰앤컴퍼니'; Pattern = '^(곰이지박스|GOM\s*Easy\s*Box)'; Publisher = 'GOM|Gretech|그래텍|곰앤컴퍼니'; Exclude = 'Plus|플러스|\+|Biz|Business|비즈니스'
+                           Company = 'Check'; Government = 'Check'; School = 'Check'; Cond = $false; AV = $false
+                           Remark = '교육·공공·기업용으로는 비즈니스판을 따로 팝니다. 무료판을 기관에서 써도 되는지 제작사에 확인하세요.'; Source = 'https://www.gomlab.com/b2b-business-institution'; Checked = '2026-11-28'; Quiet = ''
+                           Group = 'GOM'; Traces = (Get-EbGomTraces 'GOMEasyBox') }
+        [pscustomobject]@{ Key = 'Clipdown'; Label = '클립다운'; Vendor = 'JS Future'; Pattern = '^CLIPDOWN'; Publisher = '^JS Future'; Exclude = ''
+                           Company = 'Ad'; Government = 'Ad'; School = 'Ad'; Cond = $false; AV = $false
+                           Remark = '곰 프로그램을 설치할 때 기본으로 함께 깔리는 제휴 광고 프로그램입니다.'; Source = 'sandbox'; Checked = ''; Quiet = ''
+                           Group = 'Ad'; Default = $true; Strict = $true; NoEntry = $false; Traces = (Get-EbAdTraces 'Clipdown') }
+        [pscustomobject]@{ Key = 'iGuard'; Label = '아이가드'; Vendor = 'Adon Corp.'; Pattern = '^iGuard\b'; Publisher = '^Adon'; Exclude = ''
+                           Company = 'Ad'; Government = 'Ad'; School = 'Ad'; Cond = $false; AV = $false
+                           Remark = '곰 프로그램을 설치할 때 기본으로 함께 깔리는 제휴 광고 프로그램입니다.'; Source = 'sandbox'; Checked = ''; Quiet = ''
+                           Group = 'Ad'; Default = $true; Strict = $true; NoEntry = $false; Traces = (Get-EbAdTraces 'iGuard') }
+        [pscustomobject]@{ Key = 'RateCheck'; Label = '환율계산기'; Vendor = 'RateCheck System'; Pattern = '^(RateCheck|환율\s*계산기)$'; Publisher = '^RateCheck System'; Exclude = ''
+                           Company = 'Ad'; Government = 'Ad'; School = 'Ad'; Cond = $false; AV = $false
+                           Remark = '곰 프로그램을 설치할 때 기본으로 함께 깔리는 제휴 광고 프로그램입니다.'; Source = 'sandbox'; Checked = ''; Quiet = ''
+                           Group = 'Ad'; Default = $true; Strict = $true; NoEntry = $false; Traces = (Get-EbAdTraces 'RateCheck') }
+        [pscustomobject]@{ Key = 'WindowsOptimizer'; Label = 'Windows Optimizer'; Vendor = 'JCG'; Pattern = '^Windows\s*Optimizer$'; Publisher = '^JCG$'; Exclude = ''
+                           Company = 'Ad'; Government = 'Ad'; School = 'Ad'; Cond = $false; AV = $false
+                           Remark = '곰 프로그램을 설치할 때 기본으로 함께 깔리는 제휴 광고 프로그램입니다.'; Source = 'sandbox'; Checked = ''; Quiet = ''
+                           Group = 'Ad'; Default = $true; Strict = $true; NoEntry = $false; Traces = (Get-EbAdTraces 'WindowsOptimizer') }
+        [pscustomobject]@{ Key = 'DeskCalory'; Label = 'DeskCalory'; Vendor = 'SINGLEREP Corp'; Pattern = '^DeskCalory$'; Publisher = '^SINGLEREP'; Exclude = ''
+                           Company = 'Ad'; Government = 'Ad'; School = 'Ad'; Cond = $false; AV = $false
+                           Remark = '곰 프로그램을 설치할 때 기본으로 함께 깔리는 제휴 광고 프로그램입니다.'; Source = 'sandbox'; Checked = ''; Quiet = ''
+                           Group = 'Ad'; Default = $true; Strict = $true; NoEntry = $false; Traces = (Get-EbAdTraces 'DeskCalory') }
+        [pscustomobject]@{ Key = 'TabService'; Label = 'TabService'; Vendor = ''; Pattern = '^TabService$'; Publisher = ''; Exclude = ''
+                           Company = 'Ad'; Government = 'Ad'; School = 'Ad'; Cond = $false; AV = $false
+                           Remark = '곰플레이어 설치 파일에 들어 있는 광고 프로그램입니다. 제거 항목이 없어 설치된 프로그램 목록에 보이지 않습니다.'; Source = 'sandbox'; Checked = ''; Quiet = ''
+                           Group = 'Ad'; Default = $true; Strict = $true; NoEntry = $true; Traces = (Get-EbAdTraces 'TabService') }
+        [pscustomobject]@{ Key = 'ShopLinks'; Label = '쇼핑몰 광고 바로가기'; Vendor = ''; Pattern = '^ShopLinks$'; Publisher = ''; Exclude = ''
+                           Company = 'Ad'; Government = 'Ad'; School = 'Ad'; Cond = $false; AV = $false
+                           Remark = '곰플레이어 설치 때 기본으로 만들어지는 쿠팡·SSG 등 광고 주소 바로가기와 즐겨찾기입니다. Edge 즐겨찾기 모음에 들어간 링크는 직접 지우세요.'; Source = 'sandbox'; Checked = ''; Quiet = ''
+                           Group = 'Ad'; Default = $true; Strict = $true; NoEntry = $true; Traces = (Get-EbAdTraces 'ShopLinks') }
         [pscustomobject]@{ Key = 'DaemonLite'; Label = 'DAEMON Tools Lite'; Vendor = 'Disc Soft'; Pattern = '^DAEMON\s+Tools\s+Lite'; Publisher = 'Disc Soft|DAEMON'; Exclude = ''
                            Company = 'Check'; Government = 'Check'; School = 'Check'; Cond = $false; AV = $false
                            Remark = '"기업과 개발자용" 상용 라이선스를 따로 팝니다. 무료 라이선스를 업무에 써도 되는지 확인하세요.'; Source = 'https://www.daemon-tools.cc/products/dtLite'; Checked = '2026-11-28'; Quiet = '' }
@@ -307,6 +358,118 @@ function Get-EbExtras {
                            Company = 'Paid'; Government = 'Paid'; School = 'Paid'; Cond = $false; AV = $false
                            Remark = ''; Source = 'vendor'; Checked = ''; Quiet = '' }
     )
+}
+
+# An optional field of a catalog row ('' or $false when the row does not have it; rows are strict objects).
+function Get-EbX {
+    param($Row, [string]$Name, $Default = '')
+    if ($null -eq $Row -or -not $Row.PSObject.Properties[$Name]) { return $Default }
+    return $Row.$Name
+}
+
+# Traces of the GOM programs and of the ad programs their installers add (sandbox rounds
+# 2026-12-16, plan 2026-12-16-gom-family). Removed only after the program's own uninstaller
+# finished, or for a program without an uninstall entry (TabService, ShopLinks) when it is picked.
+# Dirs: PF: PF86: PD: CF86: (Common Files x86) or U: (each user's profile). Keys: LM: (HKLM) or
+# U: (each loaded user). Tasks, Services, Run: anchored patterns on the name. Documents and Videos
+# folders are the user's own files and are never listed.
+function Get-EbGomTraces {
+    param([string]$Key)
+    $t = @{
+        'GOMPlayer'   = @{ Dirs = @('PF86:GOM\GOMPlayer', 'PF:GOM\GOMPlayer', 'PD:GRETECH\GOMPLAYER', 'U:AppData\Roaming\GRETECH\GOMPlayer')
+                           Keys = @('LM:SOFTWARE\WOW6432Node\GRETECH\GOMPlayer', 'LM:SOFTWARE\WOW6432Node\GRETECH\FirstBuild\GOMPlayer', 'LM:SOFTWARE\GRETECH\GOMPlayer', 'U:Software\GRETECH\GOMPlayer') }
+        'GOMAudio'    = @{ Dirs = @('PF86:GOM\GOMAudio', 'PF:GOM\GOMAudio', 'PD:GRETECH\GomAudio', 'U:AppData\Roaming\GRETECH\GOMAudio')
+                           Keys = @('LM:SOFTWARE\WOW6432Node\GRETECH\GOMAudio', 'LM:SOFTWARE\GRETECH\GOMAudio', 'U:Software\GRETECH\GOMAudio') }
+        'GOMCam'      = @{ Dirs = @('PF:GOM\GOMCam2024', 'PF86:GOM\GOMCam'); Keys = @() }
+        'GOMMix'      = @{ Dirs = @('PF:GOM\GOMMix10', 'PF86:GOM\GOMMix'); Keys = @() }
+        'GOMPic'      = @{ Dirs = @('PF:GOM\GOMPic2024'); Keys = @() }
+        'GOMSoundCut' = @{ Dirs = @('PF86:GOM\GOMSoundCut2024'); Keys = @() }
+        'GOMVoice'    = @{ Dirs = @('PF86:GOM\GOMVoice2024'); Keys = @() }
+        'GOMEasyBox'  = @{ Dirs = @('PF:GOM\GOMEasyBox'); Keys = @() }
+    }
+    $r = $t[$Key]
+    foreach ($n in @('Tasks', 'Services', 'Run', 'SysFiles')) { $r[$n] = @() }
+    $r.Urls = $false
+    return $r
+}
+
+# GOM's vendor folders and keys, shared by every GOM program (paid editions too): removed only when
+# no GOM program is left; folders and keys only when empty, except the shared DLL folder.
+function Get-EbGomShared {
+    @{ EmptyDirs = @('PF:GOM', 'PF86:GOM', 'PD:GRETECH', 'U:AppData\Roaming\GRETECH', 'PD:Microsoft\Windows\Start Menu\Programs\GOM')
+       Dirs = @('CF86:GOM & Company')
+       EmptyKeys = @('LM:SOFTWARE\WOW6432Node\GRETECH\FirstBuild', 'LM:SOFTWARE\WOW6432Node\GRETECH', 'LM:SOFTWARE\GRETECH', 'LM:SOFTWARE\GOM', 'U:Software\GRETECH', 'U:Software\GOM') }
+}
+
+# Icons GOM installers drop in System32 and SysWOW64 for their shopping links.
+$script:EbShopIcons = @('coupang.ico', 'logo_coupang.ico', 'SSG.ico', 'aliexpress.ico', 'GMarket.ico', '11st_new.ico', '11st_shock.ico')
+# Ad redirectors the shopping links go through.
+$script:EbShopHosts = '^(ad\.planbplus\.co\.kr|click\.dotmap\.co\.kr)$'
+
+function Get-EbAdTraces {
+    param([string]$Key)
+    $t = @{
+        'Clipdown'         = @{ Dirs = @('PF86:clipdown', 'PF:clipdown'); Services = @('^ClipdownService$'); Tasks = @('^ClipDownScheduler_')
+                                Keys = @('U:Software\JS Future', 'U:Software\jshelp_DLL_GUID') }
+        'iGuard'           = @{ Dirs = @('U:AppData\Roaming\iGuard'); Tasks = @('^iGuard Update Task'); Keys = @('U:Software\iGuard') }
+        'RateCheck'        = @{ Dirs = @('PD:RateCheckApp'); Tasks = @('^RateCheck(Module|Updater)$'); Keys = @('U:Software\RateCheck') }
+        'WindowsOptimizer' = @{ Dirs = @('U:AppData\Local\WindowsOptimizer'); Run = @('^WindowsOptimizer$'); Keys = @('U:Software\WindowsOptimizer') }
+        'DeskCalory'       = @{ Dirs = @('U:AppData\Roaming\DeskCalory'); Tasks = @('^DeskCalory Service$') }
+        'TabService'       = @{ Dirs = @('PF86:TabService', 'PF:TabService'); Tasks = @('^TabServiceScheduler$'); Keys = @('U:Software\TabService', 'U:Software\TabServiceDel', 'U:Software\tabservice_DLL_GUID') }
+        'ShopLinks'        = @{ SysFiles = $script:EbShopIcons; Urls = $true }
+    }
+    $r = $t[$Key]
+    foreach ($n in @('Dirs', 'Tasks', 'Services', 'Run', 'Keys', 'SysFiles')) { if (-not $r.ContainsKey($n)) { $r[$n] = @() } }
+    if (-not $r.ContainsKey('Urls')) { $r.Urls = $false }
+    return $r
+}
+
+# A shopping link: an internet shortcut that goes to a known ad redirector AND shows one of the
+# icons GOM's installer dropped. Its file name is never used (a user may have their own 쿠팡 link).
+function Test-EbShopUrl {
+    param([string]$Url, [string]$IconFile)
+    if ([string]::IsNullOrWhiteSpace($Url) -or [string]::IsNullOrWhiteSpace($IconFile)) { return $false }
+    $u = $null
+    if (-not [Uri]::TryCreate($Url.Trim(), [UriKind]::Absolute, [ref]$u)) { return $false }
+    if ($u.Host -notmatch $script:EbShopHosts) { return $false }
+    $leaf = [IO.Path]::GetFileName($IconFile.Trim().Trim('"'))
+    return [bool]@($script:EbShopIcons | Where-Object { $_ -ieq $leaf }).Count
+}
+
+# URL= and IconFile= of an .url file's text.
+function Read-EbUrlFile {
+    param([string]$Text)
+    $url = ''; $icon = ''
+    foreach ($line in ($Text -split "`r?`n")) {
+        if ($line -match '^\s*URL\s*=\s*(.+)$' -and -not $url) { $url = $Matches[1].Trim() }
+        elseif ($line -match '^\s*IconFile\s*=\s*(.+)$' -and -not $icon) { $icon = $Matches[1].Trim() }
+    }
+    return [pscustomobject]@{ Url = $url; IconFile = $icon }
+}
+
+# A trace name (task, service, startup value) matches its pattern. Test-only: with EGG_TEST_SCOPE
+# the name must start with the scope and the pattern applies to the rest, so a test can create
+# "EggTestTabServiceScheduler" without touching a real "TabServiceScheduler".
+function Test-EbTraceName {
+    param([string]$Name, [string]$Pattern)
+    if ([string]::IsNullOrEmpty($Name) -or [string]::IsNullOrEmpty($Pattern)) { return $false }
+    $scope = $env:EGG_TEST_SCOPE
+    if (-not [string]::IsNullOrEmpty($scope)) {
+        if (-not $Name.StartsWith($scope, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+        $Name = $Name.Substring($scope.Length)
+    }
+    return ($Name -match $Pattern)
+}
+
+# Split a trace token ('PF86:GOM\GOMPlayer') into its base and relative path.
+function Split-EbTrace {
+    param([string]$Token)
+    $m = [regex]::Match($Token, '^(PF86|PF|PD|CF86|U|LM):(.+)$')
+    if (-not $m.Success) { return $null }
+    $rel = $m.Groups[2].Value
+    # Never climb out of the base.
+    if ($rel -match '(^|\\)\.\.(\\|$)' -or $rel -match '^\\' -or $rel -match ':') { return $null }
+    return [pscustomobject]@{ Base = $m.Groups[1].Value; Rel = $rel }
 }
 
 # Use of a reviewed program for an audience (Company | Government | School).
@@ -357,6 +520,18 @@ function Get-EbEnglish {
         'oCam' = @{ Label = 'oCam'; Vendor = 'OhSoft'; Remark = 'Free for non-commercial personal use only; commercial use needs a commercial licence (maker''s page).' }
         'GOMCam' = @{ Label = 'GOM Cam'; Vendor = 'GOM & Company'; Remark = 'The maker sells separate Business editions for education, public bodies and companies. Ask the maker whether the free edition may be used at an organisation.' }
         'GOMMix' = @{ Label = 'GOM Mix'; Vendor = 'GOM & Company'; Remark = 'The maker sells separate Business editions for education, public bodies and companies. Ask the maker whether the free edition may be used at an organisation.' }
+        'GOMAudio' = @{ Label = 'GOM Audio'; Vendor = 'GOM & Company'; Remark = 'Its terms for organisations were not found in an official document.' }
+        'GOMPic' = @{ Label = 'GOM Pic'; Vendor = 'GOM & Company'; Remark = 'The maker sells separate Business editions for education, public bodies and companies. Ask the maker whether the free edition may be used at an organisation.' }
+        'GOMSoundCut' = @{ Label = 'GOM Sound Cut'; Vendor = 'GOM & Company'; Remark = 'The maker sells separate Business editions for education, public bodies and companies. Ask the maker whether the free edition may be used at an organisation.' }
+        'GOMVoice' = @{ Label = 'GOM Voice'; Vendor = 'GOM & Company'; Remark = 'The maker sells separate Business editions for education, public bodies and companies. Ask the maker whether the free edition may be used at an organisation.' }
+        'GOMEasyBox' = @{ Label = 'GOM EasyBox'; Vendor = 'GOM & Company'; Remark = 'The maker sells separate Business editions for education, public bodies and companies. Ask the maker whether the free edition may be used at an organisation.' }
+        'Clipdown' = @{ Label = 'CLIPDOWN'; Vendor = 'JS Future'; Remark = 'An ad program that GOM installers add by default.' }
+        'iGuard' = @{ Label = 'iGuard'; Vendor = 'Adon Corp.'; Remark = 'An ad program that GOM installers add by default.' }
+        'RateCheck' = @{ Label = 'RateCheck (exchange rates)'; Vendor = 'RateCheck System'; Remark = 'An ad program that GOM installers add by default.' }
+        'WindowsOptimizer' = @{ Label = 'Windows Optimizer'; Vendor = 'JCG'; Remark = 'An ad program that GOM installers add by default.' }
+        'DeskCalory' = @{ Label = 'DeskCalory'; Vendor = 'SINGLEREP Corp'; Remark = 'An ad program that GOM installers add by default.' }
+        'TabService' = @{ Label = 'TabService'; Vendor = ''; Remark = 'An ad program inside the GOM Player installer. It has no uninstall entry, so Installed apps does not show it.' }
+        'ShopLinks' = @{ Label = 'Shopping ad links'; Vendor = ''; Remark = 'Coupang, SSG and other ad links and favorites that GOM Player setup makes by default. Delete the link in Edge''s favorites bar yourself.' }
         'DaemonLite' = @{ Label = 'DAEMON Tools Lite'; Vendor = 'Disc Soft'; Remark = 'A separate Commercial License is sold "for business institutions and developers". Check whether the free licence may be used for work.' }
         'OracleJava' = @{ Label = 'Oracle Java 8 (April 2019 and later updates), JDK 11'; Vendor = 'Oracle'; Remark = 'Java 8 updates from April 2019 (8u211) and every Oracle JDK 11 release are free only for personal use and for development and testing; using Java on a desktop as part of any business operations is not personal use and needs a paid subscription (maker''s FAQ). If a work program needs Java, move it to a free OpenJDK build (for example Eclipse Temurin) first.' }
         'Malwarebytes' = @{ Label = 'Malwarebytes'; Vendor = 'Malwarebytes'; Remark = 'Section 2(a): only for personal, non-commercial purposes, and not on any device used in a business or for business purposes.' }
@@ -434,6 +609,7 @@ function Get-EbAdvice {
             'Licensed' { $(if ($Extra.Cond) { 'If this is the free edition used without a licence, removal is recommended. ' } else { 'Removal is recommended. ' }) + $who + ' may not use it without a licence. ' + $r }
             'Paid'     { 'A paid program. Check that the organisation holds a proper licence. ' + $r }
             'Free'     { 'Free to use at ' + $at + ' as well. ' + $r }
+            'Ad'       { 'An ad program: removal is recommended. ' + $r }
             default    { 'Check whether ' + $at + ' may use it. ' + $r }
         }
         return $text.Trim()
@@ -444,6 +620,7 @@ function Get-EbAdvice {
         'Licensed' { $(if ($Extra.Cond) { '라이선스 없이 쓰는 무료판이라면 삭제를 권장합니다. ' } else { '삭제를 권장합니다. ' }) + $where + '에서는 라이선스 없이 쓸 수 없습니다. ' + $r }
         'Paid'     { '유료 프로그램입니다. 기관이 정식 라이선스를 갖고 있는지 확인하세요. ' + $r }
         'Free'     { $where + '에서도 무료로 쓸 수 있습니다. ' + $r }
+        'Ad'       { '광고 프로그램입니다. 삭제를 권장합니다. ' + $r }
         default    { $where + '에서 쓸 수 있는지 확인이 필요합니다. ' + $r }
     }
     return $text.Trim()
@@ -453,8 +630,15 @@ function Get-EbAdvice {
 function Resolve-EbExtra {
     param([string]$DisplayName, [string]$Publisher)
     foreach ($x in Get-EbExtras) {
+        if (Get-EbX $x 'NoEntry' $false) { continue }
         if ($x.Exclude -and $DisplayName -match $x.Exclude) { continue }
-        if ($DisplayName -match $x.Pattern -and ([string]::IsNullOrWhiteSpace($Publisher) -or $Publisher -match $x.Publisher)) { return $x.Key }
+        if ($DisplayName -notmatch $x.Pattern) { continue }
+        # An ad program is checked by default: its name alone is not enough (R9.2).
+        if (Get-EbX $x 'Strict' $false) {
+            if (-not [string]::IsNullOrWhiteSpace($Publisher) -and $Publisher -match $x.Publisher) { return $x.Key }
+            continue
+        }
+        if ([string]::IsNullOrWhiteSpace($Publisher) -or $Publisher -match $x.Publisher) { return $x.Key }
     }
     return $null
 }

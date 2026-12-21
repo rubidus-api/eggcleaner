@@ -1,4 +1,4 @@
-// EggCleaner.exe - Windows GUI for eggcleaner.
+﻿// EggCleaner.exe - Windows GUI for eggcleaner.
 // It carries src\EggCleaner.ps1 and src\EggCleaner.Core.ps1 as embedded
 // resources and only calls them: "List" mode to fill the window, "Remove" mode
 // with a selection file for the checked rows. No detection or removal logic
@@ -23,8 +23,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("eggcleaner (알닦이)")]
 [assembly: AssemblyDescription("Finds and removes programs that companies, public institutions and schools must not use without a licence, and installs free ones")]
 [assembly: AssemblyProduct("eggcleaner")]
-[assembly: AssemblyVersion("0.7.3.0")]
-[assembly: AssemblyFileVersion("0.7.3.0")]
+[assembly: AssemblyVersion("0.8.0.0")]
+[assembly: AssemblyFileVersion("0.8.0.0")]
 
 // The window's language: Korean (default) or English (the KO / EN switch at the top right).
 static class L
@@ -52,6 +52,7 @@ class Row
     public string[] UseBy = new string[] { "", "", "" }, AdviceBy = new string[] { "", "", "" };
     public string Source = "", Vendor = "", Checked = "";
     public bool Quiet;            // removed silently with switches tried in the sandbox
+    public string Group = "";     // GOM (GOM programs) or Ad (ad programs GOM installers add: checked at start)
     // Codes behind the shown text (the shown text follows the language; logic reads only these).
     public string Cls = "";       // Target, Protected, Extra, Unlisted, Suspect, Leftover, Shared, Alt
     public string StateCode = "", UseCode = "", InstalledVersion = "";
@@ -303,6 +304,7 @@ class Backend
             if (cls == "Extra")
             {
                 r.IsExtra = true; r.Source = S(d, "Source"); r.Checked = S(d, "Checked"); r.Quiet = S(d, "Quiet") == "True";
+                r.Group = S(d, "Group");
                 r.UseBy = new string[] { S(d, "UseCompany"), S(d, "UseGovernment"), S(d, "UseSchool") };
                 r.AdviceBy = new string[] { S(d, "AdviceCompany"), S(d, "AdviceGovernment"), S(d, "AdviceSchool") };
                 r.AdviceByEn = new string[] { Or(S(d, "AdviceCompanyEn"), r.AdviceBy[0]), Or(S(d, "AdviceGovernmentEn"), r.AdviceBy[1]), Or(S(d, "AdviceSchoolEn"), r.AdviceBy[2]) };
@@ -313,7 +315,9 @@ class Backend
             }
             else
             {
-                r.Token = "K:" + S(d, "KeyPath"); r.Checkable = r.CanUninstall; r.DefaultChecked = false;
+                r.Token = "K:" + S(d, "KeyPath"); r.Checkable = r.CanUninstall;
+                // Ad programs start checked (the script says which: DefaultChecked).
+                r.DefaultChecked = r.IsExtra && r.Checkable && S(d, "DefaultChecked") == "True";
             }
             rows.Add(r);
         }
@@ -375,7 +379,7 @@ class Backend
         {
             case "Target": case "Unlisted": r.Class = L.T("이스트소프트", "ESTsoft"); break;
             case "Protected": r.Class = L.T("이스트시큐리티", "ESTsecurity"); break;
-            case "Extra": r.Class = (L.En ? r.VendorEn : r.Vendor) != "" ? (L.En ? r.VendorEn : r.Vendor) : L.T("기타", "Other"); break;
+            case "Extra": r.Class = r.Group == "Ad" ? L.T("광고 프로그램", "Ad program") : (L.En ? r.VendorEn : r.Vendor) != "" ? (L.En ? r.VendorEn : r.Vendor) : L.T("기타", "Other"); break;
             case "Leftover": case "Shared": r.Class = L.T("이스트소프트 남은 파일", "ESTsoft leftovers"); break;
             default: r.Class = L.T("의심", "Suspect"); break;
         }
@@ -399,6 +403,7 @@ class Backend
             case "Paid": return L.T("유료 (확인)", "Paid (check)");
             case "Licensed": return L.T("라이선스 필요", "Licence needed");
             case "Free": return L.T("무료", "Free");
+            case "Ad": return L.T("광고 (삭제 권장)", "Ad (remove)");
             case "Tool": return L.T("설치 도구", "Installer tool");
             case "Remove": return L.T("삭제 대상", "To remove");
             case "Check": return L.T("확인 필요", "Check needed");
@@ -490,8 +495,8 @@ class Backend
         if (r.Token.StartsWith("P:")) return r.Cls == "Target" ? 0 : 1;
         if (r.Cls == "Protected") return 2;
         if (r.Cls == "Unlisted") return 3;
-        if (r.IsExtra) return r.UseBy[Audience] == "Licensed" ? 4 : r.UseBy[Audience] == "Paid" ? 5 : 6;
-        return 7;
+        if (r.IsExtra) return r.Group == "Ad" ? 4 : r.UseBy[Audience] == "Licensed" ? 5 : r.UseBy[Audience] == "Paid" ? 6 : 7;
+        return 8;
     }
 
     public const string Repo = "rubidus-api/eggcleaner";

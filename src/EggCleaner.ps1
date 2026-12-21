@@ -387,7 +387,7 @@ function Get-EbBase {
     param([string]$Name)
     $sb = $env:EGG_TEST_SANDBOX
     if ($sb) {
-        $map = @{ PF = 'pf'; PF86 = 'pf86'; PD = 'pd'; Public = 'pub'; Users = 'users' }
+        $map = @{ PF = 'pf'; PF86 = 'pf86'; PD = 'pd'; Public = 'pub'; Users = 'users'; CF86 = 'cf86'; Sys = 'sys32'; SysX86 = 'syswow' }
         return (Join-Path $sb $map[$Name])
     }
     switch ($Name) {
@@ -396,6 +396,9 @@ function Get-EbBase {
         'PD'     { return $env:ProgramData }
         'Public' { return $env:PUBLIC }
         'Users'  { return (Join-Path $env:SystemDrive 'Users') }
+        'CF86'   { return ${env:CommonProgramFiles(x86)} }
+        'Sys'    { return [Environment]::GetFolderPath('System') }
+        'SysX86' { return [Environment]::GetFolderPath('SystemX86') }
     }
 }
 
@@ -603,8 +606,248 @@ function Get-EbExtPackItems {
     }
 }
 
+# ---------- GOM programs and ad programs: traces named per program (R9) ----------
+
+# Full paths of a program's trace folders (U: once for every user profile).
+function Get-EbTraceDirs {
+    param([string[]]$Tokens)
+    foreach ($t in @($Tokens)) {
+        $x = Split-EbTrace $t
+        if (-not $x -or $x.Base -eq 'LM') { continue }
+        if ($x.Base -eq 'U') {
+            foreach ($u in Get-ChildItem -LiteralPath (Get-EbUsersRoot) -Directory -Force -ErrorAction SilentlyContinue) { Join-Path $u.FullName $x.Rel }
+        } else {
+            $b = Get-EbBase $x.Base
+            if ($b) { Join-Path $b $x.Rel }
+        }
+    }
+}
+
+# Registry paths of a program's trace keys: LM: HKLM, U: every loaded user. Test-only: under
+# HKCU\Software\EggTest\LM and ...\U.
+function Get-EbTraceKeys {
+    param([string[]]$Tokens)
+    foreach ($t in @($Tokens)) {
+        $x = Split-EbTrace $t
+        if (-not $x -or ($x.Base -ne 'LM' -and $x.Base -ne 'U')) { continue }
+        if ($env:EGG_TEST_SANDBOX) { 'HKCU:\Software\EggTest\' + $x.Base + '\' + $x.Rel; continue }
+        if ($x.Base -eq 'LM') { 'HKLM:\' + $x.Rel }
+        else { foreach ($h in Get-EbUserHives) { $h + '\' + $x.Rel } }
+    }
+}
+
+function Get-EbTraceTasks {
+    param([string[]]$Patterns)
+    if (@($Patterns).Count -eq 0 -or -not (Get-Command Get-ScheduledTask -ErrorAction SilentlyContinue)) { return }
+    foreach ($t in @(Get-ScheduledTask -ErrorAction SilentlyContinue)) {
+        foreach ($p in @($Patterns)) { if (Test-EbTraceName $t.TaskName $p) { $t; break } }
+    }
+}
+
+function Get-EbTraceServices {
+    param([string[]]$Patterns)
+    if (@($Patterns).Count -eq 0) { return }
+    foreach ($v in @(Get-CimInstance -ClassName Win32_Service -ErrorAction SilentlyContinue)) {
+        foreach ($p in @($Patterns)) { if (Test-EbTraceName ([string]$v.Name) $p) { $v; break } }
+    }
+}
+
+# Startup values by name: machine Run keys and every loaded user's.
+function Get-EbTraceRun {
+    param([string[]]$Patterns)
+    if (@($Patterns).Count -eq 0) { return }
+    $keys = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run')
+    foreach ($h in Get-EbUserHives) { $keys += "$h\Software\Microsoft\Windows\CurrentVersion\Run" }
+    foreach ($k in $keys) {
+        $p = Get-ItemProperty -LiteralPath $k -ErrorAction SilentlyContinue
+        if (-not $p) { continue }
+        foreach ($prop in $p.PSObject.Properties) {
+            if ($prop.Name -like 'PS*') { continue }
+            foreach ($pat in @($Patterns)) { if (Test-EbTraceName $prop.Name $pat) { [pscustomobject]@{ Key = $k; Value = $prop.Name }; break } }
+        }
+    }
+}
+
+# Shopping links: .url files on the desktops and in the Favorites folders that go to an ad
+# redirector with GOM's icon (Test-EbShopUrl), and the icons themselves in System32/SysWOW64.
+function Get-EbShopUrlFiles {
+    $dirs = @((Join-Path (Get-EbBase 'Public') 'Desktop'))
+    foreach ($u in Get-ChildItem -LiteralPath (Get-EbUsersRoot) -Directory -Force -ErrorAction SilentlyContinue) {
+        $dirs += (Join-Path $u.FullName 'Desktop'); $dirs += (Join-Path $u.FullName 'Favorites')
+    }
+    foreach ($d in $dirs) {
+        if (-not (Test-Path -LiteralPath $d)) { continue }
+        foreach ($f in Get-ChildItem -LiteralPath $d -Filter *.url -Recurse -Force -ErrorAction SilentlyContinue) {
+            $text = ''
+            try { $text = [IO.File]::ReadAllText($f.FullName) } catch { continue }
+            $u = Read-EbUrlFile $text
+            if (Test-EbShopUrl $u.Url $u.IconFile) { $f.FullName }
+        }
+    }
+}
+
+function Get-EbTraceSysFiles {
+    param([string[]]$Names)
+    foreach ($b in @((Get-EbBase 'Sys'), (Get-EbBase 'SysX86')) | Select-Object -Unique) {
+        if (-not $b) { continue }
+        foreach ($n in @($Names)) { $f = Join-Path $b $n; if (Test-Path -LiteralPath $f -PathType Leaf) { $f } }
+    }
+}
+
+# A GOM program's install folder when it sits right under a GOM vendor folder (any version).
+function Get-EbGomInstallDir {
+    param($Entry)
+    if (-not $Entry) { return $null }
+    $loc = [string]$Entry.InstallLocation
+    if (-not $loc) {
+        $s = Split-EbCommandLine ([string]$Entry.UninstallString)
+        if ($s -and $s.File) { $loc = Split-Path -Parent ([Environment]::ExpandEnvironmentVariables($s.File)) }
+    }
+    if (-not $loc) { return $null }
+    $loc = $loc.Trim().Trim('"').TrimEnd('\')
+    $parent = Split-Path -Parent $loc
+    foreach ($b in @((Get-EbBase 'PF'), (Get-EbBase 'PF86'))) {
+        if ($b -and $parent -ieq (Join-Path $b 'GOM')) { return $loc }
+    }
+    return $null
+}
+
+# What is left of a program's traces now (folders, keys, tasks, services, startup values, links, icons).
+function Get-EbTracesPresent {
+    param($Extra, [string[]]$MoreDirs = @())
+    $t = Get-EbX $Extra 'Traces' $null
+    if (-not $t) { return @() }
+    $r = @()
+    foreach ($d in @(@(Get-EbTraceDirs $t.Dirs) + @($MoreDirs) | Where-Object { $_ } | Select-Object -Unique)) {
+        if (Test-Path -LiteralPath $d) { $r += [pscustomobject]@{ Kind = 'Folder'; Path = $d; Ref = $null } }
+    }
+    foreach ($k in @(Get-EbTraceKeys $t.Keys)) { if (Test-Path -LiteralPath $k) { $r += [pscustomobject]@{ Kind = 'Registry'; Path = $k; Ref = $null } } }
+    foreach ($x in @(Get-EbTraceTasks $t.Tasks)) { $r += [pscustomobject]@{ Kind = 'Task'; Path = $x.TaskPath + $x.TaskName; Ref = $x } }
+    foreach ($x in @(Get-EbTraceServices $t.Services)) { $r += [pscustomobject]@{ Kind = 'Service'; Path = [string]$x.Name; Ref = $x } }
+    foreach ($x in @(Get-EbTraceRun $t.Run)) { $r += [pscustomobject]@{ Kind = 'Startup'; Path = $x.Key + '\' + $x.Value; Ref = $x } }
+    if ($t.Urls) { foreach ($f in @(Get-EbShopUrlFiles)) { $r += [pscustomobject]@{ Kind = 'Link'; Path = $f; Ref = $null } } }
+    foreach ($f in @(Get-EbTraceSysFiles $t.SysFiles)) { $r += [pscustomobject]@{ Kind = 'File'; Path = $f; Ref = $null } }
+    return $r
+}
+
+# Ad programs without an uninstall entry (TabService, shopping links): one Program row when any
+# of their traces is there, removed by deleting those traces.
+function Get-EbTraceItems {
+    foreach ($x in @(Get-EbExtras | Where-Object { Get-EbX $_ 'NoEntry' $false })) {
+        $left = @(Get-EbTracesPresent $x)
+        if ($left.Count -eq 0) { continue }
+        $entry = [pscustomobject]@{ KeyName = ''; KeyPath = 'Trace:' + $x.Key; UninstallString = ''; QuietUninstallString = ''
+                                    WindowsInstaller = 0; InstallLocation = [string]$left[0].Path; Publisher = ''; InstallDate = '' }
+        New-EbItem 'Program' $x.Key 'Extra' ([string]$x.Label) '' ([string]$left[0].Path) $entry
+    }
+}
+
+# Deletes a picked program's traces: running copies, tasks, services and startup values first,
+# then links into its folders, the folders, its keys, its shopping links and icons. Each step
+# gets a row; true when nothing is left.
+function Remove-EbTraces {
+    param($Item, $Extra)
+    $more = @()
+    if ((Get-EbX $Extra 'Group') -eq 'GOM') { $gd = Get-EbGomInstallDir $Item.Ref; if ($gd) { $more += $gd } }
+    $left = @(Get-EbTracesPresent $Extra $more)
+    if ($left.Count -eq 0) { return $true }
+    Write-EbLog ((T "  {0}: 남은 흔적 {1}개 지우기" "  {0}: removing {1} traces") -f $Item.Name, $left.Count)
+    $dirs = @($left | Where-Object { $_.Kind -eq 'Folder' } | ForEach-Object { $_.Path.TrimEnd('\') + '\' })
+    foreach ($p in @(Get-Process -ErrorAction SilentlyContinue)) {
+        $path = ''; try { $path = [string]$p.Path } catch { }
+        if (-not $path) { continue }
+        foreach ($d in $dirs) { if ($path.StartsWith($d, [StringComparison]::OrdinalIgnoreCase)) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; break } }
+    }
+    $order = @{ Task = 1; Service = 2; Startup = 3; Link = 4; Folder = 5; Registry = 6; File = 7 }
+    foreach ($t in @($left | Sort-Object { $order[$_.Kind] })) {
+        $ok = $true; $why = ''
+        try {
+            switch ($t.Kind) {
+                'Task'     { Unregister-ScheduledTask -TaskName $t.Ref.TaskName -TaskPath $t.Ref.TaskPath -Confirm:$false -ErrorAction Stop }
+                'Service'  { Stop-Service -Name $t.Path -Force -ErrorAction SilentlyContinue; $o = & sc.exe delete $t.Path 2>&1; if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1072) { $ok = $false; $why = ($o -join ' ') } }
+                'Startup'  { Remove-ItemProperty -LiteralPath $t.Ref.Key -Name $t.Ref.Value -ErrorAction Stop }
+                'Registry' { Remove-Item -LiteralPath $t.Path -Recurse -Force -ErrorAction Stop }
+                default    { Remove-Item -LiteralPath $t.Path -Recurse -Force -ErrorAction Stop }
+            }
+        } catch { $ok = $false; $why = $_.Exception.Message }
+        if ($ok -and $t.Kind -ne 'Task' -and $t.Kind -ne 'Service' -and $t.Kind -ne 'Startup' -and (Test-Path -LiteralPath $t.Path)) { $ok = $false; $why = 'still there' }
+        $ti = New-EbItem $t.Kind $Item.Product 'Extra' $t.Path '' $t.Path $null
+        if ($ok) { Write-EbLog ((T "  지움: {0} {1}" "  Removed: {0} {1}") -f $t.Kind, $t.Path) } else { Write-EbLog ((T "  지우지 못함: {0} {1} ({2})" "  Not removed: {0} {1} ({2})") -f $t.Kind, $t.Path, $why) 'Yellow' }
+        Add-EbRow 'Remove' $ti ('Remove' + $t.Kind) $(if ($ok) { 'OK' } else { 'Failed' }) $why
+    }
+    # Shortcuts into the removed folders (start menu, desktops, quick launch).
+    if ($dirs.Count -gt 0) {
+        $sdirs = @((Join-Path (Get-EbBase 'Public') 'Desktop'), (Join-Path (Get-EbBase 'PD') 'Microsoft\Windows\Start Menu\Programs'))
+        foreach ($u in Get-ChildItem -LiteralPath (Get-EbUsersRoot) -Directory -Force -ErrorAction SilentlyContinue) {
+            $sdirs += (Join-Path $u.FullName 'Desktop'); $sdirs += (Join-Path $u.FullName 'AppData\Roaming\Microsoft\Windows\Start Menu\Programs')
+            $sdirs += (Join-Path $u.FullName 'AppData\Roaming\Microsoft\Internet Explorer\Quick Launch')
+        }
+        $shell = New-Object -ComObject WScript.Shell
+        foreach ($sd in @($sdirs | Select-Object -Unique)) {
+            if (-not (Test-Path -LiteralPath $sd)) { continue }
+            foreach ($f in @(Get-ChildItem -LiteralPath $sd -Filter *.lnk -Recurse -Force -ErrorAction SilentlyContinue)) {
+                $target = ''; try { $target = [string]$shell.CreateShortcut($f.FullName).TargetPath } catch { }
+                if (-not $target) { continue }
+                foreach ($d in $dirs) {
+                    if ($target.StartsWith($d, [StringComparison]::OrdinalIgnoreCase)) {
+                        Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue
+                        Add-EbRow 'Remove' (New-EbItem 'Shortcut' $Item.Product 'Extra' $f.Name '' $f.FullName $target) 'RemoveShortcut' $(if (Test-Path -LiteralPath $f.FullName) { 'Failed' } else { 'OK' })
+                        # An empty start menu folder of its own goes too (clipdown, DeskCalory).
+                        $pdir = Split-Path -Parent $f.FullName
+                        if ($pdir -notmatch '\\(Programs|Desktop|Quick Launch)$' -and -not (Get-ChildItem -LiteralPath $pdir -Force -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $pdir -Force -ErrorAction SilentlyContinue }
+                        break
+                    }
+                }
+            }
+        }
+    }
+    if ($Extra.Key -eq 'ShopLinks') { Write-EbEdgeShopNotice }
+    return (@(Get-EbTracesPresent $Extra $more).Count -eq 0)
+}
+
+# The shopping link in Edge's favorites bar lives in Edge's own Bookmarks file, which the tool
+# never edits (R9.5): the log tells the user to delete it.
+function Write-EbEdgeShopNotice {
+    foreach ($u in Get-ChildItem -LiteralPath (Get-EbUsersRoot) -Directory -Force -ErrorAction SilentlyContinue) {
+        foreach ($bf in @(Get-ChildItem -LiteralPath (Join-Path $u.FullName 'AppData\Local\Microsoft\Edge\User Data') -Filter Bookmarks -Recurse -Depth 1 -Force -ErrorAction SilentlyContinue)) {
+            $text = ''; try { $text = [IO.File]::ReadAllText($bf.FullName) } catch { continue }
+            if ($text -match 'ad\.planbplus\.co\.kr|click\.dotmap\.co\.kr') {
+                Write-EbLog ((T "  Edge 즐겨찾기 모음에 광고 링크가 있습니다({0}). Edge에서 직접 지우세요." "  Edge's favorites bar has an ad link ({0}). Delete it in Edge.") -f $u.Name) 'Yellow'
+                Add-EbRow 'Remove' (New-EbItem 'File' 'ShopLinks' 'Extra' $bf.FullName '' $bf.FullName $null) 'EdgeBookmark' 'Kept' 'delete it in Edge'
+            }
+        }
+    }
+}
+
+# Any GOM program still installed (paid editions included: their publisher is GOM's).
+function Test-EbGomLeft {
+    foreach ($e in @(Get-EbInstalledEntries)) {
+        if (-not (Test-EbInScope ([string]$e.Key))) { continue }
+        if ($e.Publisher -match '^(GOM|Gretech|그래텍|곰앤컴퍼니)') { return $true }
+    }
+    return $false
+}
+
+# GOM's vendor folders and keys once no GOM program is left: empty ones, and the shared DLL folder.
+function Remove-EbGomShared {
+    if (Test-EbGomLeft) { return }
+    $sh = Get-EbGomShared
+    foreach ($d in @(Get-EbTraceDirs $sh.Dirs)) {
+        if (Test-Path -LiteralPath $d) {
+            Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue
+            Add-EbRow 'Remove' (New-EbItem 'Folder' 'GOM' 'Extra' $d '' $d $null) 'RemoveFolder' $(if (Test-Path -LiteralPath $d) { 'Failed' } else { 'OK' })
+        }
+    }
+    foreach ($d in @(Get-EbTraceDirs $sh.EmptyDirs)) {
+        if ((Test-Path -LiteralPath $d) -and -not (Get-ChildItem -LiteralPath $d -Force -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $d -Force -ErrorAction SilentlyContinue }
+    }
+    foreach ($k in @(Get-EbTraceKeys $sh.EmptyKeys)) {
+        if ((Test-Path -LiteralPath $k) -and -not (Get-ChildItem -LiteralPath $k -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $k -Force -ErrorAction SilentlyContinue }
+    }
+}
+
 $script:FindStep = 0
-$script:FindTotal = 12
+$script:FindTotal = 13
 
 # The window reads "@@SCAN|step|of|text" (its bar and status) and "@@FIND|text" (its log).
 function Show-EbFind {
@@ -635,6 +878,7 @@ function Get-EbAll {
     $all = @()
     $all += @(Invoke-EbFind (T '설치된 프로그램' 'installed programs') { Get-EbUninstallItems })
     $all += @(Invoke-EbFind (T 'VirtualBox 확장 팩' 'the VirtualBox Extension Pack') { Get-EbExtPackItems })
+    $all += @(Invoke-EbFind (T '광고 프로그램 흔적(TabService, 쇼핑 링크)' 'ad program traces (TabService, shopping links)') { Get-EbTraceItems })
     $all += @(Invoke-EbFind (T '이스트소프트 폴더' 'ESTsoft folders') { Get-EbFolderItems } -ByProduct)
     $all += @(Invoke-EbFind (T '서비스' 'services') { Get-EbServiceItems } -ByProduct)
     $all += @(Invoke-EbFind (T '예약 작업' 'scheduled tasks') { Get-EbTaskItems } -ByProduct)
@@ -718,6 +962,33 @@ function Remove-EbProgram {
     }
 }
 
+# NSIS uninstallers copy themselves to the temp folder and run from there, so the started process
+# ends at once. Waits while a process runs from the temp folder or the uninstaller's folder (the
+# window is still open or still deleting), up to the limit; true when the entry is gone. Processes
+# that ran before the uninstaller started (this tool's own window among them) do not count.
+function Wait-EbUninstallerDone {
+    param([string]$KeyPath, [string]$File, [int]$Seconds, [int[]]$Before = @())
+    $dirs = @(([IO.Path]::GetTempPath()).TrimEnd('\') + '\')
+    if ($File) { $dirs += (Split-Path -Parent $File).TrimEnd('\') + '\' }
+    $end = (Get-Date).AddSeconds($Seconds)
+    $idle = 0
+    while ((Get-Date) -lt $end) {
+        if (-not (Test-Path -LiteralPath $KeyPath)) { return $true }
+        if (Test-EbCancel) { return $false }
+        $busy = $false
+        foreach ($p in @(Get-Process -ErrorAction SilentlyContinue)) {
+            if ($Before -contains $p.Id) { continue }
+            $path = ''; try { $path = [string]$p.Path } catch { }
+            if (-not $path) { continue }
+            foreach ($d in $dirs) { if ($path.StartsWith($d, [StringComparison]::OrdinalIgnoreCase)) { $busy = $true; break } }
+            if ($busy) { break }
+        }
+        if ($busy) { $idle = 0 } else { $idle++; if ($idle -ge 15) { break } }
+        Start-Sleep -Seconds 2
+    }
+    return (-not (Test-Path -LiteralPath $KeyPath))
+}
+
 # The program's own uninstaller with its windows, as Settings > Installed apps
 # > Uninstall does. Never deletes the registry entry or any file itself.
 function Invoke-EbUiUninstall {
@@ -732,14 +1003,15 @@ function Invoke-EbUiUninstall {
     try {
         $sp = @{ FilePath = $cmd.File; PassThru = $true; ErrorAction = 'Stop' }
         if ($cmd.Args) { $sp.ArgumentList = $cmd.Args }
+        $pre = @(Get-Process -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
         $p = Start-Process @sp
-        [void]$p.WaitForExit([Math]::Max($TimeoutSec, 1800) * 1000)
+        $ended = $p.WaitForExit([Math]::Max($TimeoutSec, 1800) * 1000)
     } catch {
         Write-EbLog ((T "  실행 실패: {0}" "  Could not run: {0}") -f $_.Exception.Message) 'Red'
         Add-EbRow 'Remove' $Item 'UiUninstall' 'StartFailed' $_.Exception.Message
         return
     }
-    if (Wait-EbKeyGone $Item.Ref.KeyPath 30) {
+    if ((Wait-EbKeyGone $Item.Ref.KeyPath 30) -or ($ended -and (Wait-EbUninstallerDone $Item.Ref.KeyPath $cmd.File ([Math]::Max($TimeoutSec, 1800)) $pre))) {
         Write-EbLog ((T "  완료: {0}" "  Done: {0}") -f $Item.Name) 'Green'
         Add-EbRow 'Remove' $Item 'UiUninstall' 'OK'
     } else {
@@ -1029,7 +1301,7 @@ function Get-EbInstalledEntries {
             if (-not $p) { continue }
             $v = @{}; foreach ($n in 'DisplayName', 'DisplayVersion', 'Publisher', 'SystemComponent', 'ParentKeyName') {
                 $v[$n] = $(if ($p.PSObject.Properties[$n]) { [string]$p.$n } else { '' }) }
-            [pscustomobject]@{ Name = $v.DisplayName; Version = $v.DisplayVersion; Publisher = $v.Publisher
+            [pscustomobject]@{ Key = $k.PSChildName; Name = $v.DisplayName; Version = $v.DisplayVersion; Publisher = $v.Publisher
                                Hidden = ($v.SystemComponent -eq '1' -or $v.ParentKeyName -ne '') }
         }
     }
@@ -1051,7 +1323,9 @@ function Add-EbResult {
     $picked = @($targets) + @($uiItems) + @($avItems)
     foreach ($i in @($before | Where-Object { $_.Kind -eq 'Program' } | Sort-Object Class, Name)) {
         $kp = [string]$i.Ref.KeyPath
-        $present = $(if ($kp.StartsWith('ExtPack:')) { Test-Path -LiteralPath $i.Location } else { Test-Path -LiteralPath $kp })
+        $present = $(if ($kp.StartsWith('ExtPack:')) { Test-Path -LiteralPath $i.Location }
+                     elseif ($kp.StartsWith('Trace:')) { $tk = $kp.Substring(6); @(Get-EbTracesPresent (@(Get-EbExtras | Where-Object { $_.Key -eq $tk })[0])).Count -gt 0 }
+                     else { Test-Path -LiteralPath $kp })
         $l += '  {0}: {1}' -f (Get-EbNameVersion $i.Name $i.Version), (Get-EbOutcome ([bool]($picked -contains $i)) ([bool]$present) ([string]$script:ItemStatus[$kp]) $scan)
     }
     $left = @($script:Rows | Where-Object { $_.Phase -eq 'Remove' -and $_.Kind -notin @('Program', 'Process', 'Alternative') })
@@ -1241,7 +1515,7 @@ if ($Mode -eq 'List') {
         $kp = ''; $pub = ''; $can = $false; $date = @('', ''); $state = ''
         if ($i.Kind -eq 'Program') {
             $kp = [string]$i.Ref.KeyPath; $pub = [string]$i.Ref.Publisher
-            $can = [bool]($i.Ref.UninstallString -or $i.Ref.QuietUninstallString)
+            $can = [bool]($i.Ref.UninstallString -or $i.Ref.QuietUninstallString -or ([string]$i.Ref.KeyPath).StartsWith('Trace:'))
             $date = Get-EbInstallDate $i
             $state = Get-EbProgramState $i $running
         }
@@ -1250,7 +1524,7 @@ if ($Mode -eq 'List') {
         $use = ''
         if ($i.Class -eq 'Target' -or $av) { $use = Get-EbInstitutionUse ([string]$i.Product) $av }
         $note = ''; $vendor = ''; $src = ''; $chk = ''; $quiet = $false; $uc = ''; $ug = ''; $us = ''; $ac = ''; $ag = ''; $as = ''
-        $vendorEn = ''; $acEn = ''; $agEn = ''; $asEn = ''
+        $vendorEn = ''; $acEn = ''; $agEn = ''; $asEn = ''; $group = ''; $defChecked = $false
         if ($i.Class -eq 'Extra') {
             $x = @(Get-EbExtras | Where-Object { $_.Key -eq $i.Product })[0]
             $uc = $x.Company; $ug = $x.Government; $us = $x.School
@@ -1258,6 +1532,9 @@ if ($Mode -eq 'List') {
             $acEn = Get-EbAdvice $x 'Company' 'en'; $agEn = Get-EbAdvice $x 'Government' 'en'; $asEn = Get-EbAdvice $x 'School' 'en'
             $vendorEn = Get-EbText $x 'Vendor' 'en'
             $use = $uc; $note = $ac; $vendor = $x.Vendor; $src = $x.Source; $chk = $x.Checked; $quiet = [bool]$x.Quiet
+            # Ad programs start checked (R9.2, R9.3); one without an entry is removed by the tool itself.
+            $group = [string](Get-EbX $x 'Group'); $defChecked = [bool](Get-EbX $x 'Default' $false)
+            if ($kp.StartsWith('Trace:')) { $quiet = $true }
         }
         if ($i.Class -eq 'Target' -or $i.Class -eq 'Unlisted' -or $i.Class -eq 'Protected') {
             $vendor = $(if ($i.Class -eq 'Protected') { '이스트시큐리티' } else { '이스트소프트' })
@@ -1279,6 +1556,7 @@ if ($Mode -eq 'List') {
                                     SharedFree = ($i.Product -eq 'ALToolsShared' -and $sharedFree); InstitutionUse = $use
                                     InstallDate = [string]$date[0]; InstallDateFrom = [string]$date[1]; State = $state
                                     Note = $note; Vendor = $vendor; Source = $src; Checked = $chk; Quiet = $quiet
+                                    Group = $group; DefaultChecked = $defChecked
                                     UseCompany = $uc; UseGovernment = $ug; UseSchool = $us
                                     AdviceCompany = $ac; AdviceGovernment = $ag; AdviceSchool = $as
                                     VendorEn = $vendorEn; NoteEn = $acEn
@@ -1456,8 +1734,20 @@ foreach ($i in @($targets | Where-Object { $_.Kind -eq 'Program' })) {
     Step-EbProgress ((T "삭제: {0}" "Remove: {0}") -f $i.Name)
     Remove-EbProgram $i
 }
+$gomPicked = $false
 foreach ($i in $uiItems) {
     if (Test-EbCancel) { break }
+    $xr = $null
+    if ($i.Class -eq 'Extra' -and $i.Product) { $xr = @(Get-EbExtras | Where-Object { $_.Key -eq $i.Product })[0] }
+    if ((Get-EbX $xr 'Group') -eq 'GOM') { $gomPicked = $true }
+    if (([string]$i.Ref.KeyPath).StartsWith('Trace:')) {
+        # No uninstall entry (TabService, shopping links): its traces are the program (R9.3).
+        Step-EbProgress ((T "삭제: {0}" "Remove: {0}") -f $i.Name)
+        $tok = Remove-EbTraces $i $xr
+        if ($tok) { Write-EbLog ((T "  완료: {0}" "  Done: {0}") -f $i.Name) 'Green' }
+        Add-EbRow 'Remove' $i 'RemoveProgram' $(if ($tok) { 'OK' } else { 'Failed' })
+        continue
+    }
     $qa = Get-EbExtraQuiet $i
     if ($qa) {
         Step-EbProgress ((T "삭제: {0}" "Remove: {0}") -f $i.Name)
@@ -1466,7 +1756,14 @@ foreach ($i in $uiItems) {
         Step-EbProgress ((T "제거 창: {0}" "Uninstall window: {0}") -f $i.Name)
         Invoke-EbUiUninstall $i
     }
+    # Its traces go only once its own uninstaller finished (R9.4).
+    if ((Get-EbX $xr 'Traces' $null) -and -not $NoLeftovers) {
+        if (Test-Path -LiteralPath $i.Ref.KeyPath) {
+            Write-EbLog ((T "  {0}: 삭제가 끝나지 않아 남은 흔적을 그대로 둠" "  {0}: its removal did not finish; its traces are kept") -f $i.Name) 'Yellow'
+        } else { [void](Remove-EbTraces $i $xr) }
+    }
 }
+if ($gomPicked -and -not $NoLeftovers -and -not $script:Cancelled) { Remove-EbGomShared }
 if ($script:Cancelled) { Write-EbLog (T '  아직 시작하지 않은 프로그램은 그대로 둡니다. 이미 지운 것의 남은 파일만 정리합니다.' '  Programs not started yet are kept. Only the leftovers of those already removed are cleaned up.') 'Yellow' }
 
 # A product whose uninstaller failed keeps all its files, so that a retry

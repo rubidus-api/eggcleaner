@@ -26,11 +26,13 @@ $run = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
 $lnk = Join-Path $sb 'pub\Desktop\EggTest 알집.lnk'
 
 function Cleanup {
-    foreach ($k in @("$un64\EggTest_GOM", "$un64\EggTest_ALFake", "$un64\EggTest_ALHidden", "$un64\EggTest_ALFake3", "$un64\EggTest_ALKeeper", "$un64\EggTest_ALZip", "$un32\EggTest_ALSee", "$un64\EggTest_ALYac", "$un64\EggTest_ALFTP")) {
+    foreach ($k in @("$un64\EggTest_GOMPlayer", "$un64\EggTest_GOMPlus", "$un64\EggTest_Clipdown", "$un64\EggTest_ClipdownFake", "$un64\EggTest_GOM", "$un64\EggTest_ALFake", "$un64\EggTest_ALHidden", "$un64\EggTest_ALFake3", "$un64\EggTest_ALKeeper", "$un64\EggTest_ALZip", "$un32\EggTest_ALSee", "$un64\EggTest_ALYac", "$un64\EggTest_ALFTP")) {
         if (Test-Path $k) { Remove-Item $k -Recurse -Force }
     }
     Remove-ItemProperty -Path $run -Name 'EggTestALSong' -ErrorAction SilentlyContinue
     Unregister-ScheduledTask -TaskName 'EggTestALToolsUpdate' -Confirm:$false -ErrorAction SilentlyContinue
+    foreach ($t in @('EggTestTabServiceScheduler', 'EggTestClipDownScheduler_{6CD0D4B4-7140-4EDC-B128-4E0C55F5194B}')) { Unregister-ScheduledTask -TaskName $t -Confirm:$false -ErrorAction SilentlyContinue }
+    & sc.exe delete EggTestClipdownService 2>&1 | Out-Null
     & sc.exe delete EggTestALManager 2>&1 | Out-Null
     Remove-Item 'HKCU:\Software\EggTest' -Recurse -Force -ErrorAction SilentlyContinue
     foreach ($n in $saved.Keys) { [Environment]::SetEnvironmentVariable($n, $saved[$n], 'Process') }
@@ -335,6 +337,95 @@ try {
     $lt = Get-Content $lf -Raw -Encoding UTF8
     Ok 'report: written also when there is nothing to do' (([regex]::Matches($lt, '\[6\] 처리 과정')).Count -eq 3)
 
+    # R9: a GOM program and the ad programs its installers add, with their traces (all in the sandbox).
+    $u1 = Join-Path $sb 'users\u1'
+    $gp = Join-Path $sb 'pf86\GOM\GOMPlayer'; $gplus = Join-Path $sb 'pf86\GOM\GOMPlayerPlus'
+    $cd = Join-Path $sb 'pf86\clipdown'; $tab = Join-Path $sb 'pf86\TabService'
+    foreach ($d in @($gp, $gplus, $cd, $tab, (Join-Path $sb 'pd\GRETECH\GOMPLAYER'), (Join-Path $u1 'AppData\Roaming\GRETECH\GOMPlayer'),
+                     (Join-Path $sb 'cf86\GOM & Company'), (Join-Path $u1 'Desktop'), (Join-Path $u1 'Favorites'), (Join-Path $sb 'sys32'), (Join-Path $sb 'syswow'),
+                     (Join-Path $u1 'AppData\Local\Microsoft\Edge\User Data\Default'), (Join-Path $u1 'Videos\Clipdown'))) { New-Item -ItemType Directory -Force -Path $d | Out-Null }
+    foreach ($f in @((Join-Path $gp 'GOM.EXE'), (Join-Path $gplus 'GOM.EXE'), (Join-Path $cd 'clipdown.exe'), (Join-Path $tab 'tabservicepack.exe'),
+                     (Join-Path $sb 'cf86\GOM & Company\VSUtil.dll'), (Join-Path $sb 'sys32\coupang.ico'), (Join-Path $sb 'syswow\SSG.ico'),
+                     (Join-Path $sb 'sys32\shell32.dll'), (Join-Path $u1 'Videos\Clipdown\my video.mp4'))) { Set-Content -LiteralPath $f -Value 'x' }
+    [IO.File]::WriteAllText((Join-Path $gp 'Uninstall.cmd'), "@echo off`r`nreg delete `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\EggTest_GOMPlayer`" /f >nul`r`n", [Text.Encoding]::ASCII)
+    [IO.File]::WriteAllText((Join-Path $cd 'uninst.cmd'), "@echo off`r`nreg delete `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\EggTest_Clipdown`" /f >nul`r`n", [Text.Encoding]::ASCII)
+    New-Item -Path "$un64\EggTest_GOMPlayer" -Force | Out-Null
+    Set-ItemProperty "$un64\EggTest_GOMPlayer" -Name DisplayName -Value '곰플레이어'
+    Set-ItemProperty "$un64\EggTest_GOMPlayer" -Name Publisher -Value 'GOM & Company'
+    Set-ItemProperty "$un64\EggTest_GOMPlayer" -Name UninstallString -Value ('"{0}"' -f (Join-Path $gp 'Uninstall.cmd'))
+    New-Item -Path "$un64\EggTest_GOMPlus" -Force | Out-Null
+    Set-ItemProperty "$un64\EggTest_GOMPlus" -Name DisplayName -Value '곰플레이어+ 10'
+    Set-ItemProperty "$un64\EggTest_GOMPlus" -Name Publisher -Value 'GOM & Company'
+    Set-ItemProperty "$un64\EggTest_GOMPlus" -Name UninstallString -Value ('"{0}"' -f (Join-Path $gplus 'never.exe'))
+    New-Item -Path "$un64\EggTest_Clipdown" -Force | Out-Null
+    Set-ItemProperty "$un64\EggTest_Clipdown" -Name DisplayName -Value 'CLIPDOWN 1.0'
+    Set-ItemProperty "$un64\EggTest_Clipdown" -Name Publisher -Value 'JS Future'
+    Set-ItemProperty "$un64\EggTest_Clipdown" -Name UninstallString -Value ('"{0}"' -f (Join-Path $cd 'uninst.cmd'))
+    New-Item -Path "$un64\EggTest_ClipdownFake" -Force | Out-Null
+    Set-ItemProperty "$un64\EggTest_ClipdownFake" -Name DisplayName -Value 'CLIPDOWN Helper'
+    Set-ItemProperty "$un64\EggTest_ClipdownFake" -Name UninstallString -Value 'C:\none.exe'
+    $act = New-ScheduledTaskAction -Execute 'clipdown.exe' -Argument '-boot'
+    Register-ScheduledTask -TaskName 'EggTestClipDownScheduler_{6CD0D4B4-7140-4EDC-B128-4E0C55F5194B}' -Action $act -User 'SYSTEM' | Out-Null
+    $act = New-ScheduledTaskAction -Execute (Join-Path $tab 'tabservicepack.exe')
+    Register-ScheduledTask -TaskName 'EggTestTabServiceScheduler' -Action $act -User 'SYSTEM' | Out-Null
+    & sc.exe create EggTestClipdownService binPath= ('"{0}"' -f (Join-Path $cd 'cdsrvc.exe')) start= demand | Out-Null
+    foreach ($k in @('U\Software\JS Future', 'U\Software\TabService', 'U\Software\GRETECH\GOMPlayer\OPTION', 'LM\SOFTWARE\WOW6432Node\GRETECH\GOMPlayer', 'LM\SOFTWARE\WOW6432Node\GRETECH\GOMPlayerPlus')) {
+        New-Item -Path "HKCU:\Software\EggTest\$k" -Force | Out-Null
+    }
+    $l = $sh.CreateShortcut((Join-Path $u1 'Desktop\CLIPDOWN.lnk')); $l.TargetPath = (Join-Path $cd 'clipdown.exe'); $l.Save()
+    $l = $sh.CreateShortcut((Join-Path $sb 'pub\Desktop\곰플레이어.lnk')); $l.TargetPath = (Join-Path $gp 'GOM.EXE'); $l.Save()
+    $adUrl = "[InternetShortcut]`r`nURL=https://ad.planbplus.co.kr/adLink/?k=MTQ5OQ==`r`nIconFile=C:\Windows\system32\logo_coupang.ico`r`nIconIndex=0`r`n"
+    [IO.File]::WriteAllText((Join-Path $u1 'Desktop\쿠팡.URL'), $adUrl, [Text.Encoding]::ASCII)
+    [IO.File]::WriteAllText((Join-Path $u1 'Favorites\로켓배송은 쿠팡!.url'), $adUrl.Replace('logo_coupang', 'coupang'), [Text.Encoding]::ASCII)
+    $ownUrl = "[InternetShortcut]`r`nURL=https://www.coupang.com/`r`nIconFile=C:\Windows\system32\coupang.ico`r`n"
+    [IO.File]::WriteAllText((Join-Path $u1 'Desktop\내 쿠팡.url'), $ownUrl, [Text.Encoding]::ASCII)
+    $bm = Join-Path $u1 'AppData\Local\Microsoft\Edge\User Data\Default\Bookmarks'
+    [IO.File]::WriteAllText($bm, '{"roots":{"bookmark_bar":{"children":[{"name":"x","type":"url","url":"https://ad.planbplus.co.kr/adLink/?k=MTUwMQ=="}]}}}')
+    $bmBefore = (Get-FileHash $bm).Hash
+
+    $jg = Join-Path $work 'gom.json'
+    & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode List -JsonOut $jg -LogDir $logs | Out-Null
+    $gl = @(Get-Content $jg -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ })
+    Ok 'gom: list read' ($gl.Count -gt 0)
+    $row = { param($p) @($gl | Where-Object { $_.Kind -eq 'Program' -and $_.Product -eq $p }) }
+    $r = @(& $row 'GOMPlayer'); Ok 'gom: GOM Player row, GOM group, unchecked' ($r.Count -eq 1 -and $r[0].Group -eq 'GOM' -and -not $r[0].DefaultChecked)
+    $r = @(& $row 'Clipdown'); Ok 'gom: CLIPDOWN row, ad group, checked' ($r.Count -eq 1 -and $r[0].Group -eq 'Ad' -and $r[0].DefaultChecked -and $r[0].CanUninstall)
+    $r = @(& $row 'TabService'); Ok 'gom: TabService found by its traces, checked, removable' ($r.Count -eq 1 -and $r[0].KeyPath -eq 'Trace:TabService' -and $r[0].DefaultChecked -and $r[0].CanUninstall -and $r[0].Quiet)
+    $r = @(& $row 'ShopLinks'); Ok 'gom: shopping links found, checked' ($r.Count -eq 1 -and $r[0].DefaultChecked)
+    Ok 'gom: paid GOM Player+ not listed' (@($gl | Where-Object { $_.Name -like '곰플레이어+*' }).Count -eq 0)
+    Ok 'gom: CLIPDOWN name without its publisher not an ad row' (@($gl | Where-Object { $_.Name -eq 'CLIPDOWN Helper' -and $_.Product }).Count -eq 0)
+
+    $sel = @('K:Trace:TabService', 'K:Trace:ShopLinks')
+    foreach ($p in @('GOMPlayer', 'Clipdown')) { $sel += 'K:' + @(& $row $p)[0].KeyPath }
+    [IO.File]::WriteAllLines($selF, [string[]]$sel, (New-Object Text.UTF8Encoding $false))
+    & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -SelectFile $selF -LogDir $logs -LogFile $lf | Out-Null
+    Ok 'gom: remove exit 0' ($LASTEXITCODE -eq 0)
+    Ok 'gom: GOM Player and CLIPDOWN entries gone' (-not (Test-Path "$un64\EggTest_GOMPlayer") -and -not (Test-Path "$un64\EggTest_Clipdown"))
+    Ok 'gom: GOM Player folders gone' (-not (Test-Path $gp) -and -not (Test-Path (Join-Path $sb 'pd\GRETECH\GOMPLAYER')) -and -not (Test-Path (Join-Path $u1 'AppData\Roaming\GRETECH\GOMPlayer')))
+    Ok 'gom: GOM Player keys gone, the paid edition''s kept' (-not (Test-Path 'HKCU:\Software\EggTest\U\Software\GRETECH\GOMPlayer') -and -not (Test-Path 'HKCU:\Software\EggTest\LM\SOFTWARE\WOW6432Node\GRETECH\GOMPlayer') -and (Test-Path 'HKCU:\Software\EggTest\LM\SOFTWARE\WOW6432Node\GRETECH\GOMPlayerPlus'))
+    Ok 'gom: paid edition and GOM shared parts kept while it is installed' ((Test-Path $gplus) -and (Test-Path (Join-Path $sb 'cf86\GOM & Company\VSUtil.dll')) -and (Test-Path "$un64\EggTest_GOMPlus"))
+    Ok 'gom: shortcut into GOM Player gone' (-not (Test-Path (Join-Path $sb 'pub\Desktop\곰플레이어.lnk')))
+    Ok 'gom: CLIPDOWN folder, task, service, key, shortcut gone' (-not (Test-Path $cd) -and -not (Get-ScheduledTask -TaskName 'EggTestClipDownScheduler_*' -ErrorAction SilentlyContinue) -and -not (Get-Service EggTestClipdownService -ErrorAction SilentlyContinue) -and -not (Test-Path 'HKCU:\Software\EggTest\U\Software\JS Future') -and -not (Test-Path (Join-Path $u1 'Desktop\CLIPDOWN.lnk')))
+    Ok 'gom: the user''s downloaded videos kept' (Test-Path (Join-Path $u1 'Videos\Clipdown\my video.mp4'))
+    Ok 'gom: TabService folder, task, key gone' (-not (Test-Path $tab) -and -not (Get-ScheduledTask -TaskName 'EggTestTabServiceScheduler' -ErrorAction SilentlyContinue) -and -not (Test-Path 'HKCU:\Software\EggTest\U\Software\TabService'))
+    Ok 'gom: ad links and icons gone' (-not (Test-Path (Join-Path $u1 'Desktop\쿠팡.URL')) -and -not (Test-Path (Join-Path $u1 'Favorites\로켓배송은 쿠팡!.url')) -and -not (Test-Path (Join-Path $sb 'sys32\coupang.ico')) -and -not (Test-Path (Join-Path $sb 'syswow\SSG.ico')))
+    Ok 'gom: the user''s own link and other system files kept' ((Test-Path (Join-Path $u1 'Desktop\내 쿠팡.url')) -and (Test-Path (Join-Path $sb 'sys32\shell32.dll')))
+    Ok 'gom: Edge bookmarks untouched, reported' (((Get-FileHash $bm).Hash -eq $bmBefore) -and ((Get-Content $lf -Raw -Encoding UTF8) -match 'Edge'))
+    # Once the paid edition is gone too, GOM's shared parts and empty vendor folders go with the next GOM removal.
+    Remove-Item "$un64\EggTest_GOMPlus" -Recurse -Force
+    New-Item -Path "$un64\EggTest_GOMPlayer" -Force | Out-Null
+    New-Item -ItemType Directory -Force -Path $gp | Out-Null
+    [IO.File]::WriteAllText((Join-Path $gp 'Uninstall.cmd'), "@echo off`r`nreg delete `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\EggTest_GOMPlayer`" /f >nul`r`n", [Text.Encoding]::ASCII)
+    Set-ItemProperty "$un64\EggTest_GOMPlayer" -Name DisplayName -Value '곰플레이어'
+    Set-ItemProperty "$un64\EggTest_GOMPlayer" -Name Publisher -Value 'GOM & Company'
+    Set-ItemProperty "$un64\EggTest_GOMPlayer" -Name UninstallString -Value ('"{0}"' -f (Join-Path $gp 'Uninstall.cmd'))
+    Remove-Item -LiteralPath $gplus -Recurse -Force
+    Remove-Item 'HKCU:\Software\EggTest\LM\SOFTWARE\WOW6432Node\GRETECH\GOMPlayerPlus' -Recurse -Force
+    [IO.File]::WriteAllLines($selF, @('K:Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\EggTest_GOMPlayer'), (New-Object Text.UTF8Encoding $false))
+    & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $tool -Mode Remove -Yes -NoElevate -SelectFile $selF -LogDir $logs -LogFile $lf | Out-Null
+    Ok 'gom: last GOM program gone, shared parts and empty vendor folders and keys too' (($LASTEXITCODE -eq 0) -and -not (Test-Path (Join-Path $sb 'cf86\GOM & Company')) -and -not (Test-Path (Join-Path $sb 'pf86\GOM')) -and -not (Test-Path (Join-Path $sb 'pd\GRETECH')) -and -not (Test-Path 'HKCU:\Software\EggTest\LM\SOFTWARE\WOW6432Node\GRETECH'))
+    Remove-Item "$un64\EggTest_ClipdownFake" -Recurse -Force
+
     # Picked ALYac: its uninstaller window is only opened; the user finishes it, the tool does not wait.
     $avDir = Join-Path $work 'avun'
     New-Item -ItemType Directory -Force -Path $avDir | Out-Null
@@ -404,8 +495,8 @@ try {
         Ok 'gui: clear-all notice too' (@($r1 | Where-Object { $_ -like 'notice-all-off|전체 해제했습니다*알송*' }).Count -eq 1)
         $exeDir = Split-Path -Parent $exe
         $fd = @($r1 | Where-Object { $_ -like 'find|*' })
-        Ok 'gui search: every step announced, in order' (@($fd | Where-Object { $_ -match '^find\|@@SCAN\|(\d+)\|12\|' } | ForEach-Object { [int]$Matches[1] }) -join ',' -eq '1,2,3,4,5,6,7,8,9,10,11,12')
-        Ok 'gui search: says what it looks for' (@($fd | Where-Object { $_ -match '찾는 중 \(1/12\): 설치된 프로그램' }).Count -eq 1 -and @($fd | Where-Object { $_ -match '찾는 중 \(12/12\): 추천' }).Count -eq 1)
+        Ok 'gui search: every step announced, in order' (@($fd | Where-Object { $_ -match '^find\|@@SCAN\|(\d+)\|13\|' } | ForEach-Object { [int]$Matches[1] }) -join ',' -eq '1,2,3,4,5,6,7,8,9,10,11,12,13')
+        Ok 'gui search: says what it looks for' (@($fd | Where-Object { $_ -match '찾는 중 \(1/13\): 설치된 프로그램' }).Count -eq 1 -and @($fd | Where-Object { $_ -match '찾는 중 \(13/13\): 추천' }).Count -eq 1)
         Ok 'gui search: found folder named' (@($fd | Where-Object { $_ -match '-> \d+개 찾음: .*알송' }).Count -ge 1)
         Ok 'gui search: not found said' (@($fd | Where-Object { $_ -match '\[없음\] 알집$' }).Count -eq 1)
         Ok 'gui search: found said, after the ones not found' (@($fd | Where-Object { $_ -match '\[찾음\] 이름이 AL.*알리미 도우미' }).Count -eq 1 -and $fd[-2] -match '\[찾음\]' -and $fd[-1] -match '검색을 마쳤습니다')

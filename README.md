@@ -37,11 +37,13 @@
 |---|---|---|
 | 이스트소프트 | 알집, 알씨, 알PDF, 알캡처, 알송, 알드라이브, 알마인드 등 알툴즈 | 자동(남은 파일까지 정리) |
 | 이스트시큐리티 | 알약 | 제거 창만 열어 드림 |
-| 무료판이 개인용인 프로그램 | IrfanView, XnView, FastStone Image Viewer, 픽픽, 오캠, TeamViewer, AnyDesk, 반디캠, 반디뷰, WinRAR, EditPlus, CCleaner, 곰플레이어, Xshell, Xftp, 오라클 Java 8(2019년 4월 이후 판) · JDK 11 | TeamViewer · 반디캠 · WinRAR · XnView는 자동, 나머지는 제거 창 |
+| 무료판이 개인용인 프로그램 | IrfanView, XnView, FastStone Image Viewer, 픽픽, 오캠, TeamViewer, AnyDesk, 반디캠, 반디뷰, WinRAR, EditPlus, CCleaner, Xshell, Xftp, 오라클 Java 8(2019년 4월 이후 판) · JDK 11 | TeamViewer · 반디캠 · WinRAR · XnView는 자동, 나머지는 제거 창 |
 | VirtualBox 확장 팩 | Oracle VirtualBox Extension Pack (VirtualBox 본체는 GPL이라 누구나 무료이고 점검하지 않음). 회사 · 공공기관 · 학교 모두 라이선스 필요 | 이 도구가 지우지 않음. 확장 팩 관리자나 `VBoxManage extpack uninstall`로 지우는 법을 안내 |
-| 기관 규모나 용도에 따라 다른 것 | Docker Desktop, Visual Studio Community, 곰캠, 곰믹스, DAEMON Tools Lite, 폴라리스 오피스 | 제거 창. 조건을 안내하고 "확인이 필요합니다"라고 씀 |
+| 기관 규모나 용도에 따라 다른 것 | Docker Desktop, Visual Studio Community, DAEMON Tools Lite, 폴라리스 오피스 | 제거 창. 조건을 안내하고 "확인이 필요합니다"라고 씀 |
 | 무료 백신 | V3 Lite, 어베스트, AVG, 카스퍼스키, Malwarebytes, 맥아피 · 노턴 체험판 | 제거 창만 열어 드림 |
 | 유료 전문 프로그램 | 한컴오피스, Microsoft Office(Microsoft 365 포함), 어도비, AutoCAD, Inventor · Revit · Maya · Civil 3D, 3ds Max, SOLIDWORKS, CATIA, SketchUp, Rhino, Mastercam, MATLAB, Ansys, Siemens NX · Solid Edge, CorelDRAW, MIDAS, Xmanager | 제거 창. "기관의 라이선스를 확인하세요"라고만 안내하고, 전체 선택에서 빠짐 |
+| 곰 제품 | 곰플레이어, 곰오디오, 곰캠, 곰믹스, 곰픽, 곰사운드컷, 곰보이스, 곰이지박스 (유료판인 곰플레이어+ · Biz는 점검하지 않음) | 처음엔 체크 안 됨. 고르면 제거 창으로 지우고 남은 폴더 · 설정 · 바로 가기까지 정리 |
+| 곰 설치 때 함께 깔리는 광고 프로그램 | CLIPDOWN, iGuard, RateCheck(환율계산기), WindowsOptimizer, DeskCalory, TabService, 바탕화면 · 즐겨찾기의 쇼핑 링크(쿠팡, SSG 등) | 처음부터 체크됨. 지운 뒤 예약 작업 · 서비스 · 폴더까지 정리. Edge 즐겨찾기 모음의 광고 링크는 Edge에서 직접 지우도록 알려 드림 |
 | 협찬으로 함께 깔리는 것 | IObit 프로그램, 오페라, 맥아피 웹어드바이저 | 제거 창 |
 
 각 항목의 사용 조건과 근거(제작사 약관 주소, 확인한 날)는 항목에 마우스를 올리면 보입니다. 근거를 찾지 못한 것은 "확인이 필요합니다"라고만 씁니다. 팟플레이어처럼 기관에서도 무료인 프로그램은 "무료"로 보여 주고 지우라고 하지 않습니다. 유료 전문 프로그램은 라이선스 단속에서 자주 문제가 되는 제품들이지만, 이 도구는 정품인지 알 수 없으므로 라이선스를 확인하라고만 합니다.
@@ -79,13 +81,14 @@
 
 ## 상태
 
-초기 판(0.7.3)입니다. Windows 11 가상 머신의 Windows 샌드박스에서 시험했습니다(2026-11-27~28).
+초기 판(0.8.0)입니다. Windows 11 가상 머신의 Windows 샌드박스에서 시험했습니다(2026-11-27~28, 곰 제품 · 광고 프로그램은 2026-12-21).
 
 - 알툴즈 공식 설치 파일(옛 판과 최신 판)과 알약 3.0: 설치하고 정리한 뒤 흔적이 남지 않음을 확인했습니다.
 - 추천 프로그램: 모두 설치해 보았고, NAPS2 옛 판(7.4.3)이 새 판으로 업데이트되고 최신 반디집은 건너뜀을 확인했습니다.
 - TeamViewer, AnyDesk, 반디캠, WinRAR, XnView MP: 실제 설치 파일로 설치해 목록에 바르게 나오는지 확인했고, TeamViewer · WinRAR · XnView는 조용히 지워짐을, 도중에 [중단]을 누르면 나머지는 그대로 남음을 확인했습니다.
 - 그 밖의 점검 대상(IrfanView, 오라클 Java, Docker Desktop, 유료 전문 프로그램 등)은 이름과 게시자로만 찾으며, 실제 설치본으로는 아직 시험하지 못했습니다. 이름 규칙은 비슷한 이름(예: Java 8 Update 202 이전 판, OpenJDK, 한컴오피스 뷰어)에 걸리지 않는지 단위 시험으로 확인했습니다.
 - 영어 화면: 실제 창에서 KO / EN 전환과 다음 실행 때 언어 유지를 확인했고, 시험에서 영어 화면에 한국어가 남지 않는지 확인합니다(프로그램 이름은 Windows에 등록된 그대로).
+- 곰 제품과 광고 프로그램(2026-12-21 샌드박스): 공식 곰플레이어 설치로 깔린 곰플레이어 2.3.123.5393, WindowsOptimizer 2.7.15, TabService, 쇼핑몰 광고 바로 가기(바탕화면 · 즐겨찾기 `.url`, System32 · SysWOW64 아이콘)가 모두 정리됨(exit 0, 남은 흔적 21개 삭제, Edge `Bookmarks` 보존 및 안내)을 확인했습니다. 고르지 않은 iGuard와 Avast Free Antivirus는 그대로 남았고, 런타임과 글꼴은 건드리지 않았습니다. 곰오디오(설치기가 끝나지 않음), CLIPDOWN, RateCheck, DeskCalory, 곰캠(.NET 3.5 안내 창), 곰플레이어+의 실제 제거는 아직 시험하지 못했습니다.
 
 표준 사용자 계정에서 뜨는 관리자 권한 창과, 다른 백신 프로그램이 이 실행 파일을 어떻게 다루는지는 아직 시험하지 못했습니다. 서명하지 않은 실행 파일이라 "Windows의 PC 보호" 창이 뜰 수 있습니다.
 

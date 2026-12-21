@@ -228,9 +228,58 @@ Eq 'extra not avgx'   (Resolve-EbExtra 'AVGenius Tool' 'Someone') $null
 Eq 'pot free'         (@(Get-EbExtras | Where-Object { $_.Key -eq 'PotPlayer' })[0].Company) 'Free'
 # A "cannot use without a licence" claim needs an https source and a date (plan T3).
 Eq 'licensed sourced'  (@(Get-EbExtras | Where-Object { ($_.Company -eq 'Licensed' -or $_.Government -eq 'Licensed' -or $_.School -eq 'Licensed') -and ($_.Source -notmatch '^https://' -or $_.Checked -notmatch '^\d{4}-\d{2}-\d{2}$') }).Count) '0'
-Eq 'use values'        (@(Get-EbExtras | ForEach-Object { $_.Company; $_.Government; $_.School } | Where-Object { @('Free','Licensed','Paid','Check') -notcontains $_ }).Count) '0'
+Eq 'use values'        (@(Get-EbExtras | ForEach-Object { $_.Company; $_.Government; $_.School } | Where-Object { @('Free','Licensed','Paid','Check','Ad') -notcontains $_ }).Count) '0'
 Eq 'keys unique'       (@(Get-EbExtras | Group-Object Key | Where-Object { $_.Count -gt 1 }).Count) '0'
 Eq 'irfan school free' (Get-EbExtraUse (@(Get-EbExtras | Where-Object { $_.Key -eq 'IrfanView' })[0]) 'School') 'Free'
+
+# R9: GOM programs (unchecked, paid editions never) and the ad programs GOM installers add.
+$gomPub = 'GOM & Company'
+foreach ($c in @(@('곰오디오', 'GOMAudio'), @('곰픽 2024', 'GOMPic'), @('곰믹스10', 'GOMMix'), @('곰사운드컷 2024', 'GOMSoundCut'),
+                 @('곰보이스 2024', 'GOMVoice'), @('곰이지박스', 'GOMEasyBox'), @('곰캠 2024', 'GOMCam'), @('곰플레이어', 'GOMPlayer'))) {
+    Eq "gom $($c[0])" (Resolve-EbExtra $c[0] $gomPub) $c[1]
+}
+foreach ($n in @('곰플레이어+', '곰플레이어+ 10', 'GOM Player Plus', '곰플레이어 Biz', '곰믹스 비즈니스', 'GOM Cam Business')) { Eq "gom paid $n" (Resolve-EbExtra $n $gomPub) $null }
+Eq 'gom not default'  (@(Get-EbExtras | Where-Object { (Get-EbX $_ 'Group') -eq 'GOM' -and (Get-EbX $_ 'Default' $false) }).Count) '0'
+Eq 'gom count'        (@(Get-EbExtras | Where-Object { (Get-EbX $_ 'Group') -eq 'GOM' }).Count) '8'
+Eq 'ad clipdown'      (Resolve-EbExtra 'CLIPDOWN 1.0' 'JS Future') 'Clipdown'
+Eq 'ad iguard'        (Resolve-EbExtra 'iGuard 2026.4.16.2' 'Adon Corp.') 'iGuard'
+Eq 'ad ratecheck'     (Resolve-EbExtra 'RateCheck' 'RateCheck System') 'RateCheck'
+Eq 'ad optimizer'     (Resolve-EbExtra 'WindowsOptimizer' 'JCG') 'WindowsOptimizer'
+Eq 'ad deskcalory'    (Resolve-EbExtra 'DeskCalory' 'SINGLEREP Corp') 'DeskCalory'
+Eq 'ad class'         (Get-EbEntryClass 'CLIPDOWN 1.0' 'JS Future') 'Extra'
+Eq 'ad no publisher'  (Resolve-EbExtra 'CLIPDOWN 1.0' '') $null
+Eq 'ad other pub'     (Resolve-EbExtra 'iGuard' 'Some Security Inc.') $null
+Eq 'ad optimizer pub' (Resolve-EbExtra 'Windows Optimizer' 'JCG Soft') $null
+Eq 'ad trace only'    (Resolve-EbExtra 'TabService' '') $null
+Eq 'ad all default'   (@(Get-EbExtras | Where-Object { (Get-EbX $_ 'Group') -eq 'Ad' -and -not ((Get-EbX $_ 'Default' $false) -and (Get-EbX $_ 'Strict' $false)) }).Count) '0'
+Eq 'ad count'         (@(Get-EbExtras | Where-Object { (Get-EbX $_ 'Group') -eq 'Ad' }).Count) '7'
+Eq 'ad use'           (Get-EbExtraUse (@(Get-EbExtras | Where-Object { $_.Key -eq 'Clipdown' })[0]) 'School') 'Ad'
+Eq 'ad advice'        ((Get-EbAdvice (@(Get-EbExtras | Where-Object { $_.Key -eq 'Clipdown' })[0]) 'Company' 'ko') -match '^광고 프로그램입니다') 'True'
+Eq 'ad advice en'     ((Get-EbAdvice (@(Get-EbExtras | Where-Object { $_.Key -eq 'Clipdown' })[0]) 'Company' 'en') -match '^An ad program') 'True'
+Eq 'traces parse'     (@(Get-EbExtras | Where-Object { Get-EbX $_ 'Traces' $null } | ForEach-Object { $t = $_.Traces; @($t.Dirs) + @($t.Keys) } | Where-Object { -not (Split-EbTrace $_) }).Count) '0'
+Eq 'grouped have traces' (@(Get-EbExtras | Where-Object { (Get-EbX $_ 'Group') -and -not (Get-EbX $_ 'Traces' $null) }).Count) '0'
+Eq 'no user files'    (@(Get-EbExtras | Where-Object { Get-EbX $_ 'Traces' $null } | ForEach-Object { @($_.Traces.Dirs) } | Where-Object { $_ -match '^U:(Documents|Videos|Pictures|Music|Desktop|Downloads)\\' }).Count) '0'
+Eq 'english for all'  (@(Get-EbExtras | Where-Object { -not (Get-EbEnglish).ContainsKey($_.Key) }).Count) '0'
+Eq 'trace split'      ((Split-EbTrace 'PF86:GOM\GOMPlayer').Rel) 'GOM\GOMPlayer'
+Eq 'trace up'         (Split-EbTrace 'PF:GOM\..\Windows') $null
+Eq 'trace abs'        (Split-EbTrace 'PF:C:\Windows') $null
+Eq 'trace base'       (Split-EbTrace 'XX:foo') $null
+Eq 'shop url'         (Test-EbShopUrl 'https://ad.planbplus.co.kr/adLink/?k=MTQ5OQ==' 'C:\Windows\system32\logo_coupang.ico') 'True'
+Eq 'shop url ssg'     (Test-EbShopUrl 'https://click.dotmap.co.kr/?pf_code=1' 'C:\Windows\system32\SSG.ico') 'True'
+Eq 'shop own link'    (Test-EbShopUrl 'https://www.coupang.com/' 'C:\Windows\system32\coupang.ico') 'False'
+Eq 'shop other icon'  (Test-EbShopUrl 'https://ad.planbplus.co.kr/adLink/?k=1' 'C:\icons\mine.ico') 'False'
+Eq 'shop no icon'     (Test-EbShopUrl 'https://ad.planbplus.co.kr/adLink/?k=1' '') 'False'
+Eq 'shop host suffix' (Test-EbShopUrl 'https://ad.planbplus.co.kr.evil.example/' 'C:\Windows\system32\coupang.ico') 'False'
+$uf = Read-EbUrlFile "[InternetShortcut]`r`nURL=https://ad.planbplus.co.kr/adLink/?k=MTQ5OQ==`r`nIconFile=C:\Windows\system32\logo_coupang.ico`r`nIconIndex=0"
+Eq 'url file'         ($uf.Url + '|' + $uf.IconFile) 'https://ad.planbplus.co.kr/adLink/?k=MTQ5OQ==|C:\Windows\system32\logo_coupang.ico'
+$savedScope = $env:EGG_TEST_SCOPE
+$env:EGG_TEST_SCOPE = ''
+Eq 'trace name'       (Test-EbTraceName 'ClipDownScheduler_{6CD0D4B4-7140-4EDC-B128-4E0C55F5194B}' '^ClipDownScheduler_') 'True'
+Eq 'trace name other' (Test-EbTraceName 'MyClipDownScheduler_' '^ClipDownScheduler_') 'False'
+$env:EGG_TEST_SCOPE = 'EggTest'
+Eq 'trace name scope' (Test-EbTraceName 'EggTestTabServiceScheduler' '^TabServiceScheduler$') 'True'
+Eq 'trace name real'  (Test-EbTraceName 'TabServiceScheduler' '^TabServiceScheduler$') 'False'
+$env:EGG_TEST_SCOPE = $savedScope
 Eq 'irfan company'     (Get-EbExtraUse (@(Get-EbExtras | Where-Object { $_.Key -eq 'IrfanView' })[0]) 'Company') 'Licensed'
 Eq 'advice school'     ((Get-EbAdvice (@(Get-EbExtras | Where-Object { $_.Key -eq 'IrfanView' })[0]) 'School') -like '학교에서도 무료*') 'True'
 Eq 'advice company'    ((Get-EbAdvice (@(Get-EbExtras | Where-Object { $_.Key -eq 'IrfanView' })[0]) 'Company') -like '삭제를 권장합니다. 회사에서는*') 'True'
